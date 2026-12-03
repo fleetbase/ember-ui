@@ -22,6 +22,9 @@
 .fb-dock,
 .fb-dock-flyout {
     --fb-module-color: var(--fb-accent);
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
 }
 
 .fb-context-bar :focus-visible,
@@ -43,7 +46,7 @@
     left: 12px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     height: 44px;
     max-width: calc(100% - 480px);
     padding: 0 10px 0 8px;
@@ -59,7 +62,8 @@
 
 .fb-context-bar-divider {
     width: 1px;
-    height: 20px;
+    height: 22px;
+    margin: 0 4px;
     background-color: var(--fb-border);
     flex: none;
 }
@@ -128,11 +132,11 @@
 .fb-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 24px;
+    gap: 6px;
+    height: 26px;
     padding: 0 9px;
     border: 0;
-    border-radius: 99px;
+    border-radius: 8px;
     font: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -156,8 +160,11 @@
 }
 
 .fb-chip.is-menu {
+    height: 28px;
+    border: 1px solid var(--fb-border);
     background-color: var(--fb-subtle);
     color: var(--fb-text);
+    font-weight: 500;
     cursor: pointer;
 }
 
@@ -250,7 +257,7 @@
     left: 12px;
     z-index: 2;
     width: 56px;
-    padding: 6px 0;
+    padding: 8px 0;
     border-radius: var(--fb-radius-dock);
     transition: transform 160ms ease;
 }
@@ -298,6 +305,11 @@
         box-shadow 120ms ease;
 }
 
+.fb-dock-item svg {
+    width: 20px;
+    height: 20px;
+}
+
 .fb-dock.is-compact .fb-dock-item {
     width: 36px;
     height: 36px;
@@ -317,7 +329,7 @@
 
 .fb-dock-item.is-active {
     background-color: var(--fb-module-color);
-    color: var(--fb-accent-fg);
+    color: var(--fb-module-on);
     box-shadow:
         0 0 0 3px color-mix(in srgb, var(--fb-module-color) 20%, transparent),
         0 6px 16px color-mix(in srgb, var(--fb-module-color) 33%, transparent);
@@ -884,10 +896,10 @@
     align-items: center;
     gap: 8px;
     height: 32px;
-    min-width: 180px;
-    padding: 0 8px 0 10px;
+    min-width: 184px;
+    padding: 0 6px 0 10px;
     border: 1px solid var(--fb-border);
-    border-radius: var(--fb-radius-control);
+    border-radius: 9px;
     background-color: var(--fb-subtle);
     color: var(--fb-muted);
     font: inherit;
@@ -909,13 +921,30 @@
     gap: 2px;
 }
 
+/* The tray hosts the classic tray triggers (AI, notifications, chat): size them as
+   the chrome's 34 × 32 icon buttons with 17px icons. */
+.fb-top-bar-tray button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+}
+
+.fb-top-bar-tray button svg {
+    width: 17px;
+    height: 17px;
+}
+
 .fb-env-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 24px;
+    height: 28px;
     padding: 0 9px;
-    border-radius: 99px;
+    border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
     background-color: var(--fb-ok-subtle);

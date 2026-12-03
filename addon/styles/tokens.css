@@ -59,6 +59,17 @@
     /* Shadows */
     --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
     --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
+
+    /* Module colours (dock, crumbs, tabs) for modules that declare none, and the
+       foreground on a module-coloured fill */
+    --fb-mod-fleet-ops: #2563eb;
+    --fb-mod-storefront: #0284c7;
+    --fb-mod-ledger: #16a34a;
+    --fb-mod-pallet: #d97706;
+    --fb-mod-iam: #475569;
+    --fb-mod-developers: #7c3aed;
+    --fb-mod-extensions: #0d9488;
+    --fb-module-on: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -97,6 +108,15 @@
 
     --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
     --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
+
+    --fb-mod-fleet-ops: #3b82f6;
+    --fb-mod-storefront: #38bdf8;
+    --fb-mod-ledger: #4ade80;
+    --fb-mod-pallet: #fbbf24;
+    --fb-mod-iam: #cbd5e1;
+    --fb-mod-developers: #c4b5fd;
+    --fb-mod-extensions: #2dd4bf;
+    --fb-module-on: #0b1220;
 }
 
 /* Theme-independent: geometry is the same in both themes. */

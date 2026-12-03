@@ -107,7 +107,7 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).hasAttribute('aria-label', 'Fleet-Ops, 2 stale GPS', 'the status is part of the accessible name');
             assert.dom(ITEM('fleet-ops')).hasAttribute('aria-keyshortcuts', 'Meta+1 Control+1').hasAttribute('aria-controls', 'fb-dock-flyout');
             assert.dom(ITEM('fleet-ops')).hasClass('has-color');
-            assert.dom(ITEM('ledger')).doesNotHaveClass('has-color');
+            assert.dom(ITEM('ledger')).hasClass('has-color', 'a first-party module without a colour gets its theme token');
             assert.strictEqual(find(ITEM('fleet-ops')).style.getPropertyValue('--fb-module-color'), '#3b82f6');
             assert.dom(ITEM('fleet-ops')).hasAttribute('tabindex', '0', 'with nothing active the first module is the tab stop');
             assert.dom(ITEM('storefront')).hasAttribute('tabindex', '-1');

@@ -23,7 +23,8 @@ module('Integration | Component | layout/canvas', function (hooks) {
         await render(hbs`<Layout::Canvas><p class="page">Orders</p></Layout::Canvas>`);
 
         assert.dom('.fb-canvas').exists();
-        assert.dom('.fb-canvas > [data-canvas-layer]').exists({ count: 2 }, 'only backdrop and content render without a chrome block');
+        assert.dom('.fb-canvas > [data-canvas-layer]').exists({ count: 3 }, 'only backdrop, centre slot and content render without a chrome block');
+        assert.dom('.fb-canvas-center-slot').exists('the centred top-row slot is always there for pages to fill');
         assert.dom('.fb-canvas-backdrop .fb-canvas-dot-grid').exists('the backdrop falls back to the dot grid');
         assert.dom('main.fb-canvas-content').exists('the content layer is the main landmark');
         assert.dom('main.fb-canvas-content .page').hasText('Orders');
@@ -53,13 +54,13 @@ module('Integration | Component | layout/canvas', function (hooks) {
         const layers = [...this.element.querySelectorAll('.fb-canvas > [data-canvas-layer]')];
         assert.deepEqual(
             layers.map((layer) => layer.dataset.canvasLayer),
-            ['backdrop', 'content', 'chrome'],
+            ['backdrop', 'center', 'content', 'chrome'],
             'layers render lowest first'
         );
         assert.deepEqual(
             layers.map((layer) => getComputedStyle(layer).zIndex),
-            ['0', '1', '2'],
-            'and stack backdrop < content < chrome'
+            ['0', '3', '1', '2'],
+            'and stack backdrop < content < chrome < the centred slot (level with the bars, above sheets)'
         );
         assert.dom('.fb-canvas-chrome nav.dock').hasText('dock');
     });

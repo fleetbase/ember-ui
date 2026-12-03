@@ -208,13 +208,18 @@ module('Unit | Utility | shell', function () {
             const entry = dockEntry({ id: 'iam', title: 'IAM', route: 'console.iam' }, 2, { modifierKey: 'Ctrl ' });
 
             assert.strictEqual(entry.icon, 'circle-dot');
-            assert.strictEqual(entry.color, null);
+            assert.strictEqual(entry.color, 'var(--fb-mod-iam)', 'a first-party module without a colour gets its theme token');
             assert.strictEqual(entry.status, null);
             assert.strictEqual(entry.badge, null);
             assert.strictEqual(entry.group, null);
             assert.strictEqual(entry.shortcut, 'Ctrl 3', 'the shortcut follows dock order');
             assert.false(entry.locked);
             assert.strictEqual(entry.label, 'IAM');
+        });
+
+        test('the registry module maps to the extensions colour, an unknown module to none', function (assert) {
+            assert.strictEqual(dockEntry({ id: 'registry-bridge', title: 'Extensions' }, 0).color, 'var(--fb-mod-extensions)');
+            assert.strictEqual(dockEntry({ id: 'acme-crm', title: 'CRM' }, 0).color, null, 'an unknown module keeps the accent');
         });
 
         test('an unknown status tone becomes info and a null badge stays empty', function (assert) {
