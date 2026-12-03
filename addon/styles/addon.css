@@ -62,6 +62,7 @@
 @import 'components/sheet.css';
 @import 'components/view-switch.css';
 @import 'components/taskbar.css';
+@import 'components/filter-bar.css';
 @import 'components/card-grid.css';
 @import 'components/report-builder.css';
 @import 'components/query-builder.css';

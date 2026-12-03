@@ -74,6 +74,14 @@ export default class TableThComponent extends TableCellComponent {
         return (column?._stickyZIndex || 15) + 5;
     }
 
+    /** A resize from the header's handle: kept through the table when it has a column menu. */
+    @action handleResize(width) {
+        const { column, menu } = this.args;
+        if (column && menu) {
+            menu.changeColumn(column, { width });
+        }
+    }
+
     @action setupComponent(tableCellNode) {
         this.tableCellNode = tableCellNode;
         this.setupTableCellNode(tableCellNode);

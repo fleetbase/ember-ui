@@ -15,7 +15,7 @@
     position: fixed;
     top: var(--fb-inset-top);
     bottom: var(--fb-inset-bottom);
-    z-index: 10;
+    z-index: var(--fb-z-sheet);
     display: flex;
     width: var(--fb-sheet-width);
     max-width: calc(100% - var(--fb-inset-left) - var(--fb-inset-right));
@@ -47,19 +47,19 @@
 }
 
 .fb-sheet.is-top {
-    z-index: 14;
+    z-index: calc(var(--fb-z-sheet) + 4);
 }
 
 .fb-sheet.is-spine[data-depth='1'] {
-    z-index: 13;
+    z-index: calc(var(--fb-z-sheet) + 3);
 }
 
 .fb-sheet.is-spine[data-depth='2'] {
-    z-index: 12;
+    z-index: calc(var(--fb-z-sheet) + 2);
 }
 
 .fb-sheet.is-spine[data-depth='3'] {
-    z-index: 11;
+    z-index: calc(var(--fb-z-sheet) + 1);
 }
 
 .fb-sheet.is-hidden {

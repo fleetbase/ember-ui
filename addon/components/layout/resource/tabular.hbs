@@ -8,6 +8,17 @@
         @actionsRenderDestination={{@actionsRenderDestination}}
         class={{@headerClass}}
     >
+        {{#if (and this.isCanvas this.canSaveViews)}}
+            <FiltersPicker::Views
+                @adapter={{this.viewsAdapter}}
+                @key={{this.persistKey}}
+                @filters={{this.tableFilters}}
+                @snapshot={{this.viewSnapshot}}
+                @onApply={{this.applyView}}
+                @applyDefault={{not this.tableFilters.isActive}}
+                @allLabel={{@allViewsLabel}}
+            />
+        {{/if}}
         {{! Extra controls a view needs in its header, before the standard ones. }}
         {{yield to="header"}}
         {{#if @onSubmitBulkSearch}}
@@ -16,17 +27,39 @@
         {{#if @onReload}}
             <Button @icon="refresh" @onClick={{@onReload}} @helpText={{t "common.refresh"}} class={{@refreshButtonClass}} />
         {{/if}}
-        <FiltersPicker
-            @columns={{this.columns}}
-            @onApply={{fn this.filters.apply @controller}}
-            @onClear={{fn this.filters.reset @controller}}
-            @onFilterClear={{this.filters.clear}}
-            @onChange={{this.filters.set}}
-            @buttonWrapperClass={{@filterPickerButtonClass}}
-            @gridCols={{@filterPickerGridCols}}
-            @width={{@filterPickerWidth}}
-            @iconOnly={{true}}
-        />
+        {{#if this.isCanvas}}
+            <button
+                type="button"
+                class="fb-filter-toggle {{if this.tableFilters.isActive 'is-active'}}"
+                aria-expanded={{if this.showFilterBar "true" "false"}}
+                {{on "click" this.toggleFilterBar}}
+            >
+                <FaIcon @icon="filter" />
+                <span>Filters{{#if this.tableFilters.isActive}} · {{this.tableFilters.count}}{{/if}}</span>
+            </button>
+            <button
+                type="button"
+                class="fb-density-toggle"
+                aria-label="Row density: {{this.density}}"
+                title="Row density: {{this.density}}"
+                aria-pressed={{if (eq this.density "compact") "true" "false"}}
+                {{on "click" this.toggleDensity}}
+            >
+                <FaIcon @icon={{if (eq this.density "compact") "bars" "bars-staggered"}} />
+            </button>
+        {{else}}
+            <FiltersPicker
+                @columns={{this.columns}}
+                @onApply={{fn this.filters.apply @controller}}
+                @onClear={{fn this.filters.reset @controller}}
+                @onFilterClear={{this.filters.clear}}
+                @onChange={{this.filters.set}}
+                @buttonWrapperClass={{@filterPickerButtonClass}}
+                @gridCols={{@filterPickerGridCols}}
+                @width={{@filterPickerWidth}}
+                @iconOnly={{true}}
+            />
+        {{/if}}
         {{#unless @hideColumnsPicker}}
             <VisibleColumnPicker @columns={{this.columns}} @onChange={{this.setColumns}} @iconOnly={{true}} class={{@columnPickerButtonClass}} />
         {{/unless}}
@@ -47,6 +80,9 @@
 {{/unless}}
 
 <Layout::Section::Body>
+    {{#if (and this.isCanvas this.showFilterBar (not @withoutHeader))}}
+        <FiltersPicker::Bar @filters={{this.tableFilters}} @status={{this.filterStatus}} />
+    {{/if}}
     {{#if (has-block)}}
         {{yield @data}}
     {{else}}
@@ -80,6 +116,14 @@
             @emptyStateAction={{@emptyStateAction}}
             @searchQuery={{@searchQuery}}
             @isFiltered={{@isFiltered}}
+            @isLoading={{@isLoading}}
+            @error={{@error}}
+            @onRetry={{@onRetry}}
+            @columnMenu={{this.isCanvas}}
+            @density={{if this.isCanvas this.density}}
+            @onColumnChange={{if this.isCanvas this.changeColumn}}
+            @filters={{if this.isCanvas this.noResultsFilters}}
+            @sortBy={{if this.isCanvas @controller.sort}}
         />
     {{/if}}
 </Layout::Section::Body>

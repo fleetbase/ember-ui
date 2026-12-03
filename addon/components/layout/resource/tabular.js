@@ -1,21 +1,30 @@
 import Component from '@glimmer/component';
 import { tracked, cached } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
+import { action, get, set, setProperties } from '@ember/object';
 import { isNone } from '@ember/utils';
 import { getOwner } from '@ember/application';
 import lookupResourceView, { mergeHeaderButtons } from '../../../utils/resource-view';
+import getUrlParam from '../../../utils/get-url-param';
 import { shellState } from '../../../services/shell';
 import { taskbarState } from '../../../utils/taskbar';
+import TableFilters, { declaredQueryParams } from '../../../utils/table-filters';
+import { DEFAULT_DENSITY, applyTableState, columnKey, emptyTableState, moveColumnState, normalizeTableState, updateColumnState } from '../../../utils/table-state';
+import { defaultTableViewsAdapter } from '../../../utils/table-views';
+
+export { columnKey };
 
 /**
- * A key that survives the column objects being rebuilt, so a column the
- * user hid stays hidden when the columns are recomputed.
+ * A resource's list page: header (title, search, filters, columns, actions)
+ * over a table of `@data`.
+ *
+ * In the canvas layout (or with `@layout="canvas"`) it also has, per F5, F6
+ * and C2: a filter bar with chips, an add-filter popover and an AND/OR
+ * builder; saved views; a column header menu (sort, pin, resize, move, hide);
+ * row density; and loading, error and no-results states. Column state and
+ * views are kept per table under `@persistKey` (default `@registry`). The
+ * classic layout renders as before.
  */
-export function columnKey(column) {
-    return column?.id ?? column?.valuePath ?? column?.label;
-}
-
 export default class LayoutResourceTabularComponent extends Component {
     @service filters;
     @tracked table;
@@ -23,12 +32,63 @@ export default class LayoutResourceTabularComponent extends Component {
     /**
      * What the column picker set, by column key. Applied over the columns on
      * every recompute rather than kept on the column objects, which a
-     * controller getter may rebuild.
+     * controller getter may rebuild. (Classic layout.)
      */
     @tracked columnVisibility = {};
 
+    /** Columns, pins, widths, order and density. (Canvas layout.) */
+    @tracked tableState = emptyTableState();
+
+    /** Whether the filter bar was opened with no filter set. */
+    @tracked filterBarOpen = false;
+
+    /** Bumped on every route change, so filters read from the URL are read again. */
+    @tracked urlRevision = 0;
+
+    constructor() {
+        super(...arguments);
+
+        if (this.isCanvas && this.persistKey && this.viewsAdapter) {
+            this.tableState = this.viewsAdapter.loadState(this.persistKey);
+        }
+
+        this._routeHandler = () => this.urlRevision++;
+        this.activeRouter.on('routeDidChange', this._routeHandler);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.activeRouter.off('routeDidChange', this._routeHandler);
+    }
+
     get resourceView() {
         return lookupResourceView(getOwner(this));
+    }
+
+    get activeRouter() {
+        const owner = getOwner(this);
+        return owner.lookup('service:hostRouter') ?? owner.lookup('service:router');
+    }
+
+    get events() {
+        return getOwner(this).lookup('service:events');
+    }
+
+    get isCanvas() {
+        return (this.args.layout ?? shellState.layout) === 'canvas';
+    }
+
+    /** Where column state and views are kept. */
+    get persistKey() {
+        return this.args.persistKey ?? this.args.registry ?? null;
+    }
+
+    @cached get viewsAdapter() {
+        return this.args.viewsAdapter ?? defaultTableViewsAdapter(getOwner(this));
+    }
+
+    get canSaveViews() {
+        return Boolean(this.persistKey && this.viewsAdapter);
     }
 
     /**
@@ -48,7 +108,7 @@ export default class LayoutResourceTabularComponent extends Component {
 
     /**
      * `@columns` with anything registered under `@registry` merged in, and the
-     * column picker's choices applied.
+     * column picker's choices (classic) or the column state (canvas) applied.
      */
     @cached get columns() {
         let columns = this.args.columns ?? [];
@@ -58,6 +118,10 @@ export default class LayoutResourceTabularComponent extends Component {
         if (resourceView && registry) {
             columns = resourceView.mergeSlot(registry, 'columns', columns, this.viewContext);
             columns = resourceView.mergeRowActions(registry, columns, this.viewContext);
+        }
+
+        if (this.isCanvas) {
+            return applyTableState(columns, this.tableState);
         }
 
         const visibility = this.columnVisibility;
@@ -94,16 +158,195 @@ export default class LayoutResourceTabularComponent extends Component {
     get checkboxSticky() {
         if (!isNone(this.args.checkboxSticky)) return this.args.checkboxSticky;
 
-        return this.columns.some((c) => !isNone(c?.sticky));
+        return this.columns.some((c) => !isNone(c?.sticky) && c.sticky !== false);
+    }
+
+    // ------------------------------------------------------------------------
+    // Filters (canvas)
+    // ------------------------------------------------------------------------
+
+    /** The query params the controller declares, or null without a controller. */
+    @cached get declaredParams() {
+        return this.args.controller ? declaredQueryParams(this.args.controller) : null;
+    }
+
+    @cached get tableFilters() {
+        return new TableFilters({
+            columns: () => this.columns,
+            read: this.readParam,
+            write: this.writeParams,
+            canWrite: this.canWriteParam,
+            treeParam: this.args.filterTreeParam,
+        });
+    }
+
+    readParam = (key) => {
+        const { controller } = this.args;
+        if (controller) {
+            return this.declaredParams.has(key) ? get(controller, key) : undefined;
+        }
+
+        // Passing the revision consumes it, so the URL is read again after every route change.
+        return getUrlParam(key, this.urlRevision);
+    };
+
+    canWriteParam = (key) => !this.declaredParams || this.declaredParams.has(key);
+
+    /**
+     * Sets filter query params: on the controller when there is one (back to
+     * page one), else by a transition on the current route.
+     */
+    @action writeParams(params) {
+        const { controller } = this.args;
+
+        if (this.events) {
+            this.events.trackEvent('ui.filter.applied', params);
+        }
+
+        if (controller) {
+            const changes = {};
+            for (const [key, value] of Object.entries(params)) {
+                if (this.declaredParams.has(key)) {
+                    changes[key] = value;
+                }
+            }
+
+            if (this.declaredParams.has('page')) {
+                changes.page = 1;
+            }
+
+            setProperties(controller, changes);
+            return;
+        }
+
+        const router = this.activeRouter;
+        return router.transitionTo({ queryParams: params }).catch((error) => {
+            if (error?.name !== 'TransitionAborted') {
+                throw error;
+            }
+        });
+    }
+
+    /** Shows the filter bar while there are filters, or when the "Filters" button opened it. */
+    get showFilterBar() {
+        return this.filterBarOpen || this.tableFilters.isActive;
+    }
+
+    @action toggleFilterBar() {
+        this.filterBarOpen = !this.showFilterBar;
+    }
+
+    /** What the table's no-results state needs (K10). */
+    get noResultsFilters() {
+        return {
+            items: this.tableFilters.chips,
+            onRemove: this.removeFilter,
+            onClear: this.clearFilters,
+        };
+    }
+
+    @action removeFilter(id) {
+        this.tableFilters.remove(id);
+    }
+
+    @action clearFilters() {
+        this.tableFilters.clear();
+    }
+
+    get filterStatus() {
+        const total = this.args.data?.meta?.total;
+        if (isNone(total)) {
+            return null;
+        }
+
+        return `${total} ${total === 1 ? (this.args.recordName ?? 'record') : (this.args.recordsName ?? 'records')}`;
+    }
+
+    // ------------------------------------------------------------------------
+    // Column state (canvas)
+    // ------------------------------------------------------------------------
+
+    get density() {
+        return this.tableState.density ?? DEFAULT_DENSITY;
+    }
+
+    #saveTableState(state) {
+        this.tableState = normalizeTableState(state);
+        if (this.canSaveViews) {
+            this.viewsAdapter.saveState(this.persistKey, this.tableState);
+        }
+    }
+
+    @action toggleDensity() {
+        this.#saveTableState({ ...this.tableState, density: this.density === 'compact' ? 'comfortable' : 'compact' });
+    }
+
+    /** A change from a column's header menu: `{ hidden }`, `{ sticky }`, `{ width }` or `{ move }`. */
+    @action changeColumn(column, change) {
+        if ('move' in change) {
+            this.#saveTableState(moveColumnState(this.tableState, this.columns, column, change.move));
+            return;
+        }
+
+        for (const [key, value] of Object.entries(change)) {
+            set(column, key, value);
+        }
+
+        this.#saveTableState(updateColumnState(this.tableState, column, change));
     }
 
     @action setColumns(columns) {
+        if (this.isCanvas) {
+            let state = this.tableState;
+            for (const column of columns) {
+                state = updateColumnState(state, column, { hidden: Boolean(column.hidden) });
+            }
+            this.#saveTableState(state);
+            return;
+        }
+
         const visibility = { ...this.columnVisibility };
         for (const column of columns) {
             visibility[columnKey(column)] = Boolean(column.hidden);
         }
         this.columnVisibility = visibility;
     }
+
+    // ------------------------------------------------------------------------
+    // Saved views (canvas)
+    // ------------------------------------------------------------------------
+
+    get sortParam() {
+        return this.args.controller?.sort ?? null;
+    }
+
+    /** The current filters, columns and sort, as a view saves them. */
+    @action viewSnapshot() {
+        return { filters: this.tableFilters.queryParams, table: this.tableState, sort: this.sortParam || null };
+    }
+
+    /** Applies a saved view, or with null goes back to no filters. */
+    @action applyView(view) {
+        if (!view) {
+            this.tableFilters.clear();
+            return;
+        }
+
+        this.tableState = normalizeTableState(view.table);
+        applyTableState(this.columns, this.tableState, { notify: true });
+        if (this.canSaveViews) {
+            this.viewsAdapter.saveState(this.persistKey, this.tableState);
+        }
+
+        this.tableFilters.applyQueryParams(view.filters);
+
+        const { controller } = this.args;
+        if (controller && this.declaredParams.has('sort')) {
+            set(controller, 'sort', view.sort ?? null);
+        }
+    }
+
+    // ------------------------------------------------------------------------
 
     @action setupTable(table) {
         this.table = table;

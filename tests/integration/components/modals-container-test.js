@@ -85,6 +85,15 @@ module('Integration | Component | modals-container', function (hooks) {
         assert.dom('.stub-title').hasText('Modal a', 'options reach the rendered component');
     });
 
+    test('without a z-index of its own, a modal is placed on the modal layer by its index', async function (assert) {
+        this.manager.modals = [modal('a', { _zIndex: undefined }), { id: 'b', componentToRender: 'stub-modal', isOpen: true }];
+
+        await render(hbs`<ModalsContainer />`);
+
+        assert.dom('[data-test-modal="a"]').hasAttribute('data-test-z', '1060');
+        assert.dom('[data-test-modal="b"]').hasAttribute('data-test-z', '1070', 'one modal step above the first');
+    });
+
     test('it forwards a closed modal state', async function (assert) {
         this.manager.modals = [{ ...modal('a'), isOpen: false }];
 

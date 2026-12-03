@@ -117,7 +117,7 @@ body[data-theme='dark'] .fleetbase-next-container {
     @apply absolute inset-0 opacity-0 transition duration-300 ease-in-out pointer-events-auto bg-gray-900 bg-opacity-50;
     width: 100%;
     height: 100%;
-    z-index: 800;
+    z-index: var(--fb-z-overlay);
 }
 
 .next-content-overlay
@@ -2220,35 +2220,18 @@ body[data-theme='dark'] .next-table-wrapper .tfoot-row > td {
     z-index: 15;
 }
 
-.next-table-wrapper table thead th.is-sticky.sticky-left {
-    left: 0;
-    top: 0;
-    box-shadow:
-        4px 0 8px -2px rgba(0, 0, 0, 0.15),
-        2px 0 4px -1px rgba(0, 0, 0, 0.1);
-}
-
+.next-table-wrapper table thead th.is-sticky.sticky-left,
 .next-table-wrapper table tbody td.is-sticky.sticky-left {
     left: 0;
-    box-shadow:
-        4px 0 8px -2px rgba(0, 0, 0, 0.15),
-        2px 0 4px -1px rgba(0, 0, 0, 0.1);
 }
 
-.next-table-wrapper table thead th.is-sticky.sticky-right {
-    right: 0;
-    top: 0;
-    box-shadow:
-        -4px 0 8px -2px rgba(0, 0, 0, 0.15),
-        -2px 0 4px -1px rgba(0, 0, 0, 0.1);
-}
-
+.next-table-wrapper table thead th.is-sticky.sticky-right,
 .next-table-wrapper table tbody td.is-sticky.sticky-right {
     right: 0;
-    box-shadow:
-        -4px 0 8px -2px rgba(0, 0, 0, 0.15),
-        -2px 0 4px -1px rgba(0, 0, 0, 0.1);
 }
+
+/* The shadows on pinned columns are in components/filter-bar.css: only the edge
+   of each pinned block casts one, coloured by the --fb-sticky-shadow-* tokens. */
 
 /* Hide shadows when sticky columns are at their natural position */
 .next-table-wrapper table thead th.is-sticky.at-natural-position,
@@ -2269,20 +2252,6 @@ body[data-theme='dark'] .next-table-wrapper table tbody td.is-sticky {
 
 body[data-theme='dark'] .next-table-wrapper table tbody tr:hover td.is-sticky {
     @apply bg-gray-900;
-}
-
-body[data-theme='dark'] .next-table-wrapper table thead th.is-sticky.sticky-left,
-body[data-theme='dark'] .next-table-wrapper table tbody td.is-sticky.sticky-left {
-    box-shadow:
-        4px 0 8px -2px rgba(0, 0, 0, 0.4),
-        2px 0 4px -1px rgba(0, 0, 0, 0.3);
-}
-
-body[data-theme='dark'] .next-table-wrapper table thead th.is-sticky.sticky-right,
-body[data-theme='dark'] .next-table-wrapper table tbody td.is-sticky.sticky-right {
-    box-shadow:
-        -4px 0 8px -2px rgba(0, 0, 0, 0.4),
-        -2px 0 4px -1px rgba(0, 0, 0, 0.3);
 }
 
 /* Dark theme - hide shadows when at natural position */

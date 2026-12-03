@@ -1,0 +1,99 @@
+<div class="fb-table-views" ...attributes>
+    <BasicDropdown @registerAPI={{this.registerAPI}} @onClose={{this.resetMode}} as |dd|>
+        <dd.Trigger class="fb-table-views-trigger" aria-label="Saved views: {{if this.activeView this.activeView.name this.allLabel}}">
+            <span>{{if this.activeView this.activeView.name this.allLabel}}</span>
+            <FaIcon @icon="caret-down" />
+        </dd.Trigger>
+        <dd.Content class="fb-popover fb-table-views-menu">
+            <div role="menu" aria-label="Saved views">
+                <span class="fb-table-views-heading">Saved views</span>
+                <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={{if this.activeView "false" "true"}}
+                    class="fb-table-view-select fb-table-view-all"
+                    {{on "click" (fn this.select null dd)}}
+                >
+                    <span class="fb-table-view-name">{{this.allLabel}}</span>
+                </button>
+                {{#each this.views key="id" as |savedView|}}
+                    {{#if (this.isEditing savedView)}}
+                        <form class="fb-table-view-form" aria-label="Rename view" {{on "submit" this.submitName}}>
+                            <input type="text" class="form-input form-input-sm" value={{this.draftName}} aria-label="View name" {{on "input" this.updateName}} />
+                            <Button @buttonType="submit" @type="primary" @size="xs" @text="Save" />
+                        </form>
+                    {{else}}
+                        <div class="fb-table-view {{if (this.isActive savedView) 'is-active'}}" role="group" aria-label={{savedView.name}} data-view={{savedView.id}}>
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={{if (this.isActive savedView) "true" "false"}}
+                                class="fb-table-view-select"
+                                {{on "click" (fn this.select savedView dd)}}
+                            >
+                                <span class="fb-table-view-name">{{savedView.name}}</span>
+                                <span class="fb-table-view-scope">{{this.scopeOf savedView}}</span>
+                            </button>
+                            <span class="fb-table-view-actions">
+                                <button
+                                    type="button"
+                                    class="fb-table-view-action fb-table-view-default"
+                                    aria-label={{if (eq savedView.id this.defaultViewId) "Stop using as default" "Make default"}}
+                                    aria-pressed={{if (eq savedView.id this.defaultViewId) "true" "false"}}
+                                    {{on "click" (fn this.toggleDefault savedView)}}
+                                >
+                                    <FaIcon @icon="star" />
+                                </button>
+                                {{#if (this.canEdit savedView)}}
+                                    <button
+                                        type="button"
+                                        class="fb-table-view-action fb-table-view-rename"
+                                        aria-label="Rename {{savedView.name}}"
+                                        {{on "click" (fn this.startRename savedView)}}
+                                    >
+                                        <FaIcon @icon="pen" />
+                                    </button>
+                                    {{#if this.canShare}}
+                                        <button
+                                            type="button"
+                                            class="fb-table-view-action fb-table-view-share"
+                                            aria-label={{if savedView.shared "Stop sharing with team" "Share with team"}}
+                                            aria-pressed={{if savedView.shared "true" "false"}}
+                                            {{on "click" (fn this.toggleShare savedView)}}
+                                        >
+                                            <FaIcon @icon="users" />
+                                        </button>
+                                    {{/if}}
+                                    <button type="button" class="fb-table-view-action fb-table-view-delete" aria-label="Delete {{savedView.name}}" {{on "click" (fn this.remove savedView)}}>
+                                        <FaIcon @icon="trash" />
+                                    </button>
+                                {{/if}}
+                            </span>
+                        </div>
+                    {{/if}}
+                {{/each}}
+                {{#if (eq this.mode "create")}}
+                    <form class="fb-table-view-form" aria-label="New view" {{on "submit" this.submitName}}>
+                        <input type="text" class="form-input form-input-sm" value={{this.draftName}} placeholder="View name" aria-label="View name" {{on "input" this.updateName}} />
+                        <Button @buttonType="submit" @type="primary" @size="xs" @text="Save" />
+                    </form>
+                {{else}}
+                    <button type="button" role="menuitem" class="fb-table-view-create" {{on "click" this.startCreate}}>+ Save current as a view</button>
+                {{/if}}
+                {{#if this.error}}
+                    <p class="fb-table-views-error" role="alert">{{this.error}}</p>
+                {{/if}}
+                <p class="fb-table-views-note">Views save filters, columns, pins, sort and density.</p>
+            </div>
+        </dd.Content>
+    </BasicDropdown>
+    {{#if this.isModified}}
+        <span class="fb-table-views-modified">● modified</span>
+        {{#if (this.canEdit this.activeView)}}
+            <button type="button" class="fb-table-views-link fb-table-views-update" {{on "click" (fn this.update this.activeView)}}>Update “{{this.activeView.name}}”</button>
+        {{/if}}
+    {{/if}}
+    {{#if this.canSaveNew}}
+        <button type="button" class="fb-table-views-link fb-table-views-save-new" {{on "click" this.saveAsNew}}>Save as new view</button>
+    {{/if}}
+</div>

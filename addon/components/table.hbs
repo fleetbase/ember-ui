@@ -1,5 +1,12 @@
-<div class="next-table-wrapper {{@wrapperClass}} {{if (and @pagination (not @useTfootPagination)) 'has-floating-pagination'}}">
-    <table class="{{if @canExpand 'is-expandable'}}" ...attributes {{did-insert this.setupComponent}}>
+<div class="next-table-wrapper {{@wrapperClass}} {{if (and @pagination (not @useTfootPagination)) 'has-floating-pagination'}} {{this.densityClass}} {{if @columnMenu 'has-column-menu'}}">
+    <table
+        class="{{if @canExpand 'is-expandable'}}"
+        aria-busy={{if @isLoading "true"}}
+        ...attributes
+        {{did-insert this.setupComponent}}
+        {{did-update this.handleColumnsLayoutChanged this.columnsLayout}}
+        {{did-update this.handleSortByChanged @sortBy}}
+    >
         {{#if (has-block)}}
             {{yield
                 (hash
@@ -44,11 +51,40 @@
                         </Table::Th>
                     {{/if}}
                     {{#each this.visibleColumns as |column|}}
-                        <Table::Th @column={{column}} @resizable={{column.resizable}} @sortable={{column.sortable}}>{{column.label}}</Table::Th>
+                        <Table::Th @column={{column}} @resizable={{column.resizable}} @sortable={{column.sortable}} @menu={{if @columnMenu this}}>{{column.label}}</Table::Th>
                     {{/each}}
                 </Table::Row>
             </Table::Head>
-            {{#if this.hasRows}}
+            {{#if @isLoading}}
+                <tbody class="next-table-loading">
+                    {{#each this.loadingRows as |index|}}
+                        <tr class="next-table-loading-row" data-loading-row={{index}}>
+                            <td colspan={{this.emptyStateColspan}}>
+                                <span class="next-table-skeleton" aria-hidden="true"></span>
+                            </td>
+                        </tr>
+                    {{/each}}
+                </tbody>
+            {{else if @error}}
+                <tbody>
+                    <tr class="next-table-empty-state-row">
+                        <td colspan={{this.emptyStateColspan}} class="next-table-empty-state-cell">
+                            <div class="next-table-empty-state next-table-error-state" role="alert">
+                                <div class="next-table-empty-state-icon">
+                                    <FaIcon @icon="triangle-exclamation" />
+                                </div>
+                                <div class="next-table-empty-state-title">{{or @errorTitle "Couldn't load these records"}}</div>
+                                {{#if this.errorMessage}}
+                                    <div class="next-table-empty-state-description">{{this.errorMessage}}</div>
+                                {{/if}}
+                                {{#if @onRetry}}
+                                    <button type="button" class="next-table-empty-state-action" {{on "click" @onRetry}}>Retry</button>
+                                {{/if}}
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            {{else if this.hasRows}}
                 <Table::Body @selectable={{@selectable}} @rows={{this.rows}} @columns={{this.visibleColumns}} @canExpand={{@canExpand}} @onRowClick={{@onRowClick}}>
                     {{#each this.rows as |row|}}
                         <Table::Row @selected={{get row "checked"}} @onRowClick={{@onRowClick}} @row={{row}}>
@@ -69,6 +105,8 @@
                         <td colspan={{this.emptyStateColspan}} class="next-table-empty-state-cell">
                             {{#if (has-block "emptyState")}}
                                 {{yield this.emptyStateContext to="emptyState"}}
+                            {{else if this.activeFilters}}
+                                <Table::NoResults @filters={{this.activeFilters}} @suggested={{this.suggestedFilter}} @title={{@noResultsTitle}} />
                             {{else if @emptyStateComponent}}
                                 {{component @emptyStateComponent context=this.emptyStateContext}}
                             {{else}}

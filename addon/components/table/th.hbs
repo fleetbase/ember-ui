@@ -1,14 +1,17 @@
-<Table::Cell 
-    @inHead={{true}} 
-    @resizable={{@resizable}} 
-    @sortable={{@sortable}} 
-    @column={{@column}} 
+<Table::Cell
+    @inHead={{true}}
+    @resizable={{@resizable}}
+    @sortable={{@sortable}}
+    @column={{@column}}
     @isSorted={{this.isSorted}}
     @isAscending={{this.isAscending}}
     @isDescending={{this.isDescending}}
     @sortPriority={{this.sortPriority}}
     @showSortPriority={{this.showSortPriority}}
-    {{did-insert this.setupComponent}} 
+    @menuTable={{if @column @menu}}
+    @onResize={{this.handleResize}}
+    {{did-insert this.setupComponent}}
+    {{did-update this.refreshTableCellNode @column.sticky @column.width}}
     ...attributes
 >
     {{yield}}

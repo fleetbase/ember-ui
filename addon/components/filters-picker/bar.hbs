@@ -1,0 +1,37 @@
+<div class="fb-filter-bar" role="group" aria-label="Active filters" ...attributes>
+    {{#each @filters.chips key="id" as |chip|}}
+        <FiltersPicker::Chip @chip={{chip}} @filters={{@filters}} @onRemove={{this.remove}} />
+    {{/each}}
+    {{#each @filters.groups key="id" as |group|}}
+        <span class="fb-filter-chip is-group" data-filter={{group.id}}>
+            <button type="button" class="fb-filter-chip-body" {{on "click" this.openAdvanced}}>
+                <span class="fb-filter-chip-field">Group</span>
+                <span class="fb-filter-chip-operator">match {{group.match}}</span>
+                <span class="fb-filter-chip-value">{{group.count}} {{if (eq group.count 1) "condition" "conditions"}}</span>
+            </button>
+            <button type="button" class="fb-filter-chip-remove" aria-label="Remove group" {{on "click" (fn this.remove group.id)}}>
+                <FaIcon @icon="xmark" />
+            </button>
+        </span>
+    {{/each}}
+    <BasicDropdown as |dd|>
+        <dd.Trigger class="fb-filter-bar-button fb-filter-add" aria-label="Add filter">
+            <FaIcon @icon="plus" />
+            <span>Filter</span>
+        </dd.Trigger>
+        <dd.Content class="fb-popover fb-filter-popover">
+            <FiltersPicker::AddFilter @filters={{@filters}} @onDone={{dd.actions.close}} />
+        </dd.Content>
+    </BasicDropdown>
+    <button type="button" class="fb-filter-bar-button fb-filter-advanced-toggle" {{on "click" this.openAdvanced}}>Advanced · AND/OR</button>
+    {{#if @filters.isActive}}
+        <button type="button" class="fb-filter-bar-link fb-filter-clear" {{on "click" this.clear}}>Clear all</button>
+    {{/if}}
+    <span class="fb-filter-bar-spacer"></span>
+    {{#if @status}}
+        <span class="fb-filter-bar-status" role="status">{{@status}}</span>
+    {{/if}}
+</div>
+{{#if this.advancedOpen}}
+    <FiltersPicker::Advanced @filters={{@filters}} @onClose={{this.closeAdvanced}} />
+{{/if}}

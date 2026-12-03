@@ -1,0 +1,18 @@
+{{! One active filter (F5): field · operator · value. Click it to edit in place; × removes it. }}
+<span class="fb-filter-chip" data-filter={{@chip.id}} ...attributes>
+    <BasicDropdown as |dd|>
+        <dd.Trigger class="fb-filter-chip-body" aria-label={{concat "Edit " @chip.label " filter"}}>
+            <span class="fb-filter-chip-field">{{@chip.label}}</span>
+            <span class="fb-filter-chip-operator">{{@chip.operatorLabel}}</span>
+            {{#if @chip.summary}}
+                <span class="fb-filter-chip-value">{{@chip.summary}}</span>
+            {{/if}}
+        </dd.Trigger>
+        <dd.Content class="fb-popover fb-filter-popover">
+            <FiltersPicker::AddFilter @filters={{@filters}} @editing={{@chip.condition}} @onDone={{dd.actions.close}} />
+        </dd.Content>
+    </BasicDropdown>
+    <button type="button" class="fb-filter-chip-remove" aria-label={{concat "Remove " @chip.label " filter"}} {{on "click" (fn (or @onRemove (noop)) @chip.id)}}>
+        <FaIcon @icon="xmark" />
+    </button>
+</span>
