@@ -76,6 +76,18 @@
     opacity: 0.9;
 }
 
+/* On dark glass the primary is a quiet glass button, not an inverted slab (C_Map, C2_Nav). */
+[data-theme='dark'] .fb-view-switch-primary {
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+[data-theme='dark'] .fb-view-switch-primary:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    opacity: 1;
+}
+
 .fb-view-switch :focus-visible {
     outline: 2px solid var(--fb-focus);
     outline-offset: 2px;
