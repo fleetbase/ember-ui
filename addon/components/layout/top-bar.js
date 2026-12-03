@@ -33,6 +33,18 @@ export const THEMES = Object.freeze([
  *   `[{ id, label, action, params? }]`. Choosing one closes the menu and calls
  *   `@onAction(action, ...params)`.
  */
+/**
+ * The params to pass on for an account link: an array as is, a single value
+ * as a one-item list, and nothing for a missing value or the DOM event that
+ * `{{fn}}` appends when the link has no params.
+ */
+export function menuParams(params) {
+    if (Array.isArray(params)) {
+        return params;
+    }
+    return params === undefined || params === null || params instanceof Event ? [] : [params];
+}
+
 export default class LayoutTopBarComponent extends Component {
     @service currentUser;
     @service commandPalette;
@@ -141,8 +153,13 @@ export default class LayoutTopBarComponent extends Component {
         this.docsPanel.open('https://www.fleetbase.io/docs', { title: 'Fleetbase Documentation', source: 'account-menu' });
     }
 
-    @action menuAction(menu, name, params = []) {
+    /**
+     * Runs an account menu link. Bound as `(fn this.menuAction menu name params?)`,
+     * so a link without params receives the click event in `params`: only an
+     * array (or a single non-event value) is passed on.
+     */
+    @action menuAction(menu, name, params) {
         menu.close();
-        this.runAction(name, ...params);
+        this.runAction(name, ...menuParams(params));
     }
 }
