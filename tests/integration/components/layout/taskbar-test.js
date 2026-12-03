@@ -35,6 +35,22 @@ function dataTransfer() {
     };
 }
 
+/**
+ * Waits until the overflow count stops changing: the overflow button appearing
+ * narrows the strip, which the taskbar re-measures on the next animation frame.
+ */
+async function overflowSettled() {
+    let previous = null;
+    let stableFrames = 0;
+    for (let frame = 0; frame < 120 && stableFrames < 3; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await settled();
+        const count = find('.fb-taskbar-overflow-count')?.textContent ?? null;
+        stableFrames = count === previous ? stableFrames + 1 : 0;
+        previous = count;
+    }
+}
+
 /** Pointer position over the left or right half of a tab. */
 function over(id, side) {
     const rect = tabWrapper(id).getBoundingClientRect();
@@ -394,6 +410,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             host.style.setProperty('height', '120px');
 
             await waitUntil(() => find('.fb-taskbar-overflow'), { timeout: 2000 });
+            await overflowSettled();
             const scroller = find('.fb-taskbar-tabs');
             assert.strictEqual(getComputedStyle(scroller).overflowX, 'auto');
             assert.true(scroller.scrollWidth > scroller.clientWidth, 'the strip scrolls');
