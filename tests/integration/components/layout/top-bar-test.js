@@ -257,18 +257,22 @@ module('Integration | Component | layout/top-bar', function (hooks) {
                 this.timezones = ['Asia/Ulaanbaatar'];
                 this.currentUser.timezone = 'Asia/Ulaanbaatar';
                 // The console's form plugin drops the native look and pads every select 8px around a 24px line.
-                await renderShell(
-                    hbs`<style>select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }</style><Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`,
-                    { theme }
-                );
-                await click(ACCOUNT);
+                const reset = document.createElement('style');
+                reset.textContent = 'select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }';
+                document.head.appendChild(reset);
+                try {
+                    await renderShell(hbs`<Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`, { theme });
+                    await click(ACCOUNT);
 
-                const selects = findAll('.fb-account-field select');
-                assert.strictEqual(selects.length, 2);
-                for (const select of selects) {
-                    const style = getComputedStyle(select);
-                    const room = select.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-                    assert.true(room >= parseFloat(style.lineHeight), `${select.className}: ${room}px of room for a ${style.lineHeight} line`);
+                    const selects = findAll('.fb-account-field select');
+                    assert.strictEqual(selects.length, 2);
+                    for (const select of selects) {
+                        const style = getComputedStyle(select);
+                        const room = select.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+                        assert.true(room >= parseFloat(style.lineHeight), `${select.className}: ${room}px of room for a ${style.lineHeight} line`);
+                    }
+                } finally {
+                    reset.remove();
                 }
             });
         });

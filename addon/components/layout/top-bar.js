@@ -141,8 +141,12 @@ export default class LayoutTopBarComponent extends Component {
         this.docsPanel.open('https://www.fleetbase.io/docs', { title: 'Fleetbase Documentation', source: 'account-menu' });
     }
 
-    @action menuAction(menu, name, params = []) {
+    /**
+     * `params` is a link's own list; links without one get the click event in
+     * its place from `fn`, which is not a parameter.
+     */
+    @action menuAction(menu, name, params) {
         menu.close();
-        this.runAction(name, ...params);
+        this.runAction(name, ...(Array.isArray(params) ? params : []));
     }
 }
