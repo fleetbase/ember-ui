@@ -72,6 +72,16 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
         assert.dom('.fb-dock-flyout-page.is-current').hasText('Orders', 'a page without a view matches on its route');
     });
 
+    test('a header shortcut’s view does not stop it being current on its ordinary route', async function (assert) {
+        stubModulePages(this.owner, {
+            items: { 'fleet-ops': [{ title: 'Drivers', route: 'console.fleet-ops.management.drivers', view: 'fleet-ops-sc-drivers' }] },
+        });
+        this.router.currentRouteName = 'console.fleet-ops.management.drivers.index';
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+
+        assert.dom('.fb-dock-flyout-page').hasAttribute('aria-current', 'page');
+    });
+
     test('the filter narrows the pages, says when nothing matches and resets for another module', async function (assert) {
         this.set('entry', this.entry);
         await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);

@@ -4,6 +4,7 @@ import { render, click, focus, blur, triggerEvent, triggerKeyEvent, findAll, fin
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
+import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 
 const ITEM = (id) => `[data-dock-item="${id}"]`;
 const MOD = modifierKeyLabel();
@@ -66,6 +67,29 @@ module('Integration | Component | layout/dock', function (hooks) {
 
     module('with the dock service', function (hooks) {
         setupShellStubs(hooks, { dock: true });
+
+        module('its surface', function (hooks) {
+            setupShellTheme(hooks);
+
+            eachShellTheme((theme) => {
+                test(`it sits in a glass pill sized to its items, like the context bar, in ${theme}`, async function (assert) {
+                    // A bare chrome surface stands in for the context bar, which needs ember-core's context-bar service.
+                    const shell = await renderShell(hbs`<Layout::Canvas><:chrome><div class="fb-chrome-surface surface-reference"></div><Layout::Dock /></:chrome></Layout::Canvas>`, {
+                        theme,
+                    });
+                    const dock = getComputedStyle(shell.querySelector('.fb-dock'));
+                    const bar = getComputedStyle(shell.querySelector('.surface-reference'));
+
+                    assert.dom('.fb-dock').hasClass('fb-chrome-surface');
+                    assert.notStrictEqual(dock.backgroundColor, 'rgba(0, 0, 0, 0)');
+                    assert.strictEqual(dock.backgroundColor, bar.backgroundColor, 'the same surface as the context bar');
+                    assert.strictEqual(dock.backdropFilter, bar.backdropFilter);
+                    assert.strictEqual(dock.borderTopColor, bar.borderTopColor);
+                    const items = shell.querySelector('.fb-dock-items').getBoundingClientRect();
+                    assert.true(shell.querySelector('.fb-dock').getBoundingClientRect().height <= items.height + 16, 'sized to its items');
+                });
+            });
+        });
 
         hooks.beforeEach(function () {
             this.dock = this.owner.lookup('service:dock');
@@ -186,7 +210,7 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).isFocused();
         });
 
-        test('choosing a module navigates to it and opens its flyout; choosing it again closes the flyout', async function (assert) {
+        test('choosing a module navigates to it and opens its flyout', async function (assert) {
             await render(hbs`<Layout::Dock />`);
             assert.dom('#fb-dock-flyout').exists().hasAttribute('hidden');
 
@@ -202,8 +226,44 @@ module('Integration | Component | layout/dock', function (hooks) {
             );
 
             await click(ITEM('fleet-ops'));
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'a second click while its engine is still loading keeps the flyout open');
+        });
+
+        test('choosing the current module toggles its flyout without navigating', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await render(hbs`<Layout::Dock />`);
+
+            await click(ITEM('fleet-ops'));
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden');
+            await click(ITEM('fleet-ops'));
             assert.dom('#fb-dock-flyout').hasAttribute('hidden');
             assert.dom(ITEM('fleet-ops')).hasAttribute('aria-expanded', 'false');
+            assert.deepEqual(this.router.transitions, [], 'the user stays on their page');
+        });
+
+        test('before its engine has booted, a module’s flyout lists its header shortcuts', async function (assert) {
+            stubModulePages(this.owner, {});
+            stubHeaderMenuItems(this.owner, [
+                {
+                    id: 'storefront-sc-products',
+                    title: 'Products',
+                    icon: 'box',
+                    route: 'console.storefront.products',
+                    view: 'storefront-sc-products',
+                    _isShortcut: true,
+                    _parentId: 'storefront',
+                },
+                { id: 'storefront-sc-orders', title: 'Orders', route: 'console.storefront.orders', _isShortcut: true, _parentId: 'storefront' },
+            ]);
+            await render(hbs`<Layout::Dock />`);
+            await click(ITEM('storefront'));
+
+            assert.deepEqual(
+                findAll('.fb-dock-flyout-page').map((page) => page.textContent.trim()),
+                ['Products', 'Orders']
+            );
+            await click('.fb-dock-flyout-page');
+            assert.deepEqual(this.router.transitions[1], ['console.storefront.products', { queryParams: {} }], 'no ?view= on an ordinary route');
         });
 
         test('→ opens the focused module’s flyout without navigating; Escape closes it and returns focus', async function (assert) {
@@ -300,6 +360,28 @@ module('Integration | Component | layout/dock', function (hooks) {
 
             await click(ITEM('storefront'));
             assert.dom('#sidebar-menu-items').hasAttribute('hidden', '', 'another module’s flyout does not show the current engine’s sidebar');
+        });
+
+        test('once the engine’s sidebar is in the adapter, it replaces the flyout’s filter and pages', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops';
+            this.set('engineBooted', false);
+            await render(hbs`<Layout::Dock />{{#if this.engineBooted}}<Layout::YieldSidebar><a class="engine-link">Legacy page</a></Layout::YieldSidebar>{{/if}}`);
+            await click(ITEM('fleet-ops'));
+            assert.dom('.fb-dock-flyout-filter-input').exists('the flyout lists the pages until the engine renders');
+            assert.dom('.fb-dock-flyout-page').exists({ count: 2 });
+
+            this.set('engineBooted', true);
+            await waitUntil(() => !find('.fb-dock-flyout-filter-input'));
+            assert.dom('.fb-dock-flyout-page').doesNotExist();
+            assert.dom('#sidebar-menu-items .engine-link').isVisible('the engine’s own sidebar is the page list');
+
+            await click(ITEM('storefront'));
+            assert.dom('.fb-dock-flyout-filter-input').exists('another module’s flyout keeps its own pages');
+
+            this.set('engineBooted', false);
+            await click(ITEM('fleet-ops'));
+            await waitUntil(() => find('.fb-dock-flyout-filter-input'));
+            assert.dom('.fb-dock-flyout-page').exists({ count: 2 }, 'they come back when the engine sidebar goes');
         });
 
         test('a flyout whose module disappears closes', async function (assert) {

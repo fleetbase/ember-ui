@@ -1018,12 +1018,19 @@
 }
 
 .fb-account-field select {
+    box-sizing: border-box;
     height: 32px;
+    /* The console's form reset pads selects 8px top and bottom around a 24px line, which overflows a 32px box. */
+    padding: 0 28px 0 10px;
     border: 1px solid var(--fb-border);
     border-radius: var(--fb-radius-control);
     background-color: var(--fb-subtle);
+    background-position: right 6px center;
     color: var(--fb-text);
     font: inherit;
+    font-size: 13px;
+    line-height: 30px;
+    text-overflow: ellipsis;
 }
 
 .fb-account-links {
@@ -1193,4 +1200,18 @@
     font-size: 11.5px;
     color: var(--fb-muted);
     flex: none;
+}
+
+/* Opened from the top bar: anchored under its search pill (C2_Search). */
+.fb-command-palette.is-anchored {
+    top: var(--fb-palette-top);
+    right: var(--fb-palette-right);
+    left: auto;
+    width: min(640px, calc(100% - 24px));
+    transform: none;
+}
+
+/* Inside the dock flyout ⌘K opens the command palette, not the engine navigator's search. */
+.fb-dock-flyout-adapter .next-sidebar-navigator-search > .next-sidebar-navigator-kbd {
+    display: none;
 }

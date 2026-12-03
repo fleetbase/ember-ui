@@ -7,6 +7,7 @@ import Evented from '@ember/object/evented';
 import { tracked } from '@glimmer/tracking';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
+import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 
 class DesktopMediaStub extends Service.extend(Evented) {
     isMobile = false;
@@ -246,6 +247,31 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         await click(ACCOUNT);
         await click('[data-account-link="plain"]');
         assert.deepEqual(this.actions, [['switchLayout', 'classic'], ['plainAction']]);
+    });
+
+    module('the account menu’s selects', function (hooks) {
+        setupShellTheme(hooks);
+
+        eachShellTheme((theme) => {
+            test(`they fit their text under the console’s form reset in ${theme}`, async function (assert) {
+                this.timezones = ['Asia/Ulaanbaatar'];
+                this.currentUser.timezone = 'Asia/Ulaanbaatar';
+                // The console's form plugin drops the native look and pads every select 8px around a 24px line.
+                await renderShell(
+                    hbs`<style>select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }</style><Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`,
+                    { theme }
+                );
+                await click(ACCOUNT);
+
+                const selects = findAll('.fb-account-field select');
+                assert.strictEqual(selects.length, 2);
+                for (const select of selects) {
+                    const style = getComputedStyle(select);
+                    const room = select.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+                    assert.true(room >= parseFloat(style.lineHeight), `${select.className}: ${room}px of room for a ${style.lineHeight} line`);
+                }
+            });
+        });
     });
 
     test('with the stub services that have no language list or active theme', async function (assert) {
