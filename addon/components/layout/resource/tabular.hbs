@@ -50,6 +50,10 @@
     {{#if (has-block)}}
         {{yield @data}}
     {{else}}
+        {{! In the canvas layout the taskbar's pager takes the table's pagination. }}
+        {{#if this.paginateInTaskbar}}
+            <Taskbar::PagerSource @meta={{@data.meta}} @onPageChange={{@onPageChange}} />
+        {{/if}}
         <Table
             @rows={{@data}}
             @columns={{this.columns}}
@@ -58,7 +62,7 @@
             @selectable={{if (is-empty @selectable) true @selectable}}
             @canSelectAll={{if (is-empty @canSelectAll) true @canSelectAll}}
             @onSetup={{this.setupTable}}
-            @pagination={{if (is-empty @pagination) true @pagination}}
+            @pagination={{if this.paginateInTaskbar false (if (is-empty @pagination) true @pagination)}}
             @paginationMeta={{@data.meta}}
             @page={{@page}}
             @onPageChange={{@onPageChange}}

@@ -1,0 +1,36 @@
+{{#if this.hasContent}}
+    <span class="fb-taskbar-divider" aria-hidden="true"></span>
+    <div class="fb-taskbar-status" role="status" ...attributes>
+        {{#if this.showLive}}
+            <span class="fb-taskbar-live {{if @live 'is-live' 'is-offline'}}">
+                <span class="fb-taskbar-live-dot" aria-hidden="true"></span>
+                {{if @live "Live" "Offline"}}
+            </span>
+        {{/if}}
+        {{#each this.warnings as |warning|}}
+            <span class="fb-taskbar-warning is-{{warning.tone}}" title={{warning.title}}><span aria-hidden="true">▲</span> {{warning.text}}</span>
+        {{/each}}
+        {{#each this.jobs as |job|}}
+            <span class="fb-taskbar-job" title={{job.label}}>
+                <span class="fb-taskbar-job-label">{{job.label}}</span>
+                {{#if job.hasProgress}}
+                    <span class="fb-taskbar-job-percent">{{job.percent}}%</span>
+                    <span
+                        class="fb-taskbar-job-bar"
+                        role="progressbar"
+                        aria-label={{job.label}}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={{job.percent}}
+                        {{set-css-var "--fb-job-progress" job.width}}
+                    ></span>
+                {{else}}
+                    <span class="fb-taskbar-job-bar is-indeterminate" role="progressbar" aria-label={{job.label}}></span>
+                {{/if}}
+            </span>
+        {{/each}}
+        {{#if @env}}
+            <span class="fb-taskbar-env">{{@env}}</span>
+        {{/if}}
+    </div>
+{{/if}}

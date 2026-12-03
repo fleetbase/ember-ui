@@ -1,0 +1,51 @@
+{{! template-lint-disable require-context-role }}
+{{! The role="tab" element's tablist is in Layout::Taskbar; this wrapper only carries the close button beside it. }}
+<div
+    class="fb-taskbar-tab
+        {{if @isActive 'is-active'}}
+        {{if this.isWarn 'is-warn'}}
+        {{if @tab.pinned 'is-pinned'}}
+        {{if @isDragging 'is-dragging'}}
+        {{if @dropSide (concat 'is-drop-' @dropSide)}}"
+    data-tab-id={{@tab.id}}
+    draggable={{if @tab.pinned false true}}
+    {{set-css-var "--fb-module-color" @tab.color}}
+    {{on "auxclick" this.onAuxClick}}
+    {{on "mousedown" this.onMouseDown}}
+    {{on "dragstart" this.onDragStart}}
+    {{on "dragover" this.onDragOver}}
+    {{on "drop" this.onDrop}}
+    {{on "dragend" this.onDragEnd}}
+    ...attributes
+>
+    <div
+        id={{this.tabId}}
+        class="fb-taskbar-tab-main"
+        role="tab"
+        aria-selected={{if @isActive "true" "false"}}
+        aria-describedby={{if this.statusText this.statusId}}
+        tabindex={{if @isFocusable "0" "-1"}}
+        title={{this.title}}
+        {{on "click" this.activate}}
+        {{on "keydown" this.onKeydown}}
+    >
+        <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+        <span class="fb-taskbar-tab-title">{{this.title}}</span>
+        {{#if this.isLive}}
+            <span class="fb-taskbar-tab-live" aria-hidden="true"></span>
+        {{/if}}
+        {{#if this.badge}}
+            <span class="fb-taskbar-tab-badge">{{this.badge}}</span>
+        {{else if this.isWarn}}
+            <span class="fb-taskbar-tab-badge" aria-hidden="true">▲</span>
+        {{/if}}
+        {{#if this.statusText}}
+            <span id={{this.statusId}} class="fb-sr-only">{{this.statusText}}</span>
+        {{/if}}
+    </div>
+    {{#unless @tab.pinned}}
+        <button type="button" class="fb-taskbar-tab-close" tabindex="-1" aria-label="Close {{this.title}}" title="Close tab" {{on "click" this.close}}>
+            <FaIcon @icon="xmark" @size="xs" aria-hidden="true" />
+        </button>
+    {{/unless}}
+</div>

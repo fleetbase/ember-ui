@@ -51,6 +51,11 @@
     --fb-canvas-grid: 22px;
     --fb-canvas-dot-size: 1px;
 
+    /* Taskbar: how strongly a module colour tints the active tab's fill and outline */
+    --fb-tab-tint: 9%;
+    --fb-tab-outline: 40%;
+    --fb-live: #22c55e;
+
     /* Shadows */
     --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
     --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
@@ -86,6 +91,10 @@
     --fb-canvas-bg: #0b1220;
     --fb-canvas-dot: #26344f;
 
+    --fb-tab-tint: 18%;
+    --fb-tab-outline: 50%;
+    --fb-live: #22c55e;
+
     --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
     --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
@@ -103,4 +112,8 @@
     --fb-inset-top: 64px;
     --fb-inset-bottom: 80px;
     --fb-inset-right: 12px;
+
+    /* Taskbar */
+    --fb-taskbar-bottom: 14px;
+    --fb-taskbar-height: 52px;
 }

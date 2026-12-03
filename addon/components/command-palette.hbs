@@ -1,6 +1,6 @@
 {{#if this.isOpen}}
     <div class="fb-command-palette-backdrop" {{on "click" this.close}}></div>
-    <div class="fb-command-palette fb-chrome-surface" role="dialog" aria-modal="true" aria-label="Search Fleetbase" {{did-insert this.setup}} {{on "keydown" this.onKeydown}} ...attributes>
+    <div class="fb-command-palette fb-chrome-surface" role="dialog" aria-modal="true" aria-label={{this.dialogLabel}} {{did-insert this.setup}} {{on "keydown" this.onKeydown}} ...attributes>
         <div class="fb-command-palette-search">
             <FaIcon @icon="magnifying-glass" aria-hidden="true" />
             <input
@@ -12,7 +12,7 @@
                 aria-activedescendant={{this.activeOptionId}}
                 aria-autocomplete="list"
                 autocomplete="off"
-                placeholder="Go to, search or run…"
+                placeholder={{if this.isNewTabMode "Open in a new tab…" "Go to, search or run…"}}
                 value={{this.query}}
                 {{on "input" this.onInput}}
             />

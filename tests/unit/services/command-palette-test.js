@@ -43,4 +43,25 @@ module('Unit | Service | command-palette', function (hooks) {
         second();
         assert.false(this.service.hasHost);
     });
+
+    test('openInNewTab opens in new-tab mode until closed', function (assert) {
+        assert.strictEqual(this.service.mode, null);
+        assert.false(this.service.isNewTabMode);
+
+        this.service.openInNewTab('orders');
+        assert.true(this.service.isOpen);
+        assert.strictEqual(this.service.scope, 'orders');
+        assert.true(this.service.isNewTabMode);
+
+        this.service.close();
+        assert.false(this.service.isNewTabMode);
+
+        this.service.open(null, { mode: 'new-tab' });
+        assert.true(this.service.isNewTabMode);
+        this.service.open();
+        assert.false(this.service.isNewTabMode, 'a plain open leaves new-tab mode');
+
+        this.service.openInNewTab();
+        assert.strictEqual(this.service.scope, null);
+    });
 });
