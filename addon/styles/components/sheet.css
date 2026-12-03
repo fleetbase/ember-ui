@@ -25,6 +25,9 @@
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-sheet);
     color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
     animation: fb-sheet-in 160ms ease-out;
 }
 
@@ -120,9 +123,26 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    min-height: 52px;
-    padding: 8px 10px 8px 18px;
+    min-height: 56px;
+    padding: 14px 12px 14px 18px;
     border-bottom: 1px solid var(--fb-border);
+}
+
+/* Header buttons (B2): 32px controls with the chrome radius and 13px labels. */
+.fb-sheet-header .btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.fb-sheet-header .btn-primary {
+    font-weight: 600;
+}
+
+.fb-sheet-header .btn .btn-icon-wrapper,
+.fb-sheet-header .btn svg {
+    font-size: 12px;
 }
 
 .fb-sheet-header-main {
@@ -159,6 +179,21 @@
     cursor: pointer;
 }
 
+.fb-sheet-header .next-content-overlay-panel-cancel-button {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-header .next-content-overlay-panel-cancel-button:hover,
 .fb-sheet-control:hover {
     background-color: var(--fb-subtle);
     color: var(--fb-text);
