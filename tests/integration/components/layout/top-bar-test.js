@@ -1,3 +1,4 @@
+import { menuParams } from '@fleetbase/ember-ui/components/layout/top-bar';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, findAll, find } from '@ember/test-helpers';
@@ -249,18 +250,45 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         assert.deepEqual(this.actions, [['switchLayout', 'classic'], ['plainAction']]);
     });
 
+    test('menuParams: arrays as they are, single values wrapped, nothing for missing values and events', function (assert) {
+        assert.deepEqual(menuParams(['a', 'b']), ['a', 'b']);
+        assert.deepEqual(menuParams('a'), ['a']);
+        assert.deepEqual(menuParams(0), [0]);
+        assert.deepEqual(menuParams(undefined), []);
+        assert.deepEqual(menuParams(null), []);
+        assert.deepEqual(menuParams(new MouseEvent('click')), []);
+    });
+
+    test('account links without params pass no arguments, not the click event, and a single param is passed on', async function (assert) {
+        // Regression: the built-in links bind (fn this.menuAction menu "name") with no params, so the
+        // click event arrived as `params` and spreading it threw a global TypeError.
+        this.links = [{ id: 'single', label: 'Single', action: 'singleAction', params: 'one' }];
+        await render(hbs`<Layout::TopBar @onAction={{this.onAction}} @accountLinks={{this.links}} />`);
+
+        await click(ACCOUNT);
+        await click('[data-account-link="shortcuts"]');
+        await click(ACCOUNT);
+        await click('[data-account-link="single"]');
+        assert.deepEqual(this.actions, [['showKeyboardShortcuts'], ['singleAction', 'one']]);
+    });
+
     module('the account menu’s selects', function (hooks) {
         setupShellTheme(hooks);
+        hooks.afterEach(function () {
+            this.reset?.remove();
+        });
 
         eachShellTheme((theme) => {
             test(`they fit their text under the console’s form reset in ${theme}`, async function (assert) {
                 this.timezones = ['Asia/Ulaanbaatar'];
                 this.currentUser.timezone = 'Asia/Ulaanbaatar';
                 // The console's form plugin drops the native look and pads every select 8px around a 24px line.
-                await renderShell(
-                    hbs`<style>select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }</style><Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`,
-                    { theme }
-                );
+                // Added from here, not as a <style> in the template, which template-lint forbids.
+                const reset = document.createElement('style');
+                reset.textContent = 'select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }';
+                document.head.appendChild(reset);
+                this.reset = reset;
+                await renderShell(hbs`<Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`, { theme });
                 await click(ACCOUNT);
 
                 const selects = findAll('.fb-account-field select');
