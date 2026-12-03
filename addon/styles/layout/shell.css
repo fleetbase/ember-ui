@@ -54,6 +54,12 @@
     white-space: nowrap;
 }
 
+/* With a page's view switch in the centred top-row slot, the context bar stops
+   short of it (half the row less half a switch and a gap); crumbs then truncate. */
+.fb-canvas:has(.fb-canvas-center-slot:not(:empty)) .fb-context-bar {
+    max-width: calc(50% - 172px);
+}
+
 .fb-context-bar-logo {
     display: flex;
     align-items: center;
