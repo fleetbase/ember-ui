@@ -91,6 +91,7 @@ module('Integration | Component | sheet', function (hooks) {
         const WIDTHS = [
             ['sm', `${SHEET_WIDTHS.sm}px`],
             ['lg', `${SHEET_WIDTHS.lg}px`],
+            ['xl', `${SHEET_WIDTHS.xl}px`],
             [500, '500px'],
             ['550px', '550px'],
             ['600', '600px'],

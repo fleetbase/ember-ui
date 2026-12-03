@@ -14,17 +14,35 @@ function tabIdentity(tab) {
     return tab?.id ?? tab?.route ?? tab?.key ?? null;
 }
 
+/**
+ * A detail sheet on the canvas (B2) lists its sections in a left rail instead of a
+ * row of tabs, once the sheet is wide enough to give the rail its 200px and still
+ * leave the content a usable column. Narrower sheets keep the tab row.
+ */
+export const SHEET_RAIL_MIN_WIDTH = 600;
+const SHEET_BODY_CLASS = 'resource-panel-sheet-body';
+
+function hasBadge(badge) {
+    return typeof badge === 'string' ? badge.length > 0 : !!(badge && badge > 0);
+}
+
+function badgeText(badge) {
+    return typeof badge === 'string' ? badge : badge > 99 ? '99+' : String(badge || '');
+}
+
 export default class TabNavigationComponent extends Component {
     @service universe;
     /* istanbul ignore next -- the constructor assigns this before anything reads it */
     @tracked _activeTabId = null;
     @tracked visibleTabIds = null;
     @tracked overflowTabIds = [];
+    @tracked autoOrientation = 'horizontal';
 
     _tabListElement = null;
     _tabActionsElement = null;
     _tabMeasurerElement = null;
     _resizeObserver = null;
+    _sheetObserver = null;
     _isRecalculating = false;
 
     constructor(owner, args) {
@@ -44,6 +62,7 @@ export default class TabNavigationComponent extends Component {
     willDestroy() {
         super.willDestroy(...arguments);
         this.teardownResizeObserver();
+        this.teardownSheetObserver();
     }
 
     get activeTab() {
@@ -59,21 +78,38 @@ export default class TabNavigationComponent extends Component {
         return this.args.size || 'md';
     }
 
+    /**
+     * `@orientation` (`horizontal` | `vertical`) wins. Without it the navigation is a
+     * row of tabs, except as the body of a canvas sheet wide enough for a rail.
+     */
+    get orientation() {
+        return this.args.orientation ?? this.autoOrientation;
+    }
+
+    get isVertical() {
+        return this.orientation === 'vertical';
+    }
+
     // Enhanced tabs with computed active/disabled states for template
     get enhancedTabs() {
         if (!this.args.tabs) return [];
 
+        let previousGroup = null;
         return this.args.tabs.map((tab) => {
             const id = tabIdentity(tab);
+            const group = tab.group ?? null;
+            const groupHeading = group && group !== previousGroup ? group : null;
+            previousGroup = group;
             const enhanced = {
                 ...tab,
                 id,
                 isActive: id === this._activeTabId,
                 isDisabled: !!tab.disabled,
                 hasIcon: !!tab.icon,
-                hasBadge: !!(tab.badge && tab.badge > 0),
+                hasBadge: hasBadge(tab.badge),
                 isClosable: !!(tab.closable && this.args.onClose),
-                badgeText: tab.badge > 99 ? '99+' : String(tab.badge || ''),
+                badgeText: badgeText(tab.badge),
+                groupHeading,
             };
 
             if (tab._isMenuItem) {
@@ -137,6 +173,39 @@ export default class TabNavigationComponent extends Component {
         scheduleOnce('afterRender', this, this.recalculateOverflow);
     }
 
+    /**
+     * Sitting directly in a resource panel's sheet body means this navigation is the
+     * sheet's section list: watch the sheet's width and switch to the rail when it fits.
+     */
+    @action registerRoot(element) {
+        if (!element.parentElement?.classList.contains(SHEET_BODY_CLASS)) return;
+
+        this.updateAutoOrientation(element);
+        /* istanbul ignore if -- ResizeObserver exists in every browser this suite runs in; the guard is for FastBoot/SSR */
+        if (typeof ResizeObserver === 'undefined') return;
+
+        // Switching orientation re-lays the element out, so it waits for the next turn
+        // rather than resizing inside the observer's own callback (a ResizeObserver loop).
+        this._sheetObserver = new ResizeObserver(() => next(this, this.updateAutoOrientation, element));
+        this._sheetObserver.observe(element);
+    }
+
+    updateAutoOrientation(element) {
+        /* istanbul ignore if -- a resize queued in the same turn the sheet closes; the observer is gone by then, so it cannot be staged */
+        if (this.isDestroying || this.isDestroyed) return;
+
+        const orientation = element.clientWidth >= SHEET_RAIL_MIN_WIDTH ? 'vertical' : 'horizontal';
+        if (orientation === this.autoOrientation) return;
+
+        this.autoOrientation = orientation;
+        scheduleOnce('afterRender', this, this.recalculateOverflow);
+    }
+
+    teardownSheetObserver() {
+        this._sheetObserver?.disconnect();
+        this._sheetObserver = null;
+    }
+
     @action registerTabList(element) {
         this._tabListElement = element;
         this.setupResizeObserver(element);
@@ -194,6 +263,15 @@ export default class TabNavigationComponent extends Component {
         const tabs = this.enhancedTabs;
         if (tabs.length === 0) {
             this.setOverflowState([], []);
+            return;
+        }
+
+        // A rail scrolls; it never folds sections into a "more" menu.
+        if (this.isVertical) {
+            this.setOverflowState(
+                tabs.map((tab) => tab.id),
+                []
+            );
             return;
         }
 
@@ -297,18 +375,30 @@ export default class TabNavigationComponent extends Component {
         });
     }
 
+    /**
+     * A rail is walked with up/down, a row with left/right; the other axis is ignored
+     * so it can still scroll the page.
+     */
+    logicalKey(key) {
+        const [backKey, forwardKey] = this.isVertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        if (key === backKey) return 'previous';
+        if (key === forwardKey) return 'next';
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return null;
+        return key;
+    }
+
     @action handleKeyDown(tab, event) {
-        const { key } = event;
+        const key = this.logicalKey(event.key);
         const currentIndex = this.args.tabs.findIndex((t) => tabIdentity(t) === tabIdentity(tab));
 
         let targetIndex = currentIndex;
 
         switch (key) {
-            case 'ArrowLeft':
+            case 'previous':
                 event.preventDefault();
                 targetIndex = currentIndex > 0 ? currentIndex - 1 : this.args.tabs.length - 1;
                 break;
-            case 'ArrowRight':
+            case 'next':
                 event.preventDefault();
                 targetIndex = currentIndex < this.args.tabs.length - 1 ? currentIndex + 1 : 0;
                 break;

@@ -8,7 +8,7 @@ import { sheetStack } from '../utils/sheet-stack';
 import { optionalService } from '../utils/shell';
 
 /** Width presets in px. */
-export const SHEET_WIDTHS = { sm: 360, md: 440, lg: 640 };
+export const SHEET_WIDTHS = { sm: 360, md: 440, lg: 640, xl: 880 };
 
 /** How far each sheet below the top one is pushed in, in px: the width of its spine. */
 export const SPINE_WIDTH = 28;
@@ -45,7 +45,7 @@ const FOCUSABLE = [
  * Arguments
  * - `@title` heading, spine label and accessible name (`@label` overrides the name)
  * - `@side` `right` | `left`
- * - `@width` `sm` (360) | `md` (440, default) | `lg` (640) | a number of px | any CSS length
+ * - `@width` `sm` (360) | `md` (440, default) | `lg` (640) | `xl` (880, a detail sheet with a section rail) | a number of px | any CSS length
  * - `@resizable` adds a drag/keyboard handle on the inner edge; `@minWidth` (320),
  *   `@maxWidth` (960) clamp it and `@onResize(px)` reports the new width
  * - `@onClose` shows × and is called by it and by Escape (when `@closeOnEscape`

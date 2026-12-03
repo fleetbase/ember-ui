@@ -9,6 +9,8 @@
     --tab-active-indicator: #3b82f6;
     --tab-focus-ring: #3b82f6;
     --tab-close-hover: #e5e7eb;
+    --tab-active-bg: #eff6ff;
+    --tab-active-text: #1d4ed8;
 }
 
 body[data-theme='dark'] {
@@ -22,6 +24,8 @@ body[data-theme='dark'] {
     --tab-active-indicator: #3b82f6;
     --tab-focus-ring: #3b82f6;
     --tab-close-hover: #4b5563;
+    --tab-active-bg: rgba(59, 130, 246, 0.2);
+    --tab-active-text: #bfdbfe;
 }
 
 .tab-navigation {
@@ -366,4 +370,98 @@ body[data-theme='dark'] .tab-overflow-menu .tab-overflow-menu-item {
     visibility: hidden;
     pointer-events: none;
     white-space: nowrap;
+}
+
+/*
+ * Vertical: a section rail (B2) — a 200px column of 32px rows beside the content,
+ * with optional group headings and quiet trailing counts.
+ */
+.tab-navigation[data-orientation='vertical'] {
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tab-navigation[data-orientation='vertical'] > .tab-list {
+    flex: 0 0 200px;
+    flex-direction: column;
+    align-items: stretch;
+    width: 200px;
+    height: auto;
+    padding: 10px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--tab-border-color);
+    background-color: transparent;
+}
+
+.tab-navigation[data-orientation='vertical'] > .tab-list > .tab-items {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    overflow: visible;
+}
+
+.tab-navigation[data-orientation='vertical'] > .tab-list > .tab-navigation-actions {
+    height: auto;
+    padding-top: 8px;
+}
+
+.tab-navigation[data-orientation='vertical'] .tab-items > .tab-item {
+    justify-content: flex-start;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--fb-radius-control, 8px);
+    color: var(--tab-text-primary);
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+}
+
+.tab-navigation[data-orientation='vertical'] .tab-items > .tab-item:hover:not(.tab-item--active, .tab-item--disabled) {
+    background-color: var(--tab-hover-bg);
+}
+
+.tab-navigation[data-orientation='vertical'] .tab-items > .tab-item.tab-item--active {
+    background-color: var(--tab-active-bg);
+    color: var(--tab-active-text) !important;
+    font-weight: 600;
+}
+
+.tab-navigation[data-orientation='vertical'] .tab-items > .tab-item .tab-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tab-navigation[data-orientation='vertical'] .tab-items > .tab-item .tab-badge {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--tab-text-secondary);
+    font-size: 11.5px;
+    font-weight: 400;
+}
+
+.tab-group-heading {
+    display: block;
+    padding: 10px 10px 4px;
+    color: var(--tab-text-secondary);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.tab-navigation[data-orientation='vertical'] > .tab-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
 }

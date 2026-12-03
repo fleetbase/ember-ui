@@ -249,6 +249,18 @@
     --tab-text-secondary: var(--fb-muted);
     --tab-text-hover: var(--fb-text);
     --tab-active-indicator: var(--fb-accent);
+    --tab-hover-bg: var(--fb-subtle);
+    --tab-active-bg: color-mix(in srgb, var(--fb-accent) 20%, transparent);
+    --tab-active-text: var(--fb-info);
+}
+
+/* The section rail fills the sheet body under the header (B2); the content beside it scrolls. */
+.fb-canvas .fb-sheet .resource-panel-sheet-body:has(> .tab-navigation[data-orientation='vertical']) {
+    height: 100%;
+}
+
+.fb-canvas .fb-sheet .resource-panel-sheet-body > .tab-navigation[data-orientation='vertical'] {
+    height: 100%;
 }
 
 .fb-canvas .fb-sheet .tab-item {

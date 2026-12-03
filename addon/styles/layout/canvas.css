@@ -107,6 +107,13 @@
 /* ── Tables on the canvas (C2_Table, CmpTable) ───────────────────────────
    A 38px header row in small uppercase, 46px rows of 13px text. Scoped to the
    canvas so the classic layout's tables keep their density. */
+
+/* Sticky cells carry z-indexes up to 15; keep them inside the table so a sheet
+   opened over it (B2 over C2_Table) stays on top. */
+.fb-canvas .next-table-wrapper {
+    isolation: isolate;
+}
+
 .fb-canvas .next-table-wrapper > table > thead > tr > th {
     height: 38px;
     padding-top: 0;
