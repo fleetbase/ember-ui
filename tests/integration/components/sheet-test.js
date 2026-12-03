@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, focus, settled, triggerEvent, triggerKeyEvent, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { run } from '@ember/runloop';
 import { SHEET_WIDTHS, SPINE_WIDTH, RESIZE_STEP } from '@fleetbase/ember-ui/components/sheet';
 
 function cssVar(selector, name) {
@@ -127,6 +128,27 @@ module('Integration | Component | sheet', function (hooks) {
             this.opened.park();
             this.opened.activate();
             assert.deepEqual(this.calls, ['close']);
+        });
+
+        test('@onOpen may store the sheet in state the template already read', async function (assert) {
+            // Regression: called synchronously from did-insert, this tripped Glimmer's
+            // "attempted to update `opened` ... already used" assertion.
+            await render(hbs`<span class="opened-tag">{{this.opened.element.tagName}}</span><Sheet @title="A" @onOpen={{fn (mut this.opened)}} />`);
+
+            assert.dom('.opened-tag').hasText('SECTION');
+        });
+
+        test('@onOpen is not called when the sheet is gone before it fires', async function (assert) {
+            this.set('show', false);
+            this.opens = 0;
+            this.onOpen = () => this.opens++;
+            await render(hbs`{{#if this.show}}<Sheet @title="A" @onOpen={{this.onOpen}} />{{/if}}`);
+
+            run(() => this.set('show', true));
+            run(() => this.set('show', false));
+            await settled();
+
+            assert.strictEqual(this.opens, 0);
         });
     });
 
