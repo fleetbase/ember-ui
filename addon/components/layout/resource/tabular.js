@@ -5,6 +5,8 @@ import { action } from '@ember/object';
 import { isNone } from '@ember/utils';
 import { getOwner } from '@ember/application';
 import lookupResourceView, { mergeHeaderButtons } from '../../../utils/resource-view';
+import { shellState } from '../../../services/shell';
+import { taskbarState } from '../../../utils/taskbar';
 
 /**
  * A key that survives the column objects being rebuilt, so a column the
@@ -77,6 +79,16 @@ export default class LayoutResourceTabularComponent extends Component {
         const { resourceView } = this;
         const { registry, bulkActions } = this.args;
         return resourceView && registry ? resourceView.mergeSlot(registry, 'bulk-actions', bulkActions, this.viewContext) : bulkActions;
+    }
+
+    /**
+     * Whether the table hands its pagination to the canvas taskbar's pager
+     * instead of paginating inside its card: in the canvas layout, while a
+     * `Taskbar::Pager` is mounted, for the built-in table with pagination on.
+     * `@paginationInCard={{true}}` keeps it in the card.
+     */
+    get paginateInTaskbar() {
+        return shellState.isCanvas && taskbarState.hasPagerHost && this.args.pagination !== false && this.args.paginationInCard !== true;
     }
 
     get checkboxSticky() {

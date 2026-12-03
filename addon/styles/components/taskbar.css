@@ -1,0 +1,553 @@
+/**
+ * Layout::Taskbar, the canvas shell's bottom bar, and its Taskbar::* parts.
+ * Every colour comes from `styles/tokens.css`; a tab's module colour arrives
+ * as `--fb-module-color` (set by the `set-css-var` modifier) and defaults to
+ * the accent. Light and dark follow the nearest `data-theme`.
+ */
+
+.fb-taskbar {
+    --fb-module-color: var(--fb-accent);
+
+    position: absolute;
+    bottom: var(--fb-taskbar-bottom);
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: calc(100% - var(--fb-inset-left) - var(--fb-inset-right));
+    height: var(--fb-taskbar-height);
+    padding: 0 8px;
+    border-radius: 16px;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fb-taskbar :focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fb-taskbar-divider {
+    flex: none;
+    width: 1px;
+    height: 24px;
+    margin: 0 4px;
+    background-color: var(--fb-border);
+}
+
+/* A section that opens the bar needs no divider before it. */
+.fb-taskbar > .fb-taskbar-divider:first-child {
+    display: none;
+}
+
+.fb-taskbar .fb-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* The bar sits at the bottom of the screen: its menus open upwards. */
+.fb-taskbar .fb-chrome-popover {
+    top: auto;
+    bottom: calc(100% + 10px);
+}
+
+/* ── Workspace switcher ───────────────────────────────────────────────── */
+
+.fb-taskbar-workspaces {
+    flex: none;
+}
+
+.fb-taskbar-workspace-trigger {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.fb-taskbar-workspace-trigger:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-taskbar-workspace-heading {
+    padding: 4px 10px 6px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fb-chrome-menu-item.is-danger {
+    color: var(--fb-critical);
+}
+
+.fb-taskbar-workspace-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 240px;
+    padding: 6px;
+}
+
+.fb-taskbar-workspace-form-label {
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fb-taskbar-workspace-confirm {
+    margin: 0;
+    white-space: normal;
+}
+
+.fb-taskbar-workspace-input {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font: inherit;
+}
+
+.fb-taskbar-workspace-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.fb-taskbar-workspace-button {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-taskbar-workspace-button.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-taskbar-workspace-button.is-danger {
+    border-color: var(--fb-critical);
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-taskbar-workspace-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+
+.fb-taskbar-tabs {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+
+    /* Room for the focus ring and the active tab's outline inside the scroller. */
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.fb-taskbar-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.fb-taskbar-tab {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 36px;
+    border-radius: 11px;
+    color: var(--fb-muted);
+}
+
+.fb-taskbar-tab:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* Active: the module's tint and outline. No white fill, no bottom border. */
+.fb-taskbar-tab.is-active {
+    background-color: color-mix(in srgb, var(--fb-module-color) var(--fb-tab-tint), transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-module-color) var(--fb-tab-outline), transparent);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fb-taskbar-tab-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 100%;
+    padding: 0 11px;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.fb-taskbar-tab-main:focus {
+    outline: none;
+}
+
+/* Keyboard focus rings the whole tab, close button included. */
+.fb-taskbar-tab:has(.fb-taskbar-tab-main:focus-visible) {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fb-taskbar-tab:not(.is-pinned) .fb-taskbar-tab-main {
+    padding-right: 4px;
+}
+
+.fb-taskbar-tab-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background-color: var(--fb-module-color);
+}
+
+.fb-taskbar-tab-pin {
+    color: var(--fb-muted);
+}
+
+.fb-taskbar-tab-title {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fb-taskbar-tab-badge {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fb-taskbar-tab.is-warn .fb-taskbar-tab-badge {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-taskbar-tab-live {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-live);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-live) 25%, transparent);
+}
+
+.fb-taskbar-tab-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.fb-taskbar-tab.is-active .fb-taskbar-tab-close,
+.fb-taskbar-tab:hover .fb-taskbar-tab-close,
+.fb-taskbar-tab:focus-within .fb-taskbar-tab-close {
+    opacity: 0.6;
+}
+
+.fb-taskbar-tab-close:hover {
+    background-color: var(--fb-subtle);
+    opacity: 1;
+}
+
+.fb-taskbar-tab.is-dragging {
+    opacity: 0.45;
+}
+
+.fb-taskbar-tab.is-drop-before::before,
+.fb-taskbar-tab.is-drop-after::after {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    border-radius: 1px;
+    background-color: var(--fb-focus);
+    content: '';
+}
+
+.fb-taskbar-tab.is-drop-before::before {
+    left: -3px;
+}
+
+.fb-taskbar-tab.is-drop-after::after {
+    right: -3px;
+}
+
+.fb-taskbar-overflow {
+    flex: none;
+}
+
+.fb-taskbar-overflow .fb-chrome-menu-trigger,
+.fb-taskbar-new-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-taskbar-new-tab {
+    padding: 0;
+}
+
+.fb-taskbar-overflow .fb-chrome-menu-trigger:hover,
+.fb-taskbar-new-tab:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* ── Parked panels ────────────────────────────────────────────────────── */
+
+.fb-taskbar-parked {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.fb-taskbar-parked-label {
+    padding: 0 2px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fb-taskbar-parked-chip {
+    --fb-module-color: var(--fb-accent);
+
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 9px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-taskbar-parked-chip:hover {
+    border-style: solid;
+}
+
+.fb-taskbar-parked-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background-color: var(--fb-module-color);
+}
+
+.fb-taskbar-parked-title {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Status ───────────────────────────────────────────────────────────── */
+
+.fb-taskbar-status {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-taskbar-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-ok);
+}
+
+.fb-taskbar-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--fb-live);
+}
+
+.fb-taskbar-live.is-offline {
+    color: var(--fb-muted);
+}
+
+.fb-taskbar-live.is-offline .fb-taskbar-live-dot {
+    background-color: var(--fb-muted);
+}
+
+.fb-taskbar-warning {
+    color: var(--fb-warn);
+}
+
+.fb-taskbar-warning.is-error {
+    color: var(--fb-critical);
+}
+
+.fb-taskbar-warning.is-info {
+    color: var(--fb-info);
+}
+
+.fb-taskbar-warning.is-ok {
+    color: var(--fb-ok);
+}
+
+.fb-taskbar-job {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-weight: 600;
+}
+
+.fb-taskbar-job-bar {
+    position: relative;
+    width: 40px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: color-mix(in srgb, currentcolor 20%, transparent);
+}
+
+.fb-taskbar-job-bar::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--fb-job-progress, 0%);
+    border-radius: inherit;
+    background-color: currentcolor;
+    content: '';
+}
+
+.fb-taskbar-job-bar.is-indeterminate::after {
+    width: 40%;
+    animation: fb-taskbar-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes fb-taskbar-indeterminate {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(250%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-taskbar-job-bar.is-indeterminate::after {
+        animation: none;
+    }
+}
+
+.fb-taskbar-env {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+    font-weight: 600;
+}
+
+/* ── Pager ────────────────────────────────────────────────────────────── */
+
+.fb-taskbar-pager {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.fb-taskbar-pager-range {
+    padding: 0 4px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-taskbar-pager-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-text);
+    cursor: pointer;
+}
+
+.fb-taskbar-pager-button:hover:not(:disabled) {
+    background-color: var(--fb-subtle);
+}
+
+.fb-taskbar-pager-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Workspace options mark the active one with a check (no icon component inside a menuitemradio). */
+.fb-taskbar-workspace-option[aria-checked='true']::after {
+    color: var(--fb-accent);
+    font-weight: 700;
+    content: '✓';
+}

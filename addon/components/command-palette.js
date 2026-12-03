@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
 import { activateItem, hasCommandModifier, hasMethod, modulePages, optionalService } from '../utils/shell';
+import { tabForItem } from '../utils/taskbar';
 
 /** Space between the top bar's search pill and the palette anchored under it. */
 export const PILL_GAP = 8;
@@ -50,6 +51,9 @@ export function navigationProvider(universe, abilities = null) {
  * A result is `{ id, title, subtitle, group, route?, models?, query?, action? }`.
  * Results are grouped by `group`, else by their provider's label. Choosing one
  * runs its `action`, or transitions to its route, and closes the palette.
+ * Opened in new-tab mode (`commandPalette.openInNewTab()`, the taskbar's "+"),
+ * a result with a route opens as a new tab of ember-core's `workspace` service
+ * (`openTab`) instead; without that service it navigates as usual.
  *
  * Keyboard: ⌘K toggles; ↑/↓ move through results; Enter opens; Tab and
  * Shift+Tab move between the scope chips (All, then one per provider); Escape
@@ -234,9 +238,24 @@ export default class CommandPaletteComponent extends Component {
         this.isSearching = false;
     }
 
+    get isNewTabMode() {
+        return this.commandPalette.isNewTabMode;
+    }
+
+    get dialogLabel() {
+        return this.isNewTabMode ? 'Open in a new tab' : 'Search Fleetbase';
+    }
+
     @action activate(result) {
         const { provider, ...item } = result;
+        const newTab = this.isNewTabMode;
         this.close();
+
+        const workspace = newTab ? optionalService(getOwner(this), 'workspace') : null;
+        if (item.route && typeof item.action !== 'function' && typeof item.onClick !== 'function' && hasMethod(workspace, 'openTab')) {
+            return workspace.openTab(tabForItem(item));
+        }
+
         return activateItem(this.router, { ...item, providerId: provider.id });
     }
 

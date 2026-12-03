@@ -1,0 +1,12 @@
+{{#if this.meta}}
+    <span class="fb-taskbar-divider" aria-hidden="true"></span>
+    <nav class="fb-taskbar-pager" aria-label="Pagination" ...attributes>
+        <span class="fb-taskbar-pager-range" aria-live="polite">{{this.rangeText}}</span>
+        <button type="button" class="fb-taskbar-pager-button" aria-label="Previous page" disabled={{this.isFirst}} {{on "click" this.previous}}>
+            <FaIcon @icon="chevron-left" @size="xs" aria-hidden="true" />
+        </button>
+        <button type="button" class="fb-taskbar-pager-button" aria-label="Next page" disabled={{this.isLast}} {{on "click" this.next}}>
+            <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
+        </button>
+    </nav>
+{{/if}}

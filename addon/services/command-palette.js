@@ -13,6 +13,12 @@ import { tracked } from '@glimmer/tracking';
 export default class CommandPaletteService extends Service {
     @tracked isOpen = false;
     @tracked scope = null;
+    /**
+     * `null`, or `'new-tab'` when the taskbar's "+" opened the palette: a
+     * chosen result then opens in a new workspace tab instead of navigating
+     * the current one.
+     */
+    @tracked mode = null;
     // Not tracked: a palette registers from its constructor, mid-render, and
     // nothing re-renders on the count; it is read only from event handlers.
     hosts = 0;
@@ -40,14 +46,27 @@ export default class CommandPaletteService extends Service {
      * Opens the palette, optionally scoped to one search provider.
      *
      * @param {String|null} [scope] a provider id
+     * @param {Object} [options]
+     * @param {String|null} [options.mode] `'new-tab'` to open the chosen result in a new tab
      */
-    open(scope = null) {
+    open(scope = null, { mode = null } = {}) {
         this.scope = scope;
+        this.mode = mode;
         this.isOpen = true;
+    }
+
+    /** Opens the palette so the chosen result opens in a new workspace tab. */
+    openInNewTab(scope = null) {
+        this.open(scope, { mode: 'new-tab' });
+    }
+
+    get isNewTabMode() {
+        return this.mode === 'new-tab';
     }
 
     close() {
         this.isOpen = false;
+        this.mode = null;
     }
 
     toggle() {

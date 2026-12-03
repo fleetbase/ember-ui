@@ -1,0 +1,61 @@
+<div class="fb-taskbar fb-chrome-surface" role="region" aria-label={{or @label "Taskbar"}} {{did-insert this.registerElement}} ...attributes>
+    {{#if this.hasWorkspace}}
+        <Taskbar::WorkspaceSwitcher @workspace={{this.workspace}} />
+        <span class="fb-taskbar-divider" aria-hidden="true"></span>
+        <div
+            id={{this.tablistId}}
+            class="fb-taskbar-tabs"
+            role="tablist"
+            aria-label="Workspace tabs"
+            aria-orientation="horizontal"
+            {{did-insert this.setupScroller}}
+            {{did-update this.tabsChanged this.tabs this.activeTabId}}
+        >
+            {{#each this.tabEntries key="id" as |entry|}}
+                <Taskbar::Tab
+                    @tab={{entry.tab}}
+                    @isActive={{entry.isActive}}
+                    @isFocusable={{entry.isFocusable}}
+                    @isDragging={{entry.isDragging}}
+                    @dropSide={{entry.dropSide}}
+                    @onActivate={{this.activateTab}}
+                    @onClose={{this.closeTab}}
+                    @onKeydown={{this.onTabKeydown}}
+                    @onDragStart={{this.dragStart}}
+                    @onDragOver={{this.dragOver}}
+                    @onDrop={{this.drop}}
+                    @onDragEnd={{this.dragEnd}}
+                />
+            {{/each}}
+        </div>
+        {{#if this.hasOverflow}}
+            <Layout::ChromeMenu
+                class="fb-taskbar-overflow"
+                @ariaLabel="{{this.overflowItems.length}} more tabs"
+                @title="More tabs"
+                @items={{this.overflowItems}}
+                @onSelect={{this.selectOverflow}}
+            >
+                <:trigger>
+                    <span class="fb-taskbar-overflow-count">{{this.overflowItems.length}}</span>
+                    <FaIcon @icon="chevron-up" @size="xs" aria-hidden="true" />
+                </:trigger>
+            </Layout::ChromeMenu>
+        {{/if}}
+        <button type="button" class="fb-taskbar-new-tab" aria-label="New tab" title="New tab" aria-controls={{this.tablistId}} {{on "click" this.newTab}}>
+            <FaIcon @icon="plus" aria-hidden="true" />
+        </button>
+    {{/if}}
+    {{#if this.parkedChips.length}}
+        <span class="fb-taskbar-divider" aria-hidden="true"></span>
+        <div class="fb-taskbar-parked" role="group" aria-label="Parked panels">
+            <span class="fb-taskbar-parked-label" aria-hidden="true">Parked</span>
+            {{#each this.parkedChips key="key" as |chip|}}
+                <Taskbar::ParkedChip @label={{chip.label}} @color={{chip.color}} @onRestore={{fn this.restoreParked chip}} />
+            {{/each}}
+        </div>
+    {{/if}}
+    <Taskbar::Status @live={{this.live}} @env={{this.env}} @warnings={{this.warnings}} @jobs={{this.jobs}} />
+    {{yield}}
+    <Taskbar::Pager />
+</div>

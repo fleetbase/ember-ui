@@ -1,6 +1,7 @@
 import { render } from '@ember/test-helpers';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
 import { sheetStack } from '@fleetbase/ember-ui/utils/sheet-stack';
+import { taskbarState } from '@fleetbase/ember-ui/utils/taskbar';
 
 /**
  * Test helpers for the canvas layout (`Layout::Canvas` and the pieces that
@@ -126,6 +127,7 @@ export function shellToken(name, element = document.body) {
 export function resetShellState() {
     shellState.reset();
     sheetStack.reset();
+    taskbarState.reset();
 }
 
 export function setupShellState(hooks) {

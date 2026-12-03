@@ -4,6 +4,7 @@ import { render, click, fillIn, focus, triggerEvent, triggerKeyEvent, findAll, f
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../helpers/shell-stubs';
 import { navigationProvider, PILL_GAP } from '@fleetbase/ember-ui/components/command-palette';
+import { WorkspaceStub } from '../../helpers/workspace-stub';
 
 const INPUT = '.fb-command-palette-input';
 
@@ -373,5 +374,70 @@ module('Integration | Component | command-palette', function (hooks) {
         assert.false(this.palette.hasHost);
         await openPalette();
         assert.false(this.palette.isOpen, 'its ⌘K listener is gone');
+    });
+
+    module('new-tab mode (the taskbar’s +)', function (hooks) {
+        hooks.beforeEach(function () {
+            this.owner.register('service:workspace', WorkspaceStub);
+            this.workspace = this.owner.lookup('service:workspace');
+            this.clicks = [];
+            this.newTabProvider = {
+                id: 'mixed',
+                label: 'Mixed',
+                search: () => [
+                    { id: 'orders', title: 'Orders', route: 'console.fleet-ops.orders', query: { view: 'table' }, color: '#3b82f6', module: 'fleet-ops' },
+                    { id: 'assign', title: 'Assign', route: 'console.fleet-ops.orders', action: (result) => this.actions.push(result.id) },
+                    { id: 'clicky', title: 'Clicky', route: 'console.fleet-ops.orders', onClick: (result) => this.clicks.push(result.id) },
+                    { id: 'routeless', title: 'Routeless' },
+                ],
+            };
+        });
+
+        test('openInNewTab labels the dialog and a chosen route opens as a workspace tab', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.newTabProvider}} @includeNavigation={{false}} />`);
+            this.palette.openInNewTab();
+            await settled();
+
+            assert.dom('[role="dialog"]').hasAttribute('aria-label', 'Open in a new tab');
+            assert.dom(INPUT).hasAttribute('placeholder', 'Open in a new tab…');
+            await search('o');
+            await click(findAll('[role="option"]')[0]);
+
+            assert.deepEqual(this.workspace.calls, [
+                ['openTab', { route: 'console.fleet-ops.orders', models: [], query: { view: 'table' }, title: 'Orders', module: 'fleet-ops', color: '#3b82f6' }],
+            ]);
+            assert.deepEqual(this.router.transitions, [], 'the current tab stays where it is');
+            assert.strictEqual(this.palette.mode, null, 'closing leaves new-tab mode');
+
+            this.palette.open();
+            await settled();
+            assert.dom('[role="dialog"]').hasAttribute('aria-label', 'Search Fleetbase');
+        });
+
+        test('results with an action or onClick, or without a route, run as usual', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.newTabProvider}} @includeNavigation={{false}} />`);
+            for (const index of [1, 2, 3]) {
+                this.palette.openInNewTab();
+                await settled();
+                await search('a');
+                await click(findAll('[role="option"]')[index]);
+            }
+
+            assert.deepEqual(this.actions, ['assign']);
+            assert.deepEqual(this.clicks, ['clicky']);
+            assert.deepEqual(this.workspace.calls, []);
+        });
+
+        test('without the workspace service it navigates the current tab', async function (assert) {
+            this.owner.unregister('service:workspace');
+            await render(hbs`<CommandPalette @providers={{array this.newTabProvider}} @includeNavigation={{false}} />`);
+            this.palette.openInNewTab('mixed');
+            await settled();
+            assert.strictEqual(this.palette.scope, 'mixed');
+            await search('o');
+            await click(findAll('[role="option"]')[0]);
+
+            assert.deepEqual(this.router.transitions, [['console.fleet-ops.orders', { queryParams: { view: 'table' } }]]);
+        });
     });
 });
