@@ -34,27 +34,32 @@
         <div id={{this.listboxId}} class="fb-command-palette-results" role="listbox" aria-label="Results">
             {{#each this.groups key="name" as |group|}}
                 <div class="fb-command-palette-group-title" role="presentation" data-group={{group.name}}>{{group.name}}</div>
-                    {{#each group.options key="id" as |option|}}
-                        <div
-                            id={{option.id}}
-                            class="fb-command-palette-option {{if option.isActive 'is-active'}}"
-                            role="option"
-                            aria-label="{{option.result.title}}{{if option.result.subtitle (concat ', ' option.result.subtitle)}}"
-                            aria-selected={{if option.isActive "true" "false"}}
-                            {{on "click" (fn this.activate option.result)}}
-                            {{on "mousemove" (fn this.highlight option.index)}}
-                        >
-                            <span class="fb-command-palette-option-text">
-                                <span class="fb-command-palette-option-title">{{option.result.title}}</span>
-                                {{#if option.result.subtitle}}
-                                    <span class="fb-command-palette-option-subtitle">{{option.result.subtitle}}</span>
-                                {{/if}}
-                            </span>
-                            {{#if option.isActive}}
-                                <span class="fb-command-palette-kbd" aria-hidden="true">⏎</span>
+                {{#each group.options key="id" as |option|}}
+                    <div
+                        id={{option.id}}
+                        class="fb-command-palette-option {{if option.isActive 'is-active'}}"
+                        role="option"
+                        aria-label="{{option.result.title}}{{if option.result.subtitle (concat ', ' option.result.subtitle)}}"
+                        aria-selected={{if option.isActive "true" "false"}}
+                        {{on "click" (fn this.activate option.result)}}
+                        {{on "mousemove" (fn this.highlight option.index)}}
+                    >
+                        <span
+                            class="fb-command-palette-tile {{if option.tileColor 'has-color'}}"
+                            aria-hidden="true"
+                            {{set-css-var "--fb-tile-color" option.tileColor}}
+                        >{{option.tileLabel}}</span>
+                        <span class="fb-command-palette-option-text">
+                            <span class="fb-command-palette-option-title">{{option.result.title}}</span>
+                            {{#if option.result.subtitle}}
+                                <span class="fb-command-palette-option-subtitle">{{option.result.subtitle}}</span>
                             {{/if}}
-                        </div>
-                    {{/each}}
+                        </span>
+                        {{#if option.isActive}}
+                            <span class="fb-command-palette-kbd" aria-hidden="true">⏎</span>
+                        {{/if}}
+                    </div>
+                {{/each}}
             {{/each}}
             {{#if this.isEmpty}}
                 <p class="fb-command-palette-empty" role="status">Nothing matches “{{this.query}}”.</p>

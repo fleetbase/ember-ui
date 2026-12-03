@@ -20,7 +20,8 @@
 .fb-context-bar,
 .fb-top-bar,
 .fb-dock,
-.fb-dock-flyout {
+.fb-dock-flyout,
+.fb-command-palette {
     --fb-module-color: var(--fb-accent);
     font-size: 13px;
     line-height: 1.4;
@@ -447,7 +448,9 @@
     width: 284px;
     max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
     overflow: hidden;
-    border-radius: var(--fb-radius-card);
+    border-radius: 16px;
+    /* A panel, not a bar: denser glass than the chrome so the map does not show through the page list (C2_Nav). */
+    background-color: color-mix(in srgb, var(--fb-surface) 97%, transparent);
 }
 
 .fb-dock-flyout[hidden] {
@@ -1139,12 +1142,20 @@
 .fb-command-palette-input {
     flex: 1;
     min-width: 0;
+    padding: 0;
     border: 0;
     outline: 0;
     background: transparent;
     color: var(--fb-text);
     font: inherit;
     font-size: 18px;
+}
+
+/* The palette's accent border is the field's focus ring (C2_Search): no frame on the input itself. */
+.fb-command-palette .fb-command-palette-input:focus,
+.fb-command-palette .fb-command-palette-input:focus-visible {
+    outline: 0;
+    box-shadow: none;
 }
 
 .fb-command-palette-hint {
@@ -1205,6 +1216,25 @@
 
 .fb-command-palette-option.is-active {
     background-color: var(--fb-info-subtle);
+}
+
+.fb-command-palette-tile {
+    display: inline-flex;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fb-command-palette-tile.has-color {
+    background-color: var(--fb-tile-color);
+    color: var(--fb-module-on);
 }
 
 .fb-command-palette-option-text {

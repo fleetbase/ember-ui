@@ -4,10 +4,10 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
-import { activateItem, hasCommandModifier, hasMethod, modulePages, optionalService } from '../utils/shell';
+import { activateItem, hasCommandModifier, hasMethod, initials, moduleColor, modulePages, optionalService } from '../utils/shell';
 import { tabForItem } from '../utils/taskbar';
 
-/** Space between the top bar's search pill and the palette anchored under it. */
+/** Space between a search pill outside a top bar and the palette anchored under it. */
 export const PILL_GAP = 8;
 
 /**
@@ -23,13 +23,15 @@ export function navigationProvider(universe, abilities = null) {
             const needle = query.toLowerCase();
             const results = [];
             for (const module of universe.headerMenuItems.filter((item) => !item._isShortcut)) {
+                // Every result of a module wears its tile: the module's colour and initials (C2_Search).
+                const tile = { color: moduleColor(module), label: initials(module.title) };
                 if (String(module.title).toLowerCase().includes(needle)) {
-                    results.push({ ...module, id: `module:${module.id}`, title: module.title, subtitle: 'Module', group: 'Modules' });
+                    results.push({ ...module, id: `module:${module.id}`, title: module.title, subtitle: 'Module', group: 'Modules', tile });
                 }
                 for (const group of modulePages(universe, module.id, abilities)) {
                     for (const page of group.items) {
                         if (String(page.title).toLowerCase().includes(needle)) {
-                            results.push({ ...page, id: `page:${module.id}:${page.title}`, title: page.title, subtitle: module.title, group: 'Pages' });
+                            results.push({ ...page, id: `page:${module.id}:${page.title}`, title: page.title, subtitle: module.title, group: 'Pages', tile });
                         }
                     }
                 }
@@ -48,7 +50,8 @@ export function navigationProvider(universe, abilities = null) {
  * provider of modules and their pages (`@includeNavigation={{false}}` drops
  * it). `@providers` replaces the registered providers.
  *
- * A result is `{ id, title, subtitle, group, route?, models?, query?, action? }`.
+ * A result is `{ id, title, subtitle, group, tile?, route?, models?, query?, action? }`,
+ * where `tile` is `{ color, label }` for the 26px tile that leads its row.
  * Results are grouped by `group`, else by their provider's label. Choosing one
  * runs its `action`, or transitions to its route, and closes the palette.
  * Opened in new-tab mode (`commandPalette.openInNewTab()`, the taskbar's "+"),
@@ -132,7 +135,15 @@ export default class CommandPaletteComponent extends Component {
                 byName.set(name, { name, options: [] });
                 groups.push(byName.get(name));
             }
-            byName.get(name).options.push({ result, index, id: `${this.id}-option-${index}`, isActive: index === this.activeIndex });
+            byName.get(name).options.push({
+                result,
+                index,
+                id: `${this.id}-option-${index}`,
+                isActive: index === this.activeIndex,
+                // A result's `tile` ({ color, label }) leads its row; without one, its title's initials on a neutral tile.
+                tileColor: result.tile?.color ?? null,
+                tileLabel: result.tile?.label ?? initials(result.title),
+            });
         });
         return groups;
     }
@@ -170,8 +181,9 @@ export default class CommandPaletteComponent extends Component {
 
     /**
      * Resets the palette and focuses its field. With a top bar on screen the
-     * palette opens anchored under its search pill (C2_Search); without one it
-     * stays centred.
+     * palette opens over it, from its top right corner, as if the search pill
+     * grew into it (C2_Search). A pill outside a top bar anchors it just under
+     * the pill; without either it stays centred.
      */
     @action setup(element) {
         this.query = '';
@@ -180,9 +192,10 @@ export default class CommandPaletteComponent extends Component {
 
         const pill = document.querySelector('.fb-top-bar-search');
         if (pill) {
-            const rect = pill.getBoundingClientRect();
+            const bar = pill.closest('.fb-top-bar');
+            const rect = (bar ?? pill).getBoundingClientRect();
             element.classList.add('is-anchored');
-            element.style.setProperty('--fb-palette-top', `${rect.bottom + PILL_GAP}px`);
+            element.style.setProperty('--fb-palette-top', `${bar ? rect.top : rect.bottom + PILL_GAP}px`);
             element.style.setProperty('--fb-palette-right', `${Math.max(window.innerWidth - rect.right, 0)}px`);
         }
 
