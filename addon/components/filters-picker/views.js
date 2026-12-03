@@ -21,12 +21,14 @@ import { sameTableState } from '../../utils/table-state';
  */
 export default class FiltersPickerViewsComponent extends Component {
     @tracked views = [];
-    @tracked defaultViewId = null;
+    // Set by `load` before a view row reads it.
+    @tracked defaultViewId;
     @tracked selectedId = null;
     /** 'create' or 'rename' while a name is being typed. */
     @tracked mode = null;
-    @tracked editingId = null;
-    @tracked draftName = '';
+    // Both are set when a name starts being typed, before a form reads them.
+    @tracked editingId;
+    @tracked draftName;
     @tracked error = null;
     dropdown = null;
 

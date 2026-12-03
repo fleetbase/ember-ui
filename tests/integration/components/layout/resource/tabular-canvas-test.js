@@ -189,6 +189,32 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
             assert.dom('.fb-filter-bar').doesNotExist('a route change reads the URL again');
         });
 
+        test('outside an engine it uses the router, and works without the events service', async function (assert) {
+            const router = this.owner.lookup('service:router');
+            const lookup = this.owner.lookup.bind(this.owner);
+            this.owner.lookup = (name, options) => (name === 'service:hostRouter' || name === 'service:events' ? undefined : lookup(name, options));
+            const transitions = [];
+            const transitionTo = router.transitionTo;
+            router.transitionTo = (...args) => {
+                transitions.push(args);
+                return Promise.resolve();
+            };
+            this.set('controller', undefined);
+
+            try {
+                await render(CANVAS);
+                await click('.fb-filter-toggle');
+                await click('.fb-filter-add');
+                await click(findAll('.fb-filter-popover [role="option"]')[0]);
+                await fillIn('.fb-filter-popover .fb-filter-editor-control input', 'x');
+                await click('.fb-filter-popover .fb-filter-editor-apply');
+                assert.strictEqual(transitions.at(-1)[0].queryParams.name, 'x');
+            } finally {
+                router.transitionTo = transitionTo;
+                this.owner.lookup = lookup;
+            }
+        });
+
         test('an aborted transition is quiet; any other failure is not', async function (assert) {
             const router = this.owner.lookup('service:hostRouter');
             const handlers = [];
@@ -308,6 +334,20 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
             assert.deepEqual(view.filters, { status: 'late' });
             assert.strictEqual(view.sort, 'name');
             assert.strictEqual(view.table.density, 'comfortable');
+        });
+
+        test('a view without a sort clears the sort', async function (assert) {
+            this.set('persistKey', 'orders');
+            this.set('controller', { queryParams: ['status', 'sort'], status: null, sort: 'name' });
+            this.set('viewsAdapter', {
+                loadState: () => null,
+                saveState: () => {},
+                loadViews: async () => ({ views: [{ id: 'v', name: 'V', filters: { status: 'x' } }], defaultViewId: 'v' }),
+            });
+            await render(CANVAS);
+
+            assert.strictEqual(this.controller.sort, null);
+            assert.dom('.fb-density-toggle').hasAttribute('aria-label', 'Row density: comfortable', 'an empty loaded state is normalized');
         });
 
         test('a view applied without a sort param or a key leaves those alone', async function (assert) {

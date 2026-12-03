@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, find, findAll, settled } from '@ember/test-helpers';
+import { render, click, find, findAll, settled, triggerEvent } from '@ember/test-helpers';
 import { set } from '@ember/object';
 import { hbs } from 'ember-cli-htmlbars';
 import { eachShellTheme, setupShellTheme, setShellTheme } from '@fleetbase/ember-ui/test-support';
@@ -230,6 +230,48 @@ module('Integration | Component | table (states and tools)', function (hooks) {
             const th = find('thead th');
             assert.dom(th).doesNotHaveClass('is-sticky');
             assert.strictEqual(th.style.position, 'sticky');
+        });
+    });
+
+    module('column changes', function () {
+        test('without @onColumnChange a move is left to whoever keeps the order', async function (assert) {
+            await render(hbs`<Table @columns={{this.columns}} @rows={{this.rows}} @onSetup={{this.onSetup}} />`);
+
+            const notes = table.visibleColumns[2];
+
+            table.changeColumn(notes, { move: -1, width: 180 });
+            await settled();
+            assert.false('move' in notes, 'move is not a column property');
+            assert.strictEqual(notes.width, 180);
+        });
+
+        test('dragging a resize handle reports the width through the column menu', async function (assert) {
+            const changes = [];
+            this.set('columns', [
+                { label: 'Name', valuePath: 'name', resizable: true, width: 120 },
+                { label: 'Notes', valuePath: 'notes' },
+            ]);
+            this.set('onColumnChange', (column, change) => changes.push([column.valuePath, change]));
+            await render(hbs`<Table @columns={{this.columns}} @rows={{this.rows}} @columnMenu={{true}} @onColumnChange={{this.onColumnChange}} />`);
+
+            const start = find('thead th').offsetWidth;
+            await triggerEvent('thead th .resizer', 'mousedown', { clientX: 100 });
+            await triggerEvent(document, 'mousemove', { clientX: 160 });
+            await triggerEvent(document, 'mouseup');
+            assert.strictEqual(changes.length, 1);
+            assert.strictEqual(changes[0][0], 'name');
+            assert.true(Number.isInteger(changes[0][1].width), 'a width in px');
+            assert.true(changes[0][1].width > start, 'wider than it was');
+        });
+
+        test('without a column menu a resize changes only the header', async function (assert) {
+            this.set('columns', [{ label: 'Name', valuePath: 'name', resizable: true, width: 120 }]);
+            await render(hbs`<Table @columns={{this.columns}} @rows={{this.rows}} @onSetup={{this.onSetup}} />`);
+
+            await triggerEvent('thead th .resizer', 'mousedown', { clientX: 100 });
+            await triggerEvent(document, 'mousemove', { clientX: 130 });
+            await triggerEvent(document, 'mouseup');
+            assert.strictEqual(table.visibleColumns[0].width, 120, 'the column is not changed');
         });
     });
 

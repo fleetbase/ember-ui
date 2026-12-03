@@ -333,6 +333,10 @@ module('Integration | Component | filters-picker (canvas parts)', function (hook
             await select('.fb-filter-condition [aria-label="Field"]', 'status');
             await select('.fb-filter-condition [aria-label="Operator"]', 'is-empty');
 
+            await click('.fb-filter-advanced-buttons .fb-filter-advanced-add');
+            assert.dom(findAll('.fb-filter-condition-joiner')[1]).hasText('OR', 'match any joins with OR');
+            await select(findAll('.fb-filter-condition [aria-label="Field"]')[1], 'driver');
+
             await click(findAll('.fb-filter-advanced-buttons button')[1]);
             const group = find('.fb-filter-group');
             assert.dom(group.querySelector('.fb-filter-condition-joiner')).hasText('WHERE');
@@ -348,7 +352,11 @@ module('Integration | Component | filters-picker (canvas parts)', function (hook
             await click(findAll('.fb-filter-advanced-buttons button')[1]);
 
             await click('.fb-filter-advanced-apply');
-            assert.strictEqual(writes.at(-1).filters, '{"m":"any","c":[["status","is-empty","1"],{"m":"all","c":[["driver","is","d"]]}]}', 'an empty group is dropped');
+            assert.strictEqual(
+                writes.at(-1).filters,
+                '{"m":"any","c":[["status","is-empty","1"],{"m":"all","c":[["driver","is","d"]]}]}',
+                'a row without a value and an empty group are dropped'
+            );
         });
 
         test('it starts from the current tree, groups included', async function (assert) {

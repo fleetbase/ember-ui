@@ -77,7 +77,7 @@ export default class TableThComponent extends TableCellComponent {
     /** A resize from the header's handle: kept through the table when it has a column menu. */
     @action handleResize(width) {
         const { column, menu } = this.args;
-        if (column && menu) {
+        if (menu) {
             menu.changeColumn(column, { width });
         }
     }

@@ -14,8 +14,9 @@ import { editorValue, filterLabelOf, isBlankValue, paramOf } from '../../utils/f
 export default class FiltersPickerAddFilterComponent extends Component {
     @tracked query = '';
     @tracked selectedColumn = null;
-    @tracked operatorId = null;
-    @tracked value = null;
+    // Both are set before they are read: by the constructor when editing, else by selectColumn.
+    @tracked operatorId;
+    @tracked value;
 
     constructor() {
         super(...arguments);
@@ -37,7 +38,7 @@ export default class FiltersPickerAddFilterComponent extends Component {
     }
 
     get operators() {
-        return this.selectedColumn ? this.args.filters.operatorsFor(this.selectedColumn) : [];
+        return this.args.filters.operatorsFor(this.selectedColumn);
     }
 
     get operator() {
@@ -46,7 +47,7 @@ export default class FiltersPickerAddFilterComponent extends Component {
 
     /** One entry per selected column, so the value control is rebuilt when the column changes. */
     get editorColumns() {
-        return this.selectedColumn ? [this.selectedColumn] : [];
+        return [this.selectedColumn];
     }
 
     get canApply() {
@@ -79,11 +80,8 @@ export default class FiltersPickerAddFilterComponent extends Component {
         this.value = null;
     }
 
+    /** Only reachable while `canApply`: the button is disabled otherwise. */
     @action apply() {
-        if (!this.canApply) {
-            return;
-        }
-
         const { filters, editing, onDone } = this.args;
         filters.add(filters.makeCondition(this.selectedColumn, this.operator.id, this.value), editing?.id ?? null);
         onDone?.();

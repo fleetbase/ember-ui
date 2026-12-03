@@ -78,6 +78,12 @@ module('Unit | Utility | table-views', function () {
         assert.strictEqual(loaded.defaultViewId, saved.id);
 
         const other = await adapter.saveView('t', { name: 'Other' });
+        await adapter.saveView('t', { ...other, name: 'Other renamed' });
+        assert.deepEqual(
+            (await adapter.loadViews('t')).views.map((view) => view.name),
+            ['Late today', 'Other renamed'],
+            'an update replaces only that view'
+        );
         await adapter.deleteView('t', other.id);
         loaded = await adapter.loadViews('t');
         assert.strictEqual(loaded.defaultViewId, saved.id, 'deleting another view keeps the default');

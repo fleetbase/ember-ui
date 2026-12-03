@@ -33,6 +33,9 @@ export default class TableComponent extends Component {
     @tracked sortColumns = [];
     /** Bumped by the imperative row API so `get rows()` invalidates — see the note there. */
     @tracked rowsRevision = 0;
+
+    /** The column at the edge of each pinned block, set by `calculateStickyOffsets`. */
+    stickyEdges = { left: null, right: null };
     @alias('args.columns') columns;
     @filter('args.columns.@each.hidden', (column) => !column.hidden) visibleColumns;
     @filter('args.rows.@each.checked', (row) => row.checked) selectedRows;
@@ -109,8 +112,9 @@ export default class TableComponent extends Component {
 
     /** The filter the no-results state suggests removing: the last one added. */
     get suggestedFilter() {
-        const items = this.activeFilters?.items ?? [];
-        return items[items.length - 1] ?? null;
+        // Only read while there are active filters.
+        const { items } = this.activeFilters;
+        return items[items.length - 1];
     }
 
     get densityClass() {
@@ -448,7 +452,7 @@ export default class TableComponent extends Component {
     }
 
     markStickyEdge(cell) {
-        const edges = this.stickyEdges ?? {};
+        const edges = this.stickyEdges;
         const id = cell.getAttribute('data-column-id') ?? CHECKBOX_EDGE;
         const isEdge =
             cell.classList.contains('is-sticky') && ((cell.classList.contains('sticky-left') && id === edges.left) || (cell.classList.contains('sticky-right') && id === edges.right));

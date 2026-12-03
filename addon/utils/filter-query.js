@@ -329,7 +329,7 @@ export function treeConditions(tree) {
 function compactTree(tree) {
     return {
         m: tree.match === 'any' ? 'any' : 'all',
-        c: (tree.items ?? []).map((item) => (isGroup(item) ? compactTree(item) : [item.param, item.operator.id, serializeValue(item.value)])),
+        c: tree.items.map((item) => (isGroup(item) ? compactTree(item) : [item.param, item.operator.id, serializeValue(item.value)])),
     };
 }
 

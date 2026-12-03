@@ -9,7 +9,7 @@ import getUrlParam from '../../../utils/get-url-param';
 import { shellState } from '../../../services/shell';
 import { taskbarState } from '../../../utils/taskbar';
 import TableFilters, { declaredQueryParams } from '../../../utils/table-filters';
-import { DEFAULT_DENSITY, applyTableState, columnKey, emptyTableState, moveColumnState, normalizeTableState, updateColumnState } from '../../../utils/table-state';
+import { applyTableState, columnKey, emptyTableState, moveColumnState, normalizeTableState, updateColumnState } from '../../../utils/table-state';
 import { defaultTableViewsAdapter } from '../../../utils/table-views';
 
 export { columnKey };
@@ -49,7 +49,7 @@ export default class LayoutResourceTabularComponent extends Component {
         super(...arguments);
 
         if (this.isCanvas && this.persistKey && this.viewsAdapter) {
-            this.tableState = this.viewsAdapter.loadState(this.persistKey);
+            this.tableState = normalizeTableState(this.viewsAdapter.loadState(this.persistKey));
         }
 
         this._routeHandler = () => this.urlRevision++;
@@ -267,7 +267,7 @@ export default class LayoutResourceTabularComponent extends Component {
     // ------------------------------------------------------------------------
 
     get density() {
-        return this.tableState.density ?? DEFAULT_DENSITY;
+        return this.tableState.density;
     }
 
     #saveTableState(state) {
@@ -334,9 +334,8 @@ export default class LayoutResourceTabularComponent extends Component {
 
         this.tableState = normalizeTableState(view.table);
         applyTableState(this.columns, this.tableState, { notify: true });
-        if (this.canSaveViews) {
-            this.viewsAdapter.saveState(this.persistKey, this.tableState);
-        }
+        // Views are only offered when they can be saved, so there is a key and an adapter.
+        this.viewsAdapter.saveState(this.persistKey, this.tableState);
 
         this.tableFilters.applyQueryParams(view.filters);
 
