@@ -21,8 +21,9 @@ export const HOVER_OPEN_DELAY = 150;
  * Each module is an icon button. Its name, ⌘ shortcut and status show in a
  * tooltip to the right on hover and on keyboard focus, and are its accessible
  * name. The module of the current route is filled in its colour and carries an
- * indicator. Choosing a module navigates to it and opens its flyout of pages;
- * the flyout can be pinned open as a rail (`dock-preferences.pinRail`).
+ * indicator. Choosing a module navigates to it and opens its flyout of pages
+ * (choosing the current one toggles the flyout); the flyout can be pinned open
+ * as a rail (`dock-preferences.pinRail`).
  *
  * Keyboard: ↑/↓, Home and End move between modules; → opens the focused
  * module's flyout; Escape closes it. ⌘1–⌘9 (Ctrl elsewhere) jump to the first
@@ -126,12 +127,22 @@ export default class LayoutDockComponent extends Component {
 
     get dockClass() {
         const { position, size } = this.dockPreferences;
-        return `fb-dock is-${position} is-${size} ${this.dockPreferences.showBadges ? 'shows-badges' : ''}`;
+        return `fb-dock fb-chrome-surface is-${position} is-${size} ${this.dockPreferences.showBadges ? 'shows-badges' : ''}`;
     }
 
+    /**
+     * Choosing a module that is not current navigates to it and opens its
+     * flyout. Choosing the current module only toggles its flyout, so it never
+     * pulls the user out of the page they are on.
+     */
     @action activate(entry) {
+        if (entry.isActive) {
+            this.flyoutId = this.flyoutId === entry.id ? null : entry.id;
+            return;
+        }
+
+        this.flyoutId = entry.id;
         activateItem(this.router, entry.item);
-        this.flyoutId = this.flyoutId === entry.id ? null : entry.id;
     }
 
     @action openFlyout(entry) {

@@ -7,11 +7,14 @@ import { getOwner } from '@ember/application';
 import { activateItem, hasCommandModifier, hasMethod, modulePages, optionalService } from '../utils/shell';
 import { tabForItem } from '../utils/taskbar';
 
+/** Space between the top bar's search pill and the palette anchored under it. */
+export const PILL_GAP = 8;
+
 /**
  * The built-in provider: modules from the header menu and the pages each one
- * registers for its dock flyout.
+ * lists in its dock flyout (see `modulePages`).
  */
-export function navigationProvider(universe) {
+export function navigationProvider(universe, abilities = null) {
     return {
         id: 'navigation',
         label: 'Pages',
@@ -23,7 +26,7 @@ export function navigationProvider(universe) {
                 if (String(module.title).toLowerCase().includes(needle)) {
                     results.push({ ...module, id: `module:${module.id}`, title: module.title, subtitle: 'Module', group: 'Modules' });
                 }
-                for (const group of modulePages(universe, module.id)) {
+                for (const group of modulePages(universe, module.id, abilities)) {
                     for (const page of group.items) {
                         if (String(page.title).toLowerCase().includes(needle)) {
                             results.push({ ...page, id: `page:${module.id}:${page.title}`, title: page.title, subtitle: module.title, group: 'Pages' });
@@ -79,13 +82,13 @@ export default class CommandPaletteComponent extends Component {
     constructor() {
         super(...arguments);
         this.unregister = this.commandPalette.register();
-        document.addEventListener('keydown', this.onDocumentKeydown);
+        window.addEventListener('keydown', this.onDocumentKeydown, true);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
         this.unregister();
-        document.removeEventListener('keydown', this.onDocumentKeydown);
+        window.removeEventListener('keydown', this.onDocumentKeydown, true);
     }
 
     get isOpen() {
@@ -98,7 +101,7 @@ export default class CommandPaletteComponent extends Component {
 
     get providers() {
         const registered = this.args.providers || (hasMethod(this.universe, 'getSearchProviders') ? this.universe.getSearchProviders() : null) || [];
-        return this.args.includeNavigation === false ? registered : [navigationProvider(this.universe), ...registered];
+        return this.args.includeNavigation === false ? registered : [navigationProvider(this.universe, optionalService(getOwner(this), 'abilities')), ...registered];
     }
 
     get scopes() {
@@ -146,9 +149,16 @@ export default class CommandPaletteComponent extends Component {
         return this.hasQuery && !this.isSearching && this.results.length === 0;
     }
 
+    /**
+     * ⌘K belongs to the palette alone. It listens on the window in the capture
+     * phase and stops the event there, so listeners further down never see it:
+     * an engine's `Layout::Sidebar::Navigator` has the engine's own instance of
+     * the `command-palette` service, so it cannot tell a palette is mounted.
+     */
     @action onDocumentKeydown(event) {
         if (event.key.toLowerCase() === 'k' && hasCommandModifier(event)) {
             event.preventDefault();
+            event.stopPropagation();
             if (this.isOpen) {
                 this.close();
             } else {
@@ -158,10 +168,24 @@ export default class CommandPaletteComponent extends Component {
         }
     }
 
+    /**
+     * Resets the palette and focuses its field. With a top bar on screen the
+     * palette opens anchored under its search pill (C2_Search); without one it
+     * stays centred.
+     */
     @action setup(element) {
         this.query = '';
         this.results = [];
         this.activeIndex = 0;
+
+        const pill = document.querySelector('.fb-top-bar-search');
+        if (pill) {
+            const rect = pill.getBoundingClientRect();
+            element.classList.add('is-anchored');
+            element.style.setProperty('--fb-palette-top', `${rect.bottom + PILL_GAP}px`);
+            element.style.setProperty('--fb-palette-right', `${Math.max(window.innerWidth - rect.right, 0)}px`);
+        }
+
         element.querySelector('.fb-command-palette-input').focus();
     }
 

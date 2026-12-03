@@ -11,6 +11,8 @@ import {
     normalizeTone,
     dockEntry,
     modulePages,
+    isVirtualRoute,
+    isPermitted,
     filterGroups,
     moveFocus,
     initials,
@@ -65,6 +67,43 @@ module('Unit | Utility | shell', function () {
         test('a slug on an ordinary route is not a model', function (assert) {
             assert.deepEqual(routeTarget({ route: 'console.home', slug: 'home' }), { route: 'console.home', models: [], queryParams: {} });
         });
+
+        test('a view on an ordinary route is not a query param (every ember-core menu item has one)', function (assert) {
+            assert.deepEqual(routeTarget({ route: 'console.fleet-ops', slug: 'fleet-ops', view: 'fleet-ops', queryParams: {} }), {
+                route: 'console.fleet-ops',
+                models: [],
+                queryParams: {},
+            });
+            assert.deepEqual(
+                routeTarget({ route: 'virtual', slug: 'radar', view: 'map' }),
+                { route: 'virtual', models: ['radar'], queryParams: { view: 'map' } },
+                'an engine’s own virtual route'
+            );
+        });
+    });
+
+    test('isVirtualRoute', function (assert) {
+        assert.true(isVirtualRoute('console.virtual'));
+        assert.true(isVirtualRoute('virtual'));
+        assert.false(isVirtualRoute('console.virtualization'));
+        assert.false(isVirtualRoute('console.fleet-ops'));
+        assert.false(isVirtualRoute(undefined));
+    });
+
+    test('isPermitted', function (assert) {
+        const abilities = {
+            can(permission) {
+                if (permission === 'undefined ability') {
+                    throw new Error('no such ability');
+                }
+                return permission === 'fleet-ops list driver';
+            },
+        };
+        assert.true(isPermitted(abilities, { title: 'No permission' }));
+        assert.true(isPermitted(null, { permission: 'anything' }), 'without abilities');
+        assert.true(isPermitted(abilities, { permission: 'fleet-ops list driver' }));
+        assert.false(isPermitted(abilities, { permission: 'fleet-ops list vehicle' }));
+        assert.true(isPermitted(abilities, { permission: 'undefined ability' }), 'an undefined ability counts as allowed');
     });
 
     module('activateItem', function () {
@@ -219,7 +258,29 @@ module('Unit | Utility | shell', function () {
             assert.deepEqual(modulePages(empty, 'x'), []);
             assert.deepEqual(modulePages({ menuService: { getMenuItems: () => [] } }, 'x'), []);
             assert.deepEqual(modulePages({}, 'x'), []);
-            assert.deepEqual(modulePages(null, 'x'), []);
+        });
+
+        test('before the engine registers anything, its header shortcuts are the pages', function (assert) {
+            const abilities = { can: (permission) => permission !== 'fleet-ops list vehicle' };
+            const universe = {
+                menuService: { getMenuPanels: () => [], getMenuItems: () => [] },
+                headerMenuItems: [
+                    { id: 'fleet-ops', title: 'Fleet-Ops' },
+                    { id: 'fleet-ops-sc-orders', title: 'Orders', _isShortcut: true, _parentId: 'fleet-ops' },
+                    { id: 'fleet-ops-sc-vehicles', title: 'Vehicles', _isShortcut: true, _parentId: 'fleet-ops', permission: 'fleet-ops list vehicle' },
+                    { id: 'storefront-sc-products', title: 'Products', _isShortcut: true, _parentId: 'storefront' },
+                ],
+            };
+            assert.deepEqual(
+                modulePages(universe, 'fleet-ops', abilities).map((group) => [group.title, group.items.map((item) => item.title)]),
+                [[null, ['Orders']]],
+                'only this module’s shortcuts the user may open'
+            );
+            assert.strictEqual(modulePages(universe, 'fleet-ops')[0].items.length, 2, 'without abilities every shortcut shows');
+            assert.deepEqual(modulePages(universe, 'iam'), [], 'a module without shortcuts has no pages');
+
+            universe.menuService.getMenuItems = () => [{ title: 'Registered' }];
+            assert.deepEqual(modulePages(universe, 'fleet-ops'), [{ title: null, items: [{ title: 'Registered' }] }], 'registered pages replace the shortcuts');
         });
     });
 

@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, focus, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../helpers/shell-stubs';
-import { navigationProvider } from '@fleetbase/ember-ui/components/command-palette';
+import { navigationProvider, PILL_GAP } from '@fleetbase/ember-ui/components/command-palette';
 import { WorkspaceStub } from '../../helpers/workspace-stub';
 
 const INPUT = '.fb-command-palette-input';
@@ -68,6 +68,51 @@ module('Integration | Component | command-palette', function (hooks) {
 
         assert.dom('[role="dialog"]').doesNotExist();
         assert.true(this.palette.hasHost);
+    });
+
+    test('it owns ⌘K: a navigator with its own command-palette service never sees the shortcut', async function (assert) {
+        const seen = [];
+        const listener = (event) => seen.push(event.key);
+        document.addEventListener('keydown', listener);
+        try {
+            // An engine's navigator resolves the engine's own command-palette service, which no palette registered with.
+            const PaletteService = this.palette.constructor;
+            this.items = [{ id: 'orders', label: 'Orders', route: 'console.fleet-ops.orders' }];
+            await render(hbs`<CommandPalette @providers={{this.providers}} /><Layout::Sidebar::Navigator @items={{this.items}} />`);
+            this.owner.unregister('service:command-palette');
+            this.owner.register('service:command-palette', class extends PaletteService {});
+            assert.false(this.owner.lookup('service:command-palette').hasHost, 'the navigator’s service knows of no palette');
+
+            await openPalette();
+            assert.dom('.fb-command-palette').exists('the palette opens');
+            assert.dom('.next-sidebar-navigator-search-popover').doesNotExist('the navigator’s search stays closed');
+            assert.deepEqual(seen, [], 'no document listener sees ⌘K');
+
+            await triggerKeyEvent(document, 'keydown', 'J', { metaKey: true });
+            assert.deepEqual(seen, ['J'], 'other shortcuts pass through');
+        } finally {
+            document.removeEventListener('keydown', listener);
+        }
+    });
+
+    test('opened with a top bar on screen, it is anchored under the search pill', async function (assert) {
+        await render(hbs`<button type="button" class="fb-top-bar-search" data-test-pill>Search</button><CommandPalette @providers={{this.providers}} />`);
+        const pill = find('.fb-top-bar-search').getBoundingClientRect();
+        await openPalette();
+
+        const palette = find('.fb-command-palette');
+        assert.dom(palette).hasClass('is-anchored');
+        assert.strictEqual(palette.style.getPropertyValue('--fb-palette-top'), `${pill.bottom + PILL_GAP}px`);
+        assert.strictEqual(palette.style.getPropertyValue('--fb-palette-right'), `${Math.max(window.innerWidth - pill.right, 0)}px`);
+        assert.strictEqual(getComputedStyle(palette).top, `${pill.bottom + PILL_GAP}px`, 'it sits right under the pill');
+        assert.strictEqual(getComputedStyle(palette).transform, 'none');
+    });
+
+    test('without a top bar it opens centred', async function (assert) {
+        await render(hbs`<CommandPalette @providers={{this.providers}} />`);
+        await openPalette();
+
+        assert.dom('.fb-command-palette').doesNotHaveClass('is-anchored');
     });
 
     test('⌘K and Ctrl+K open it focused on the search field; ⌘K again closes it and restores focus', async function (assert) {

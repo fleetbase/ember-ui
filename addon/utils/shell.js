@@ -30,6 +30,15 @@ export function hasMethod(object, method) {
 }
 
 /**
+ * Whether `route` is a `*.virtual` route: the shared route that menu items
+ * registered by title render through, keyed by their slug and `view`. Every
+ * ember-core menu item has a `view`, but only these routes use it.
+ */
+export function isVirtualRoute(route) {
+    return /(^|\.)virtual$/.test(String(route));
+}
+
+/**
  * The route, models and query params a menu item, crumb or search result
  * points at. Accepts both the shell's own shape (`route`, `models`, `query`)
  * and ember-core's menu-item shape (`route`, `routeParams`, `slug`, `view`,
@@ -45,12 +54,12 @@ export function routeTarget(item) {
         models = item.models;
     } else if (Array.isArray(item.routeParams) && item.routeParams.length) {
         models = item.routeParams;
-    } else if (item.slug && String(item.route).endsWith('.virtual')) {
+    } else if (item.slug && isVirtualRoute(item.route)) {
         models = [item.slug];
     }
 
     const queryParams = { ...(item.query || item.queryParams || {}) };
-    if (item.view) {
+    if (item.view && isVirtualRoute(item.route)) {
         queryParams.view = item.view;
     }
 
@@ -165,17 +174,39 @@ export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierK
 }
 
 /**
+ * Whether the user may see a menu item: items without a `permission` always,
+ * otherwise as `abilities` says. An ability that is not defined (it throws)
+ * counts as allowed, as in the classic header.
+ */
+export function isPermitted(abilities, item) {
+    if (!item.permission || !hasMethod(abilities, 'can')) {
+        return true;
+    }
+
+    try {
+        return abilities.can(item.permission) !== false;
+    } catch (_) {
+        return true;
+    }
+}
+
+/**
  * The pages a module registers for its dock flyout: each menu panel of the
  * `engine:<id>` registry as a titled group, then any loose menu items as an
- * untitled one. Returns an empty list when the menu service is missing or has
- * nothing for the module.
+ * untitled one.
+ *
+ * Engines fill that registry when they boot, which is after the user first
+ * opens them; until then (and for engines that never use it) the pages are
+ * the module's header shortcuts, registered at console boot with the header
+ * item itself. Returns an empty list when there are neither.
  *
  * @param {Object} universe
  * @param {String} moduleId
+ * @param {Object} [abilities] hides shortcuts the user lacks the permission for
  * @returns {Array<{title: String|null, items: Array}>}
  */
-export function modulePages(universe, moduleId) {
-    const menuService = universe && universe.menuService;
+export function modulePages(universe, moduleId, abilities = null) {
+    const menuService = universe.menuService;
     const registry = `engine:${moduleId}`;
     const groups = [];
 
@@ -189,6 +220,13 @@ export function modulePages(universe, moduleId) {
         const loose = (menuService.getMenuItems(registry) || []).filter((item) => !item._isPanelItem);
         if (loose.length) {
             groups.push({ title: null, items: loose });
+        }
+    }
+
+    if (!groups.length) {
+        const shortcuts = (universe.headerMenuItems || []).filter((item) => item._isShortcut && item._parentId === moduleId && isPermitted(abilities, item));
+        if (shortcuts.length) {
+            groups.push({ title: null, items: shortcuts });
         }
     }
 
