@@ -64,5 +64,9 @@ export default class TableCellResizerComponent extends Component {
 
         document.removeEventListener('mousemove', this.onMouseMove);
         document.removeEventListener('mouseup', this.onMouseUp);
+
+        if (typeof this.args.onResize === 'function') {
+            this.args.onResize(parseInt(window.getComputedStyle(this.tableCellNode).width, 10));
+        }
     }
 }

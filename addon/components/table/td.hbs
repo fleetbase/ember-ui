@@ -1,4 +1,4 @@
-<Table::Cell class={{@column.cellClassNames}} {{did-insert this.setupComponent}} ...attributes>
+<Table::Cell class={{@column.cellClassNames}} {{did-insert this.setupComponent}} {{did-update this.refreshTableCellNode @column.sticky @column.width}} ...attributes>
     {{#if (has-block)}}
         {{yield}}
     {{else}}

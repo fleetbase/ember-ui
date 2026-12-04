@@ -1,10 +1,11 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { action, set } from '@ember/object';
+import { action, set, get } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { isArray } from '@ember/array';
 import { later } from '@ember/runloop';
 import { filter, alias } from '@ember/object/computed';
+import { pinOf } from '../utils/table-state';
 
 // Removes every occurrence of the given items from `list`, in place.
 // Native equivalent of Ember's `removeObject(s)` array prototype extension,
@@ -22,6 +23,9 @@ function removeFrom(list, items) {
     return list;
 }
 
+/** Stands for the checkbox column, which has no column id, as a sticky edge. */
+const CHECKBOX_EDGE = '__checkbox';
+
 export default class TableComponent extends Component {
     @service tableContext;
     @tracked tableNode;
@@ -29,6 +33,9 @@ export default class TableComponent extends Component {
     @tracked sortColumns = [];
     /** Bumped by the imperative row API so `get rows()` invalidates — see the note there. */
     @tracked rowsRevision = 0;
+
+    /** The column at the edge of each pinned block, set by `calculateStickyOffsets`. */
+    stickyEdges = { left: null, right: null };
     @alias('args.columns') columns;
     @filter('args.columns.@each.hidden', (column) => !column.hidden) visibleColumns;
     @filter('args.rows.@each.checked', (row) => row.checked) selectedRows;
@@ -81,6 +88,7 @@ export default class TableComponent extends Component {
     get emptyStateContext() {
         /* istanbul ignore next -- `rows` is a getter that always returns an array */
         const rows = this.rows ?? [];
+        const filters = this.args.filters;
 
         return {
             columns: this.visibleColumns,
@@ -88,8 +96,59 @@ export default class TableComponent extends Component {
             pagination: this.args.pagination,
             paginationMeta: this.args.paginationMeta,
             searchQuery: this.args.searchQuery,
-            isFiltered: this.args.isFiltered,
+            isFiltered: this.args.isFiltered || Boolean(filters?.items?.length),
+            filters,
         };
+    }
+
+    /**
+     * The active filters when there are any: the empty state then says no
+     * records match them and offers to remove one (K10).
+     */
+    get activeFilters() {
+        const items = this.args.filters?.items;
+        return items?.length ? this.args.filters : null;
+    }
+
+    /** The filter the no-results state suggests removing: the last one added. */
+    get suggestedFilter() {
+        // Only read while there are active filters.
+        const { items } = this.activeFilters;
+        return items[items.length - 1];
+    }
+
+    get densityClass() {
+        const { density } = this.args;
+        return density ? `fb-table-density-${density}` : '';
+    }
+
+    /** Placeholder rows while `@isLoading`. */
+    get loadingRows() {
+        const count = Number(this.args.loadingRows) > 0 ? Number(this.args.loadingRows) : 6;
+        return Array.from({ length: count }, (_, index) => index);
+    }
+
+    get errorMessage() {
+        const { error } = this.args;
+        if (typeof error === 'string') return error;
+        return error?.message ?? null;
+    }
+
+    /**
+     * What decides where the pinned columns sit: which columns show, in what
+     * order, how they are pinned and how wide. `get()` so Ember `set`s on the
+     * column objects are seen.
+     */
+    get columnsLayout() {
+        /* istanbul ignore next -- visibleColumns is an @filter macro, which always yields an array */
+        // `get` consumes the properties' tags, so a `set` on a column object re-runs this.
+        // eslint-disable-next-line ember/no-get
+        return (this.visibleColumns ?? []).map((column) => `${column.valuePath}:${pinOf({ sticky: get(column, 'sticky') }) ?? ''}:${get(column, 'width') ?? ''}`).join('|');
+    }
+
+    /** Whether the column menu can move columns: only someone keeping the order can. */
+    get canMoveColumns() {
+        return typeof this.args.onColumnChange === 'function';
     }
 
     initializeSortColumns() {
@@ -233,6 +292,15 @@ export default class TableComponent extends Component {
             }
         }
 
+        // A column that was unpinned forgets where it was pinned.
+        for (const column of this.visibleColumns) {
+            if (!pinOf(column)) {
+                delete column._stickyOffset;
+                delete column._stickyPosition;
+                delete column._stickyZIndex;
+            }
+        }
+
         const leftStickyColumns = this.visibleColumns.filter((col) => col.sticky === true || col.sticky === 'left');
 
         leftStickyColumns.forEach((column) => {
@@ -270,6 +338,13 @@ export default class TableComponent extends Component {
             }
         });
 
+        // The edge of each pinned block carries the shadow (F6): the last column pinned left (the
+        // checkbox column when it is the only one) and the first column pinned right.
+        this.stickyEdges = {
+            left: leftStickyColumns.length ? leftStickyColumns[leftStickyColumns.length - 1].valuePath : this.args.checkboxSticky ? CHECKBOX_EDGE : null,
+            right: rightStickyColumns.length ? rightStickyColumns[rightStickyColumns.length - 1].valuePath : null,
+        };
+
         // Note: visibleColumns is a computed property and doesn't need manual reactivity triggering
         // The column objects are mutated directly with _sticky* properties
 
@@ -284,6 +359,7 @@ export default class TableComponent extends Component {
 
         // Update header cells
         const allThs = this.tableNode.querySelectorAll('thead th');
+        this.tableNode.querySelectorAll('thead th, tbody td').forEach((cell) => this.markStickyEdge(cell));
         allThs.forEach((th) => {
             const columnId = th.getAttribute('data-column-id');
 
@@ -334,6 +410,54 @@ export default class TableComponent extends Component {
                 }
             }
         });
+    }
+
+    @action handleColumnsLayoutChanged() {
+        later(this, this.calculateStickyOffsets, 0);
+    }
+
+    @action handleSortByChanged() {
+        this.sortColumns = [];
+        this.initializeSortColumns();
+    }
+
+    /**
+     * A change made from a column's header menu: `{ hidden }`, `{ sticky }`
+     * (`'left'`, `'right'` or `false`), `{ width }` or `{ move: -1 | 1 }`.
+     * `@onColumnChange` keeps it (and the column order); without one the
+     * column object itself is changed.
+     */
+    @action changeColumn(column, change) {
+        if (typeof this.args.onColumnChange === 'function') {
+            this.args.onColumnChange(column, change);
+        } else {
+            for (const [key, value] of Object.entries(change)) {
+                if (key !== 'move') {
+                    set(column, key, value);
+                }
+            }
+        }
+
+        this.handleColumnsLayoutChanged();
+    }
+
+    /** Sorts by one column, from its header menu. */
+    @action sortBy(column, direction) {
+        const param = column.sortParam || column.valuePath;
+        this.sortColumns = [{ param, direction }];
+
+        if (typeof this.args.onSort === 'function') {
+            this.args.onSort(this.buildSortString(), this.sortColumns);
+        }
+    }
+
+    markStickyEdge(cell) {
+        const edges = this.stickyEdges;
+        const id = cell.getAttribute('data-column-id') ?? CHECKBOX_EDGE;
+        const isEdge =
+            cell.classList.contains('is-sticky') && ((cell.classList.contains('sticky-left') && id === edges.left) || (cell.classList.contains('sticky-right') && id === edges.right));
+
+        cell.classList.toggle('sticky-edge', isEdge);
     }
 
     @action onColumnResize() {

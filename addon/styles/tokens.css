@@ -60,6 +60,10 @@
     --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
     --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
 
+    /* Pinned table columns (F6): the shadow on the edge of each pinned block */
+    --fb-sticky-shadow-left: 8px 0 14px -6px rgba(15, 23, 42, 0.18);
+    --fb-sticky-shadow-right: -8px 0 14px -6px rgba(15, 23, 42, 0.18);
+
     /* Module colours (dock, crumbs, tabs) for modules that declare none, and the
        foreground on a module-coloured fill */
     --fb-mod-fleet-ops: #2563eb;
@@ -109,6 +113,9 @@
     --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
     --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
 
+    --fb-sticky-shadow-left: 8px 0 14px -6px rgba(0, 0, 0, 0.6);
+    --fb-sticky-shadow-right: -8px 0 14px -6px rgba(0, 0, 0, 0.6);
+
     --fb-mod-fleet-ops: #3b82f6;
     --fb-mod-storefront: #38bdf8;
     --fb-mod-ledger: #4ade80;
@@ -136,4 +143,33 @@
     /* Taskbar */
     --fb-taskbar-bottom: 14px;
     --fb-taskbar-height: 52px;
+
+    /*
+     * Layers (B4), back to front: canvas, content, chrome (the canvas chrome
+     * layer), sheets, floating chrome (dock, taskbar), popovers and flyouts,
+     * modals, toasts.
+     *
+     * The first five stack inside `Layout::Canvas`, which isolates its own
+     * stacking context, so small numbers are enough there. Popovers, modals and
+     * toasts render at the end of <body> and must clear the classic layout too
+     * (its header and sidebar sit between 600 and 950), so they keep the values
+     * those layers already used. `ModalsManager` stacks each further modal
+     * `--fb-z-modal-step` above the last.
+     *
+     * `--fb-z-modal-popover` is for dropdowns opened from inside a modal (a
+     * select in a form): ember-basic-dropdown renders every dropdown at the end
+     * of <body>, so they keep clearing every modal. Popovers of the page itself
+     * use `--fb-z-popover`, below the modal scrim.
+     */
+    --fb-z-canvas: 0;
+    --fb-z-content: 1;
+    --fb-z-chrome: 2;
+    --fb-z-sheet: 10;
+    --fb-z-floating: 20;
+    --fb-z-overlay: 800;
+    --fb-z-popover: 1000;
+    --fb-z-modal: 1060;
+    --fb-z-modal-step: 10;
+    --fb-z-modal-popover: 9999;
+    --fb-z-toast: 10000;
 }

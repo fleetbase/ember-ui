@@ -12,6 +12,7 @@ import arg from '../utils/decorators/arg';
 import { tracked } from '@glimmer/tracking';
 import { ref } from 'ember-ref-bucket';
 import window from 'ember-window-mock';
+import { modalZIndex } from '../utils/layers';
 
 function nextRunloop() {
     return new Promise((resolve) => next(resolve));
@@ -332,8 +333,8 @@ export default class Modal extends Component {
      * @public
      */
     get modalZIndex() {
-        // Use the zIndex passed from modals-container, fallback to 1060
-        return this.args.options?._zIndex ?? this.args.zIndex ?? 1060;
+        // Use the zIndex passed from modals-container, else the modal layer token
+        return this.args.options?._zIndex ?? this.args.zIndex ?? modalZIndex();
     }
 
     /**

@@ -17,7 +17,7 @@
 .fb-canvas-backdrop {
     position: absolute;
     inset: 0;
-    z-index: 0;
+    z-index: var(--fb-z-canvas);
 }
 
 .fb-canvas-content {
@@ -26,7 +26,7 @@
     right: var(--fb-inset-right);
     bottom: var(--fb-inset-bottom);
     left: var(--fb-inset-left);
-    z-index: 1;
+    z-index: var(--fb-z-content);
     overflow: auto;
 }
 
@@ -35,7 +35,7 @@
 .fb-canvas-chrome {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: var(--fb-z-chrome);
     pointer-events: none;
 }
 
