@@ -1,0 +1,72 @@
+<div class="fb-chat-conversation fb-assistant" data-test-assistant-pane ...attributes>
+    <header class="fb-chat-conversation-header">
+        <span class="fb-assistant-avatar is-large" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path
+                    d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"
+                /></svg>
+        </span>
+        <div class="fb-chat-conversation-heading">
+            <h3 class="fb-chat-conversation-title">{{@title}}</h3>
+            {{#if @subtitle}}
+                <span class="fb-chat-conversation-subtitle" data-test-assistant-subtitle>{{@subtitle}}</span>
+            {{/if}}
+        </div>
+        {{#if @onHistory}}
+            <button
+                type="button"
+                class="fb-assistant-text-button"
+                aria-pressed={{if @isHistoryOpen "true" "false"}}
+                data-test-assistant-history
+                {{on "click" this.toggleHistory}}
+            >History</button>
+        {{/if}}
+        {{#if @onOpenAsTab}}
+            <button type="button" class="fb-chat-icon-button" aria-label="Open as tab" title="Open as tab" data-test-assistant-open-tab {{on "click" this.openAsTab}}>↗</button>
+        {{/if}}
+        <button type="button" class="fb-chat-icon-button" aria-label="Close chat" title="Close chat" data-test-assistant-close {{on "click" this.close}}>×</button>
+    </header>
+    <div class="fb-chat-log fb-assistant-log" role="log" aria-label="Conversation with {{@title}}" {{did-insert this.scrollToEnd}} {{did-update this.scrollToEnd @scrollKey}}>
+        {{yield}}
+    </div>
+    <form class="fb-chat-composer" data-test-assistant-composer {{on "submit" this.submit}}>
+        {{#if @suggestions}}
+            <div class="fb-assistant-suggestions" role="group" aria-label="Suggestions">
+                {{#each @suggestions as |suggestion|}}
+                    <button
+                        type="button"
+                        class="fb-assistant-suggestion"
+                        disabled={{@isBusy}}
+                        data-test-assistant-suggestion
+                        {{on "click" (fn this.suggest suggestion)}}
+                    >{{suggestion}}</button>
+                {{/each}}
+            </div>
+        {{/if}}
+        <div class="fb-chat-input fb-assistant-input">
+            <svg
+                class="fb-assistant-input-mark"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            ><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>
+            <input
+                type="text"
+                class="fb-chat-input-field"
+                value={{@prompt}}
+                placeholder={{or @placeholder (concat "Ask " @title "…")}}
+                aria-label="Ask {{@title}}"
+                autocomplete="off"
+                data-test-assistant-input
+                {{did-insert this.focusInput}}
+                {{on "input" this.updatePrompt}}
+            />
+            <button type="submit" class="fb-chat-send" aria-label="Send" disabled={{not this.canSend}} data-test-assistant-send>↑</button>
+        </div>
+    </form>
+</div>

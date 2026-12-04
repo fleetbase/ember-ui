@@ -45,6 +45,11 @@
                         <input type="search" value={{this.searchQuery}} placeholder="Search conversations" aria-label="Search conversations" {{on "input" this.setSearchQuery}} />
                     </label>
                     <div class="fb-chat-rows">
+                        {{#each this.assistants as |assistant|}}
+                            <LazyEngineComponent @component={{assistant}} as |Assistant|>
+                                <Assistant @slot="row" @isCurrent={{eq assistant this.activeAssistant}} @onOpen={{fn this.openAssistant assistant}} />
+                            </LazyEngineComponent>
+                        {{/each}}
                         {{#if this.chat.loadChannels.isIdle}}
                             {{#each this.filteredChannels as |channel|}}
                                 <ChatTray::CardRow @channel={{channel}} @open={{this.openChannel}} @isCurrent={{eq channel.id this.activeChannel.id}} />
@@ -74,6 +79,10 @@
                             @create={{perform this.createChat}}
                             @close={{this.closeCompose}}
                         />
+                    {{else if this.activeAssistant}}
+                        <LazyEngineComponent @component={{this.activeAssistant}} as |Assistant|>
+                            <Assistant @slot="pane" @onClose={{this.closeInbox}} />
+                        </LazyEngineComponent>
                     {{else}}
                         {{#each this.activeChannels key="id" as |channel|}}
                             <ChatTray::Conversation @channel={{channel}} @onPopOut={{this.popOut}} @onClose={{this.closeInbox}} />

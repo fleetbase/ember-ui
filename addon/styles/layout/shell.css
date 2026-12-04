@@ -1769,6 +1769,13 @@ body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bu
     resize: none;
 }
 
+/* The field's frame shows focus; the field itself carries no ring of its own. */
+body .fb-chat-input .fb-chat-input-field:focus,
+body .fb-chat-input .fb-chat-input-field:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
 .fb-chat-upload-progress {
     font-size: 12px;
     color: var(--fb-muted);
@@ -1805,6 +1812,153 @@ body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bu
 
 .fb-chat-empty p {
     margin: 0;
+}
+
+/* G4: an assistant pinned in the chat card — its row above the conversations, its pane beside them. */
+.fb-chat-row.fb-assistant-row {
+    padding: 10px 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+.fb-chat-row.fb-assistant-row[aria-current='true'] {
+    border-color: color-mix(in srgb, var(--fb-accent) 45%, transparent);
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-assistant-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-assistant-avatar.is-large {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+}
+
+.fb-assistant-row .fb-chat-row-title {
+    font-weight: 700;
+}
+
+.fb-assistant-row-shortcut {
+    flex: none;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 11px;
+}
+
+.fb-assistant-row .fb-chat-row-preview.is-attention {
+    color: var(--fb-info);
+}
+
+.fb-assistant-text-button {
+    flex: none;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-assistant-text-button:hover,
+.fb-assistant-text-button[aria-pressed='true'] {
+    background-color: var(--fb-subtle);
+}
+
+.fb-assistant-log {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* The turns sit at the bottom of the log until they fill it. */
+.fb-assistant-log > :first-child {
+    margin-top: auto;
+}
+
+.fb-assistant-user {
+    align-self: flex-end;
+    max-width: 80%;
+    padding: 9px 12px;
+    border-radius: 14px 14px 4px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.fb-assistant-answer {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 8px;
+    max-width: 92%;
+    line-height: 1.5;
+}
+
+.fb-assistant-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-assistant-sources > span {
+    padding: 2px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+}
+
+.fb-assistant-note {
+    align-self: center;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-assistant-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fb-assistant-suggestion {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-assistant-suggestion:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-assistant-suggestion:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.fb-assistant-input-mark {
+    flex: none;
+    color: var(--fb-info);
 }
 
 .fb-chat-primary {

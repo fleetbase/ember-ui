@@ -15,6 +15,8 @@ export default class ChatTrayComponent extends Component {
     @service currentUser;
     @service media;
     @service notifications;
+    @service universe;
+    @service('universe/registry-service') registryService;
     @tracked channels = [];
     @tracked unreadCount = 0;
     @tracked isInboxOpen = false;
@@ -30,6 +32,8 @@ export default class ChatTrayComponent extends Component {
     @tracked notificationSound = new Audio('/sounds/message-notification-sound.mp3');
     /** In the card (G2): the conversation open beside the list. */
     @tracked activeChannel = null;
+    /** In the card (G4): the assistant open beside the list, in place of a conversation. */
+    @tracked activeAssistant = null;
 
     element = null;
 
@@ -42,6 +46,15 @@ export default class ChatTrayComponent extends Component {
         return this.args.variant === 'card';
     }
 
+    /**
+     * Assistants an extension pins at the top of the card's list (G4): components
+     * registered under `chat-assistant`, each rendered with `@slot="row"` in the
+     * list and `@slot="pane"` beside it.
+     */
+    get assistants() {
+        return this.registryService.getRenderableComponents('chat-assistant');
+    }
+
     get activeChannels() {
         return this.activeChannel ? [this.activeChannel] : [];
     }
@@ -49,6 +62,12 @@ export default class ChatTrayComponent extends Component {
     constructor() {
         super(...arguments);
         this.chat.on?.('chat.closed', this.onChatClosed);
+        if (this.isCard) {
+            // The card hosts assistants (G4): their shortcut (⌘J) opens them here, and
+            // `chat.assistant.host` tells them so, whichever of the two rendered first.
+            this.universe.on('chat.assistant.toggle', this.toggleAssistant);
+            this.universe.trigger('chat.assistant.host', true);
+        }
         this.chat.loadChannels.perform({
             withChannels: (channels) => {
                 this.channels = channels;
@@ -179,6 +198,7 @@ export default class ChatTrayComponent extends Component {
     @action openChannel(chatChannelRecord) {
         if (this.isCard) {
             this.activeChannel = chatChannelRecord;
+            this.activeAssistant = null;
             this.closeCompose();
             this.reloadChannels({ relisten: true });
             return;
@@ -203,10 +223,42 @@ export default class ChatTrayComponent extends Component {
         this.closeInbox();
     }
 
+    /** Open an assistant beside the list, in place of the conversation. */
+    @action openAssistant(assistant) {
+        this.activeAssistant = assistant;
+        this.activeChannel = null;
+        this.closeCompose();
+    }
+
+    /**
+     * `chat.assistant.toggle` on the universe: open the card on the first
+     * assistant, or close the card if that assistant is already open in it.
+     */
+    toggleAssistant = () => {
+        const [assistant] = this.assistants;
+        if (!assistant) {
+            return;
+        }
+
+        if (this.isInboxOpen && this.activeAssistant === assistant) {
+            this.closeInbox();
+            return;
+        }
+
+        this.openAssistant(assistant);
+        if (!this.isInboxOpen) {
+            this.openInbox();
+        }
+    };
+
     willDestroy() {
         super.willDestroy(...arguments);
         document.removeEventListener('mousedown', this.closeOnOutsidePointer, true);
         this.chat.off?.('chat.closed', this.onChatClosed);
+        if (this.isCard) {
+            this.universe.off('chat.assistant.toggle', this.toggleAssistant);
+            this.universe.trigger('chat.assistant.host', false);
+        }
     }
 
     @action registerElement(element) {
@@ -231,6 +283,7 @@ export default class ChatTrayComponent extends Component {
     @action startChat() {
         this.isComposeOpen = true;
         this.activeChannel = null;
+        this.activeAssistant = null;
         this.loadAvailableUsers.perform();
     }
 

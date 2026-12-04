@@ -121,6 +121,9 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
                 on(name, handler) {
                     context.handlers[name] = handler;
                 }
+                off(name) {
+                    delete context.handlers[name];
+                }
                 trigger(name, payload) {
                     context.triggers.push([name, payload]);
                 }
