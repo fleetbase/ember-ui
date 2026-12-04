@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, settled } from '@ember/test-helpers';
+import { render, click, settled, waitUntil, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellTheme, renderShell, eachShellTheme } from '@fleetbase/ember-ui/test-support';
 
@@ -112,6 +112,53 @@ module('Integration | Component | layout/canvas', function (hooks) {
 
         assert.strictEqual(content.offsetLeft, 0);
         assert.strictEqual(content.offsetTop, 0);
+    });
+
+    module('the top row', function (hooks) {
+        const WITH_CENTER = hbs`
+            <Layout::Canvas>
+                <Layout::Canvas::CenterSlot><div class="test-center" {{did-insert this.sizeCenter}}>Map · Table · Board</div></Layout::Canvas::CenterSlot>
+            </Layout::Canvas>
+        `;
+
+        hooks.beforeEach(function () {
+            this.sizeCenter = (element) => applyStyle(element, { width: '300px', height: '44px' });
+        });
+
+        test('it publishes the centred item’s width so the side bars stop short of it', async function (assert) {
+            await render(WITH_CENTER);
+            const canvas = applyStyle(find('.fb-canvas'), { width: '1200px', height: '700px' });
+
+            await waitUntil(() => canvas.style.getPropertyValue('--fb-center-slot-width') === '300px');
+            assert.strictEqual(canvas.style.getPropertyValue('--fb-center-slot-width'), '300px');
+            assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center', 'all three fit in one row');
+            assert.strictEqual(find('.fb-canvas-center-slot').offsetTop, 12, 'it shares the top row');
+        });
+
+        test('too narrow for one row, the centred item gets a row of its own and the content moves down', async function (assert) {
+            await render(WITH_CENTER);
+            const canvas = applyStyle(find('.fb-canvas'), { width: '1200px', height: '700px' });
+            await waitUntil(() => canvas.style.getPropertyValue('--fb-center-slot-width') === '300px');
+
+            applyStyle(canvas, { width: '800px' });
+            await waitUntil(() => canvas.classList.contains('has-stacked-center'));
+            assert.strictEqual(find('.fb-canvas-center-slot').offsetTop, 64, 'under the bars');
+            assert.strictEqual(find('.fb-canvas-content').offsetTop, 116, 'the content clears both rows');
+
+            applyStyle(canvas, { width: '1200px' });
+            await waitUntil(() => !canvas.classList.contains('has-stacked-center'));
+            assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center', 'widening puts it back');
+        });
+
+        test('with nothing centred there is no width and no second row', async function (assert) {
+            await render(hbs`<Layout::Canvas />`);
+            const canvas = applyStyle(find('.fb-canvas'), { width: '600px', height: '700px' });
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await settled();
+
+            assert.strictEqual(canvas.style.getPropertyValue('--fb-center-slot-width'), '');
+            assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center');
+        });
     });
 
     test('while mounted it puts the shell in the canvas layout', async function (assert) {

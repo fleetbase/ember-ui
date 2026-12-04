@@ -61,6 +61,23 @@
     pointer-events: auto;
 }
 
+/* The slot is the positioned element: what is portalled into it flows in its row,
+   so a view switch lines up with the context bar and top bar (top 12, 44 high). */
+.fb-canvas-center-slot .fb-view-switch {
+    position: static;
+    transform: none;
+}
+
+/* Too narrow for one row (Layout::Canvas measures it): the centred item drops to a
+   row of its own under the bars, and everything below the top row moves down. */
+.fb-canvas.has-stacked-center {
+    --fb-inset-top: 116px;
+}
+
+.fb-canvas.has-stacked-center .fb-canvas-center-slot {
+    top: 64px;
+}
+
 .fb-canvas-dot-grid {
     position: absolute;
     inset: 0;

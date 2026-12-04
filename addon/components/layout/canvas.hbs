@@ -1,4 +1,4 @@
-<div class="fb-canvas" data-theme={{@theme}} ...attributes>
+<div class="fb-canvas {{if this.isCenterStacked 'has-stacked-center'}}" data-theme={{@theme}} {{set-css-var "--fb-center-slot-width" this.centerWidthPx}} ...attributes>
     <div class="fb-canvas-backdrop" data-canvas-layer="backdrop">
         {{#if (has-block "backdrop")}}
             {{yield to="backdrop"}}
@@ -8,7 +8,7 @@
     </div>
     {{! Pages portal centred chrome (a view switch) here with Layout::Canvas::CenterSlot.
         It comes before the content so it exists when the content renders. }}
-    <div class="fb-canvas-center-slot" data-canvas-layer="center"></div>
+    <div class="fb-canvas-center-slot" data-canvas-layer="center" {{did-insert this.registerCenterSlot}}></div>
     <main class="fb-canvas-content" data-canvas-layer="content">
         {{yield}}
     </main>
