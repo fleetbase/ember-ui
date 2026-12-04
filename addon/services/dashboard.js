@@ -7,6 +7,19 @@ import { isArray } from '@ember/array';
 import { next } from '@ember/runloop';
 
 /**
+ * The dashboard's period toggle (S2). `id` is what the toolbar shows and what
+ * widgets read as `period`; `metric` is the same window in the metrics API's
+ * vocabulary (`?period=`).
+ */
+export const PERIODS = [
+    { id: 'today', metric: 'today' },
+    { id: 'week', metric: '7d' },
+    { id: 'month', metric: '30d' },
+];
+
+export const DEFAULT_PERIOD = 'today';
+
+/**
  * Service for managing dashboards, including loading, creating, and deleting dashboards, as well as managing the current dashboard and widget states.
  * Utilizes Ember services such as `store`, `fetch`, `notifications`, and `universe` for data management and user interaction.
  *
@@ -50,6 +63,28 @@ export default class DashboardService extends Service {
      * @memberof DashboardService
      */
     @tracked showPanelWhenZeroWidgets = false;
+
+    /**
+     * The window the dashboard's widgets report on: `today`, `week` or `month`.
+     * Widgets get it as `@period`, and its metrics-API form as `@metricPeriod`.
+     *
+     * @type {string}
+     */
+    @tracked period = DEFAULT_PERIOD;
+
+    get metricPeriod() {
+        return PERIODS.find((period) => period.id === this.period).metric;
+    }
+
+    /**
+     * Sets the period; anything that is not one of `PERIODS` is ignored.
+     * @param {string} period
+     */
+    @action setPeriod(period) {
+        if (PERIODS.some((option) => option.id === period)) {
+            this.period = period;
+        }
+    }
 
     /**
      * Last options used to load dashboards. Used when a delete/reload needs to

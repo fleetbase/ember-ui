@@ -2,6 +2,8 @@ import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { next } from '@ember/runloop';
+import { shellState } from '../services/shell';
+import { PERIODS } from '../services/dashboard';
 
 /**
  * DashboardComponent for managing dashboards in an Ember application.
@@ -46,6 +48,58 @@ export default class DashboardComponent extends Component {
      */
     get isSystemDashboard() {
         return this.dashboard.currentDashboard?.user_uuid === 'system';
+    }
+
+    /** Whether the page is on the canvas, where the header is a floating pill (S2). */
+    get isCanvas() {
+        return (this.args.layout ?? shellState.layout) === 'canvas';
+    }
+
+    /** The period toggle: Today, Week, Month. */
+    get periods() {
+        return PERIODS.map(({ id }) => ({ id, label: this.intl.t(`component.dashboard.period.${id}`) }));
+    }
+
+    get hasManyDashboards() {
+        return (this.dashboard.dashboards?.length ?? 0) > 1;
+    }
+
+    /** The dashboard picker's items, the current one checked. */
+    get dashboardItems() {
+        const currentId = this.dashboard.currentDashboard?.id;
+        return this.dashboard.dashboards.map((dashboard) => ({
+            label: dashboard.name,
+            checked: dashboard.id === currentId,
+            action: () => this.selectDashboard(dashboard),
+        }));
+    }
+
+    /** The ⋯ menu: a new dashboard, and deleting this one unless it is the system's. */
+    get moreItems() {
+        const items = [{ label: this.intl.t('component.dashboard.create-new-dashboard'), action: () => this.createDashboard() }];
+        if (!this.isSystemDashboard) {
+            items.push({ label: this.intl.t('component.dashboard.delete-dashboard'), action: () => this.deleteDashboard(this.dashboard.currentDashboard) });
+        }
+        return items;
+    }
+
+    /**
+     * Customize: toggles layout editing. The system dashboard cannot be saved, so
+     * there it offers to create a dashboard of one's own first.
+     */
+    @action customize() {
+        if (this.isSystemDashboard) {
+            return this.createDashboard();
+        }
+        this.onChangeEdit(!this.dashboard.isEditingDashboard);
+    }
+
+    /** + Widget: opens the widget panel, or, on the system dashboard, offers a dashboard of one's own. */
+    @action addWidget() {
+        if (this.isSystemDashboard) {
+            return this.createDashboard();
+        }
+        this.onAddingWidget(true);
     }
 
     /**

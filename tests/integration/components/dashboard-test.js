@@ -18,6 +18,13 @@ class DashboardStubService extends Service {
     @tracked isEditingDashboard = false;
     @tracked isAddingWidget = false;
     @tracked showPanelWhenZeroWidgets = false;
+    @tracked period = 'today';
+    metricPeriod = 'today';
+
+    setPeriod = (period) => {
+        this.calls.push({ method: 'setPeriod', args: [period] });
+        this.period = period;
+    };
 
     currentWidgetSourceDashboardId = 'widget-source-dashboard';
 
@@ -363,5 +370,127 @@ module('Integration | Component | dashboard', function (hooks) {
         assert.dom('.fleetbase-dashboard-actions .btn-magic').exists('the save button still reflects the editing flag');
         assert.dom('.grid-stack').exists('the create grid still renders');
         assert.dom('.grid-stack .btn-default').doesNotExist('but no per-widget remove buttons are enabled for a system dashboard');
+    });
+
+    module('on the canvas (S2)', function (hooks) {
+        hooks.beforeEach(function () {
+            this.dashboardService.currentDashboard = makeDashboard('d1', 'Operations');
+            this.dashboardService.dashboards = [this.dashboardService.currentDashboard];
+        });
+
+        const CANVAS = hbs`<Dashboard @layout="canvas" />`;
+        const calls = (service, method) => service.calls.filter((call) => call.method === method).map((call) => call.args);
+
+        test('the header is a floating pill with the period, Customize and + Widget', async function (assert) {
+            await render(CANVAS);
+
+            assert.dom('.fleetbase-dashboard-actions').doesNotExist('no classic header');
+            assert.dom('[data-test-dashboard-bar]').hasClass('fb-view-switch');
+            assert.dom('[data-test-dashboard-bar] [role="radiogroup"]').hasAttribute('aria-label', 'component.dashboard.period.label');
+            assert.deepEqual(
+                findAll('[data-test-dashboard-bar] [role="radio"]').map((radio) => radio.textContent.trim()),
+                ['component.dashboard.period.today', 'component.dashboard.period.week', 'component.dashboard.period.month']
+            );
+            assert.dom('[data-test-dashboard-bar] [data-view="today"]').hasAttribute('aria-checked', 'true');
+            assert.dom('[data-test-dashboard-customize]').hasText('component.dashboard.customize');
+            assert.dom('[data-test-dashboard-add-widget]').hasText('+ component.dashboard.widget');
+            assert.dom('[data-test-dashboard-picker]').doesNotExist('one dashboard, no picker');
+            assert.dom('.fb-dashboard-canvas').exists('the grid takes the canvas look');
+
+            await click('[data-test-dashboard-bar] [data-view="week"]');
+            assert.deepEqual(calls(this.dashboardService, 'setPeriod'), [['week']]);
+            assert.dom('[data-test-dashboard-bar] [data-view="week"]').hasAttribute('aria-checked', 'true');
+        });
+
+        test('Customize toggles layout editing; + Widget opens the widget panel', async function (assert) {
+            await render(CANVAS);
+
+            await click('[data-test-dashboard-customize]');
+            assert.deepEqual(calls(this.dashboardService, 'onChangeEdit'), [[true]]);
+            assert.dom('[data-test-dashboard-customize]').hasText('component.dashboard.done');
+            assert.dom('[data-test-dashboard-customize]').hasAttribute('aria-pressed', 'true');
+
+            await click('[data-test-dashboard-customize]');
+            assert.deepEqual(calls(this.dashboardService, 'onChangeEdit'), [[true], [false]]);
+            assert.dom('[data-test-dashboard-customize]').hasAttribute('aria-pressed', 'false');
+
+            this.dashboardService.onAddingWidget = function (state) {
+                this.calls.push({ method: 'onAddingWidget', args: [state] });
+            };
+            await click('[data-test-dashboard-add-widget]');
+            assert.deepEqual(calls(this.dashboardService, 'onAddingWidget'), [[true]]);
+        });
+
+        test('on the system dashboard, Customize and + Widget offer a dashboard of your own', async function (assert) {
+            this.dashboardService.currentDashboard = makeDashboard('dashboard', 'Default Dashboard', 'system');
+            await render(CANVAS);
+
+            await click('[data-test-dashboard-customize]');
+            await click('[data-test-dashboard-add-widget]');
+
+            assert.deepEqual(
+                this.modalsManager.calls.map((call) => call.args[0]),
+                ['modals/create-dashboard', 'modals/create-dashboard']
+            );
+            assert.deepEqual(calls(this.dashboardService, 'onChangeEdit'), [], 'no editing');
+        });
+
+        test('with several dashboards a picker switches between them', async function (assert) {
+            const other = makeDashboard('d2', 'Finance');
+            this.dashboardService.dashboards = [this.dashboardService.currentDashboard, other];
+            await render(CANVAS);
+
+            assert.dom('[data-test-dashboard-picker] .fb-chrome-menu-trigger').hasText('Operations');
+            await click('[data-test-dashboard-picker] .fb-chrome-menu-trigger');
+            assert.deepEqual(
+                findAll('[data-test-dashboard-picker] [role="menuitemradio"]').map((item) => [item.textContent.trim(), item.getAttribute('aria-checked')]),
+                [
+                    ['Operations', 'true'],
+                    ['Finance', 'false'],
+                ]
+            );
+
+            await click(findAll('[data-test-dashboard-picker] [role="menuitemradio"]')[1]);
+            assert.deepEqual(calls(this.dashboardService, 'selectDashboard'), [[other]]);
+
+            this.dashboardService.currentDashboard = null;
+            await click('[data-test-dashboard-picker] .fb-chrome-menu-trigger');
+            assert.deepEqual(
+                findAll('[data-test-dashboard-picker] [role="menuitemradio"]').map((item) => item.getAttribute('aria-checked')),
+                ['false', 'false'],
+                'none is checked while no dashboard is current'
+            );
+        });
+
+        test('the ⋯ menu creates a dashboard, and deletes one unless it is the system dashboard', async function (assert) {
+            this.dashboardService.dashboards = [this.dashboardService.currentDashboard, makeDashboard('d2', 'Finance')];
+            await render(CANVAS);
+
+            await click('[data-test-dashboard-more] .fb-chrome-menu-trigger');
+            assert.deepEqual(
+                findAll('[data-test-dashboard-more] [role="menuitem"]').map((item) => item.textContent.trim()),
+                ['component.dashboard.create-new-dashboard', 'component.dashboard.delete-dashboard']
+            );
+            await click(findAll('[data-test-dashboard-more] [role="menuitem"]')[0]);
+            assert.strictEqual(this.modalsManager.calls[0].args[0], 'modals/create-dashboard');
+
+            await click('[data-test-dashboard-more] .fb-chrome-menu-trigger');
+            await click(findAll('[data-test-dashboard-more] [role="menuitem"]')[1]);
+            assert.strictEqual(this.modalsManager.calls[1].method, 'confirm', 'delete asks first');
+
+            this.dashboardService.currentDashboard = makeDashboard('dashboard', 'Default Dashboard', 'system');
+            await click('[data-test-dashboard-more] .fb-chrome-menu-trigger');
+            assert.deepEqual(
+                findAll('[data-test-dashboard-more] [role="menuitem"]').map((item) => item.textContent.trim()),
+                ['component.dashboard.create-new-dashboard']
+            );
+        });
+
+        test('without dashboards loaded there is no picker', async function (assert) {
+            this.dashboardService.dashboards = undefined;
+            await render(CANVAS);
+
+            assert.dom('[data-test-dashboard-picker]').doesNotExist();
+        });
     });
 });

@@ -54,6 +54,14 @@ module('Integration | Component | dashboard/create', function (hooks) {
     const TEMPLATE = hbs`<Dashboard::Create @dashboard={{this.dashboard}} @isEdit={{this.isEdit}} />`;
 
     module('rendering', function () {
+        test('on the canvas the widgets sit 12px apart', async function (assert) {
+            await render(TEMPLATE);
+            assert.strictEqual(find('.grid-stack').gridstack.opts.margin, 10, 'gridstack default off the canvas');
+
+            await render(hbs`<Dashboard::Create @dashboard={{this.dashboard}} @isCanvas={{true}} />`);
+            assert.strictEqual(find('.grid-stack').gridstack.opts.margin, 6);
+        });
+
         test('it renders a grid for the dashboard', async function (assert) {
             await render(TEMPLATE);
 

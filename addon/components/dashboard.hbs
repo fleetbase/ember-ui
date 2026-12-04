@@ -1,97 +1,146 @@
-<div class="fleetbase-dashboard-grid {{if @stickyHeader 'fleetbase-dashboard-grid--sticky'}}" ...attributes>
-    <div class="left-section {{@leftHeaderWrapperClass}}">
-        <h1 class="text-lg font-bold">{{this.dashboard.currentDashboard.name}}</h1>
-    </div>
-    <div class="fleetbase-dashboard-actions right-section {{@rightHeaderWrapperClass}} flex items-center space-x-2">
-        {{yield}}
-        {{yield to="actions"}}
-        <DropdownButton
-            @text={{if this.dashboard.currentDashboard.name this.dashboard.currentDashboard.name (t "component.dashboard.select-dashboard")}}
-            @buttonClass="flex-row-reverse w-48 justify-between"
-            @icon="caret-down"
-            @iconClass="mr-0i"
-            @size="xs"
-            @iconPrefix="fas"
-            @triggerClass="hidden md:flex"
-            as |dd|
+{{#if this.isCanvas}}
+    {{! S2: on the canvas the header is a floating pill, top centre: the period, Customize and + Widget. }}
+    <Layout::Canvas::CenterSlot>
+        <Layout::ViewSwitch
+            class="fb-dashboard-bar"
+            @label={{t "component.dashboard.period.label"}}
+            @views={{this.periods}}
+            @selected={{this.dashboard.period}}
+            @onChange={{this.dashboard.setPeriod}}
+            data-test-dashboard-bar
         >
-            <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                <div class="px-1">
-                    {{#each this.dashboard.dashboards as |dashboard|}}
-                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.selectDashboard dashboard)}}>
-                            <div class="flex-1 flex flex-row items-center">
-                                <div class="w-6">
-                                    <FaIcon @icon="desktop" />
-                                </div>
-                                <span>{{dashboard.name}}</span>
-                            </div>
-                            <div>
-                                {{#if (eq this.dashboard.currentDashboard.id dashboard.id)}}
-                                    <FaIcon @icon="check" class="text-green-500" />
-                                {{/if}}
-                            </div>
-                        </a>
-                    {{/each}}
-                </div>
-            </div>
-        </DropdownButton>
-
-        <div class="relative">
-            <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @triggerClass="hidden md:flex" as |dd|>
+            <:actions>
+                {{#if this.hasManyDashboards}}
+                    <Layout::ChromeMenu
+                        class="fb-dashboard-picker"
+                        @label={{this.dashboard.currentDashboard.name}}
+                        @ariaLabel={{t "component.dashboard.select-dashboard"}}
+                        @items={{this.dashboardItems}}
+                        @triggerClass="fb-view-switch-option"
+                        data-test-dashboard-picker
+                    />
+                {{/if}}
+                <button
+                    type="button"
+                    class="fb-view-switch-option {{if this.dashboard.isEditingDashboard 'is-selected'}}"
+                    aria-pressed={{if this.dashboard.isEditingDashboard "true" "false"}}
+                    data-test-dashboard-customize
+                    {{on "click" this.customize}}
+                >{{if this.dashboard.isEditingDashboard (t "component.dashboard.done") (t "component.dashboard.customize")}}</button>
+                <button type="button" class="fb-view-switch-primary" data-test-dashboard-add-widget {{on "click" this.addWidget}}>+
+                    {{t "component.dashboard.widget"}}</button>
+                <Layout::ChromeMenu
+                    class="fb-dashboard-more"
+                    @ariaLabel={{t "component.dashboard.more"}}
+                    @align="right"
+                    @items={{this.moreItems}}
+                    @triggerClass="fb-view-switch-option fb-dashboard-more-trigger"
+                    data-test-dashboard-more
+                >
+                    <:trigger><FaIcon @icon="ellipsis-h" @size="sm" aria-hidden="true" /></:trigger>
+                </Layout::ChromeMenu>
+            </:actions>
+        </Layout::ViewSwitch>
+    </Layout::Canvas::CenterSlot>
+{{else}}
+    <div class="fleetbase-dashboard-grid {{if @stickyHeader 'fleetbase-dashboard-grid--sticky'}}" ...attributes>
+        <div class="left-section {{@leftHeaderWrapperClass}}">
+            <h1 class="text-lg font-bold">{{this.dashboard.currentDashboard.name}}</h1>
+        </div>
+        <div class="fleetbase-dashboard-actions right-section {{@rightHeaderWrapperClass}} flex items-center space-x-2">
+            {{yield}}
+            {{yield to="actions"}}
+            <DropdownButton
+                @text={{if this.dashboard.currentDashboard.name this.dashboard.currentDashboard.name (t "component.dashboard.select-dashboard")}}
+                @buttonClass="flex-row-reverse w-48 justify-between"
+                @icon="caret-down"
+                @iconClass="mr-0i"
+                @size="xs"
+                @iconPrefix="fas"
+                @triggerClass="hidden md:flex"
+                as |dd|
+            >
                 <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
                     <div class="px-1">
-                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.createDashboard)}}>
-                            <div class="w-6">
-                                <FaIcon @icon="add" />
-                            </div>
-                            <span>{{t "component.dashboard.create-new-dashboard"}}</span>
-                        </a>
-
-                        {{#if this.isSystemDashboard}}
-                            <div class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 italic border-t dark:border-gray-700 border-gray-200 mt-1">
-                                {{t "component.dashboard.create-to-customize-hint"}}
-                            </div>
-                        {{else}}
-                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onChangeEdit true)}}>
-                                <div class="w-6">
-                                    <FaIcon @icon="edit" />
+                        {{#each this.dashboard.dashboards as |dashboard|}}
+                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.selectDashboard dashboard)}}>
+                                <div class="flex-1 flex flex-row items-center">
+                                    <div class="w-6">
+                                        <FaIcon @icon="desktop" />
+                                    </div>
+                                    <span>{{dashboard.name}}</span>
                                 </div>
-                                <span>{{t "component.dashboard.edit-layout"}}</span>
-                            </a>
-                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onAddingWidget true)}}>
-                                <div class="w-6">
-                                    <FaIcon @icon="add" />
+                                <div>
+                                    {{#if (eq this.dashboard.currentDashboard.id dashboard.id)}}
+                                        <FaIcon @icon="check" class="text-green-500" />
+                                    {{/if}}
                                 </div>
-                                <span>{{t "component.dashboard.add-widgets"}}</span>
                             </a>
-
-                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.deleteDashboard this.dashboard.currentDashboard)}}>
-                                <div class="w-6">
-                                    <FaIcon @icon="trash" />
-                                </div>
-                                <span>{{t "component.dashboard.delete-dashboard"}}</span>
-                            </a>
-                        {{/if}}
-
+                        {{/each}}
                     </div>
                 </div>
             </DropdownButton>
-        </div>
-        {{#if this.dashboard.isEditingDashboard}}
-            <div>
-                <Button @type="magic" @icon="save" @size="xs" @helpText={{t "component.dashboard.save-dashboard"}} @onClick={{fn this.onChangeEdit false}} />
-            </div>
-        {{/if}}
-    </div>
-</div>
 
-<div class="{{@createWrapperClass}}">
+            <div class="relative">
+                <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @triggerClass="hidden md:flex" as |dd|>
+                    <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
+                        <div class="px-1">
+                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.createDashboard)}}>
+                                <div class="w-6">
+                                    <FaIcon @icon="add" />
+                                </div>
+                                <span>{{t "component.dashboard.create-new-dashboard"}}</span>
+                            </a>
+
+                            {{#if this.isSystemDashboard}}
+                                <div class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400 italic border-t dark:border-gray-700 border-gray-200 mt-1">
+                                    {{t "component.dashboard.create-to-customize-hint"}}
+                                </div>
+                            {{else}}
+                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onChangeEdit true)}}>
+                                    <div class="w-6">
+                                        <FaIcon @icon="edit" />
+                                    </div>
+                                    <span>{{t "component.dashboard.edit-layout"}}</span>
+                                </a>
+                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onAddingWidget true)}}>
+                                    <div class="w-6">
+                                        <FaIcon @icon="add" />
+                                    </div>
+                                    <span>{{t "component.dashboard.add-widgets"}}</span>
+                                </a>
+
+                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.deleteDashboard this.dashboard.currentDashboard)}}>
+                                    <div class="w-6">
+                                        <FaIcon @icon="trash" />
+                                    </div>
+                                    <span>{{t "component.dashboard.delete-dashboard"}}</span>
+                                </a>
+                            {{/if}}
+
+                        </div>
+                    </div>
+                </DropdownButton>
+            </div>
+            {{#if this.dashboard.isEditingDashboard}}
+                <div>
+                    <Button @type="magic" @icon="save" @size="xs" @helpText={{t "component.dashboard.save-dashboard"}} @onClick={{fn this.onChangeEdit false}} />
+                </div>
+            {{/if}}
+        </div>
+    </div>
+{{/if}}
+
+<div class="{{@createWrapperClass}} {{if this.isCanvas 'fb-dashboard-canvas'}}">
     {{yield to="body"}}
     <Dashboard::Create
         @isEdit={{and this.dashboard.isEditingDashboard (not this.isSystemDashboard)}}
         @isAddingWidget={{this.dashboard.isAddingWidget}}
         @isSystemDashboard={{this.isSystemDashboard}}
         @dashboard={{this.dashboard.currentDashboard}}
+        @isCanvas={{this.isCanvas}}
+        @period={{this.dashboard.period}}
+        @metricPeriod={{this.dashboard.metricPeriod}}
     />
     {{#if this.dashboard.isAddingWidget}}
         <EmberWormhole @to="application-root-wormhole">

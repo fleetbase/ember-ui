@@ -234,6 +234,25 @@ module('Unit | Service | dashboard selection and lifecycle', function (hooks) {
         this.service = this.owner.lookup('service:dashboard');
     });
 
+    module('period (S2)', function () {
+        test('it starts on today and maps each period to the metrics API window', function (assert) {
+            assert.strictEqual(this.service.period, 'today');
+            assert.strictEqual(this.service.metricPeriod, 'today');
+
+            this.service.setPeriod('week');
+            assert.strictEqual(this.service.period, 'week');
+            assert.strictEqual(this.service.metricPeriod, '7d');
+
+            this.service.setPeriod('month');
+            assert.strictEqual(this.service.metricPeriod, '30d');
+        });
+
+        test('an unknown period is ignored', function (assert) {
+            this.service.setPeriod('year');
+            assert.strictEqual(this.service.period, 'today');
+        });
+    });
+
     module('editing flags', function () {
         test('the editing flag can be raised and lowered', function (assert) {
             assert.false(this.service.isEditingDashboard);

@@ -1,5 +1,5 @@
 <div class="fleetbase-dashboard-grid" ...attributes {{did-insert this.setElement}} {{did-update this.onEditChange @isEdit}}>
-    {{!--
+    {{!
         Keyed iteration over a single-element [dashboardId] array. When the
         active dashboard changes the iteration key changes, ember destroys the
         existing GridStack (running its willDestroyNode → gridstack.destroy,
@@ -8,7 +8,7 @@
         layout), and re-instantiates a fresh GridStack on the new dashboard's
         widgets. This is the only reliable way to keep the empty band that
         gridstack leaves behind from carrying over between dashboards.
-    --}}
+    }}
     {{#each this.dashboardKey key="@identity" as |dashId|}}
         <GridStack @options={{this.gridOptions}} @onChange={{this.onChangeGrid}} data-id={{dashId}}>
             {{#each @dashboard.widgets as |widget|}}
@@ -16,7 +16,7 @@
                     {{#if componentDefinition}}
                         <GridStackItem id={{widget.id}} @options={{spread-widget-options (hash id=widget.id options=widget.grid_options)}} class="relative">
                             <LazyEngineComponent @component={{componentDefinition}} as |resolvedComponent|>
-                                {{component resolvedComponent widget=widget options=widget.options}}
+                                {{component resolvedComponent widget=widget options=widget.options period=@period metricPeriod=@metricPeriod}}
                             </LazyEngineComponent>
 
                             {{#if @isEdit}}

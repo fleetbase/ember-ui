@@ -363,3 +363,48 @@ body[data-theme='dark'] .pulse-accent-amber .fleet-ops-pulse-icon {
 body[data-theme='dark'] .pulse-accent-amber .fleet-ops-pulse-value {
     color: #fbbf24;
 }
+
+/* ── The dashboard on the canvas (S2, C2_Dashboard) ──────────────────────
+   The header is the floating pill (Layout::ViewSwitch, `fb-dashboard-bar`);
+   the widgets are cards on the dot grid, 12px apart. gridstack insets each
+   item by its 6px margin, so the grid gives that back at its edges. */
+
+.fb-dashboard-canvas {
+    margin: -6px;
+}
+
+.fb-dashboard-canvas .grid-stack-item-content {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme='dark'] .fb-dashboard-canvas .grid-stack-item-content {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* A widget that draws its own cards (a KPI strip) marks its root `fb-widget-bare`:
+   its grid item is then no card of its own. */
+.fb-dashboard-canvas .grid-stack-item-content:has(.fb-widget-bare) {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fb-dashboard-bar .fb-chrome-menu-trigger {
+    max-width: 220px;
+}
+
+.fb-dashboard-bar .fb-chrome-menu-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fb-dashboard-bar .fb-dashboard-more-trigger {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+}
