@@ -18,6 +18,11 @@ export default class ChatWindowMessageComponent extends Component {
         this.channelFeedContainerElement = channelFeedContainerElement;
     }
 
+    /** Whether this window's participant sent the message: its bubble sits on the right. */
+    get isMine() {
+        return Boolean(this.chatParticipant?.id) && this.chatMessage?.sender_uuid === this.chatParticipant.id;
+    }
+
     willDestroy() {
         /* istanbul ignore else -- trackVisibility runs from {{did-insert}}, so the observer
            exists for the whole life of a rendered message */

@@ -1,0 +1,18 @@
+<button type="button" class="fb-chat-row {{if this.unreadCount 'has-unread'}}" aria-current={{if @isCurrent "true"}} data-chat-row={{this.channel.id}} {{on "click" this.open}} ...attributes>
+    <span class="fb-chat-avatar {{if this.isGroup 'is-group'}}" aria-hidden="true">
+        {{this.initials}}
+        {{#if this.isOnline}}<span class="fb-chat-presence"></span>{{/if}}
+    </span>
+    <span class="fb-chat-row-body">
+        <span class="fb-chat-row-heading">
+            <span class="fb-chat-row-title">{{this.title}}</span>
+            {{#if this.timestamp}}
+                <span class="fb-chat-row-time">{{this.timestamp}}</span>
+            {{/if}}
+        </span>
+        <span class="fb-chat-row-preview">{{#if this.senderName}}{{this.senderName}}: {{/if}}{{this.preview}}</span>
+    </span>
+    {{#if this.unreadCount}}
+        <span class="fb-chat-row-unread" aria-label="{{this.unreadCount}} unread">{{this.unreadCount}}</span>
+    {{/if}}
+</button>

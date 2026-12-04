@@ -19,7 +19,7 @@
     {{#if this.isOpen}}
         {{#if (has-block "panel")}}
             <div id={{this.menuId}} class="fb-chrome-menu-panel fb-chrome-popover" role="dialog" aria-label={{or @ariaLabel @label}} {{did-insert this.focusFirst}}>
-                {{yield (hash close=this.close select=this.select) to="panel"}}
+                {{yield (hash id=this.id close=this.close select=this.select) to="panel"}}
             </div>
         {{else}}
             <ul id={{this.menuId}} class="fb-chrome-menu-panel fb-chrome-popover" role="menu" aria-label={{or @ariaLabel @label}} {{did-insert this.focusFirst}}>

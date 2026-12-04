@@ -1,0 +1,30 @@
+<div class="fb-account-picker fb-chrome-popover" role="menu" aria-label={{@label}} {{on "keydown" this.onKeydown}} ...attributes>
+    <label class="fb-account-picker-search">
+        <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+        <input type="text" placeholder={{@placeholder}} aria-label={{@placeholder}} value={{this.query}} {{on "input" this.search}} {{did-insert this.focus}} />
+    </label>
+    <div class="fb-account-picker-list" role="none">
+        {{#each this.matches as |option|}}
+            <button
+                type="button"
+                role="menuitemradio"
+                class="fb-account-picker-option"
+                aria-checked={{if (eq option.value @value) "true" "false"}}
+                lang={{option.lang}}
+                data-picker-value={{option.value}}
+                {{on "click" (fn this.pick option.value)}}
+            >
+                <span class="fb-account-picker-label">{{option.label}}</span>
+                {{#if option.hint}}
+                    <span class="fb-account-picker-hint">{{option.hint}}</span>
+                {{/if}}
+                <span class="fb-account-picker-check" aria-hidden="true">{{if (eq option.value @value) "✓"}}</span>
+            </button>
+        {{else}}
+            <p class="fb-account-picker-empty">No matches</p>
+        {{/each}}
+    </div>
+    {{#if (has-block)}}
+        <div class="fb-account-picker-foot">{{yield}}</div>
+    {{/if}}
+</div>

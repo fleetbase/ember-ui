@@ -1,7 +1,7 @@
-import { menuParams } from '@fleetbase/ember-ui/components/layout/top-bar';
+import { menuParams, localeTag, languageName, timezoneOffset } from '@fleetbase/ember-ui/components/layout/top-bar';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, findAll, find } from '@ember/test-helpers';
+import { render, click, fillIn, findAll, find, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import Evented from '@ember/object/evented';
@@ -81,7 +81,8 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             assert.dom('.fb-top-bar').hasClass('extra');
             assert.dom('.fb-top-bar #view-header-actions').exists();
             assert.dom('.fb-top-bar #view-header-tray-items').exists();
-            assert.dom('#view-header-tray-items .notification-tray').exists('NotificationTray');
+            assert.dom('#view-header-tray-items .fb-notification-panel').exists('the notifications card');
+            assert.dom('#view-header-tray-items .chat-tray.is-card').exists('the chat card');
             assert.dom('#view-header-tray-items .chat-tray').exists('ChatTray');
         });
 
@@ -157,20 +158,94 @@ module('Integration | Component | layout/top-bar', function (hooks) {
 
             await click(ACCOUNT);
             assert.dom('.fb-account-identity').containsText('Test User').containsText('Administrator');
-            assert.dom('.fb-account-language').hasValue('en-us');
-            assert.dom('.fb-account-timezone').hasValue('Asia/Singapore');
+            assert.dom('[data-account-row="language"]').hasAttribute('aria-haspopup', 'menu').hasAttribute('aria-expanded', 'false');
+            assert.dom('[data-account-row="language"] .fb-account-row-value').hasText(languageName('en-US', 'en-US'), 'the language in its own name');
+            assert.dom('[data-account-row="timezone"] .fb-account-row-value').hasText('Asia/Singapore');
             assert.dom('[data-theme-choice="dark"]').hasAttribute('aria-checked', 'true', 'the active theme is selected');
+            assert.dom('.fb-account-picker').doesNotExist();
 
-            await fillIn('.fb-account-language', 'fr-fr');
+            await click('[data-account-row="language"]');
+            assert.dom('[data-account-row="language"]').hasAttribute('aria-expanded', 'true');
+            assert.dom('.fb-account-picker').hasAttribute('role', 'menu').hasAttribute('aria-label', 'Language');
+            assert.dom('.fb-account-picker input').isFocused('the search takes focus');
+            assert.dom('.fb-account-picker-foot').hasText('Dates, numbers and currency follow the language.');
+            assert.dom('[data-picker-value="en-us"]').hasAttribute('aria-checked', 'true').hasAttribute('lang', 'en-US');
+            assert.dom('[data-picker-value="fr-fr"]').hasAttribute('aria-checked', 'false').hasAttribute('lang', 'fr-FR');
+            assert.dom('[data-picker-value="fr-fr"] .fb-account-picker-label').hasText(languageName('fr-FR', 'fr-FR'), 'French in French');
+            assert.dom('[data-picker-value="fr-fr"] .fb-account-picker-hint').hasText(languageName('fr-FR', 'en'), 'and in English');
+            assert.dom('[data-picker-value="en-us"] .fb-account-picker-hint').doesNotExist('no hint where the names are the same');
+
+            await click('[data-picker-value="fr-fr"]');
             assert.deepEqual(this.language.changes, ['fr-fr']);
+            assert.dom('.fb-account-picker').doesNotExist('picking closes the picker');
+            assert.dom('.fb-account-menu').exists('and keeps the menu open');
 
-            await fillIn('.fb-account-timezone', 'Europe/Paris');
+            await click('[data-account-row="timezone"]');
+            assert.dom('.fb-account-picker').hasAttribute('aria-label', 'Time zone');
+            assert.dom('[data-picker-value="Europe/Paris"] .fb-account-picker-label').hasText('Europe/Paris');
+            assert.dom('[data-picker-value="Europe/Paris"] .fb-account-picker-hint').hasText(timezoneOffset('Europe/Paris'));
+            await click('[data-picker-value="Europe/Paris"]');
             assert.strictEqual(this.currentUser.options.timezone, 'Europe/Paris');
             assert.deepEqual(this.actions, [['changeTimezone', 'Europe/Paris']]);
 
             await click('[data-theme-choice="light"]');
             assert.deepEqual(this.theme.calls, ['light']);
             assert.dom('[data-theme-choice="light"]').hasAttribute('aria-checked', 'true');
+        });
+
+        test('a picker: search, toggle, Escape back to its row, and closed with the menu', async function (assert) {
+            this.timezones = ['Asia/Singapore', 'America/New_York', 'Europe/Paris'];
+            this.currentUser.timezone = 'Asia/Singapore';
+            await render(hbs`<Layout::TopBar @timezones={{this.timezones}} />`);
+            await click(ACCOUNT);
+            await click('[data-account-row="timezone"]');
+
+            assert.dom('[data-picker-value="America/New_York"] .fb-account-picker-label').hasText('America/New York', 'underscores read as spaces');
+            await fillIn('.fb-account-picker input', 'new york');
+            assert.deepEqual(
+                findAll('[data-picker-value]').map((el) => el.dataset.pickerValue),
+                ['America/New_York']
+            );
+            await fillIn('.fb-account-picker input', 'europe/');
+            assert.deepEqual(
+                findAll('[data-picker-value]').map((el) => el.dataset.pickerValue),
+                ['Europe/Paris'],
+                'the value matches too'
+            );
+            await fillIn('.fb-account-picker input', 'nowhere');
+            assert.dom('.fb-account-picker-empty').hasText('No matches');
+            await fillIn('.fb-account-picker input', '  ');
+            assert.strictEqual(findAll('[data-picker-value]').length, 3, 'a blank search lists everything');
+
+            await triggerKeyEvent('.fb-account-picker input', 'keydown', 'Enter');
+            assert.dom('.fb-account-picker').exists('other keys leave it open');
+            await triggerKeyEvent('.fb-account-picker input', 'keydown', 'Escape');
+            assert.dom('.fb-account-picker').doesNotExist('Escape closes the picker');
+            assert.dom('.fb-account-menu').exists('not the menu');
+            assert.dom('[data-account-row="timezone"]').isFocused('focus goes back to its row');
+
+            await click('[data-account-row="language"]');
+            await click('[data-account-row="language"]');
+            assert.dom('.fb-account-picker').doesNotExist('its row toggles it');
+
+            await click('[data-account-row="language"]');
+            await click(ACCOUNT);
+            await click(ACCOUNT);
+            assert.dom('.fb-account-menu').exists();
+            assert.dom('.fb-account-picker').doesNotExist('the menu opens again without a picker');
+        });
+
+        test('the language row falls back to the service’s name where the browser has none', async function (assert) {
+            this.language.languages = [{ locale: 'xx-zz', language: 'Made-up' }];
+            this.language.currentLocale = 'xx-zz';
+            await render(hbs`<Layout::TopBar />`);
+            await click(ACCOUNT);
+            assert.dom('[data-account-row="language"] .fb-account-row-value').hasText('Made-up');
+
+            this.language.currentLocale = 'en-gb';
+            await click('[data-account-row="language"]');
+            assert.dom('[data-account-row="language"] .fb-account-row-value').hasText('', 'nothing for a locale it does not list');
+            assert.dom('[data-picker-value="xx-zz"] .fb-account-picker-hint').doesNotExist();
         });
 
         test('Auto follows the system colour scheme', async function (assert) {
@@ -196,18 +271,21 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             this.timezones = ['Asia/Singapore'];
             await render(hbs`<Layout::TopBar @timezones={{this.timezones}} />`);
             await click(ACCOUNT);
+            await click('[data-account-row="timezone"]');
             assert.deepEqual(
-                findAll('.fb-account-timezone option').map((option) => option.value),
+                findAll('[data-picker-value]').map((option) => option.dataset.pickerValue),
                 ['Pacific/Chatham', 'Asia/Singapore']
             );
+            assert.dom('[data-picker-value="Pacific/Chatham"]').hasAttribute('aria-checked', 'true');
 
             this.currentUser.options = {};
             this.currentUser.timezone = undefined;
             await render(hbs`<Layout::TopBar />`);
             await click(ACCOUNT);
             const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            assert.dom('.fb-account-timezone').hasValue(browserZone, 'falls back to the browser’s time zone');
-            assert.true(findAll('.fb-account-timezone option').length > 100, 'every zone the browser knows');
+            assert.dom('[data-account-row="timezone"] .fb-account-row-value').hasText(browserZone, 'falls back to the browser’s time zone');
+            await click('[data-account-row="timezone"]');
+            assert.true(findAll('[data-picker-value]').length > 100, 'every zone the browser knows');
         });
 
         test('the account links', async function (assert) {
@@ -250,6 +328,56 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         assert.deepEqual(this.actions, [['switchLayout', 'classic'], ['plainAction']]);
     });
 
+    test('What’s new shows the version when given', async function (assert) {
+        await render(hbs`<Layout::TopBar @version="v0.8.3" />`);
+        await click(ACCOUNT);
+        assert.dom('[data-account-link="changelog"] .fb-account-link-hint').hasText('v0.8.3');
+
+        await render(hbs`<Layout::TopBar />`);
+        await click(ACCOUNT);
+        assert.dom('[data-account-link="changelog"] .fb-account-link-hint').doesNotExist();
+    });
+
+    test('the account menu lists the organizations and switches to another', async function (assert) {
+        const current = { id: 'org-1', name: 'Fleetbase Pte Ltd' };
+        const other = { id: 'org-2', name: 'acme test org' };
+        this.currentUser.organizations = [current, other];
+        this.currentUser.companyId = 'org-1';
+        await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
+        await click(ACCOUNT);
+
+        assert.dom('.fb-account-section-label').hasText('Organization');
+        assert.dom('[data-account-org="org-1"]').hasAttribute('role', 'menuitemradio').hasAttribute('aria-checked', 'true').containsText('Fleetbase Pte Ltd');
+        assert.dom('[data-account-org="org-1"] .fb-account-org-tile').hasText('F');
+        assert.dom('[data-account-org="org-2"]').hasAttribute('aria-checked', 'false');
+        assert.dom('[data-account-org="org-2"] .fb-account-org-tile').hasText('A');
+
+        await click('[data-account-org="org-1"]');
+        assert.dom('.fb-account-menu').doesNotExist('choosing one closes the menu');
+        assert.deepEqual(this.actions, [], 'the current one does not switch');
+
+        await click(ACCOUNT);
+        await click('[data-account-org="org-2"]');
+        assert.deepEqual(this.actions, [['switchOrganization', other]]);
+    });
+
+    test('localeTag, languageName and timezoneOffset', function (assert) {
+        assert.strictEqual(localeTag('en-us'), 'en-US');
+        assert.strictEqual(localeTag('zh_cn'), 'zh-CN');
+        assert.strictEqual(localeTag('FR'), 'fr');
+        assert.strictEqual(localeTag('sr-latn-rs'), 'sr-latn-RS', 'only two-letter regions are upper-cased');
+        assert.strictEqual(localeTag(undefined), '');
+
+        assert.strictEqual(languageName('de', 'en'), 'German');
+        assert.strictEqual(languageName('xx', 'en'), null, 'a name the browser does not know');
+        assert.strictEqual(languageName('', 'en'), null, 'an invalid tag');
+
+        const winter = new Date('2026-01-15T12:00:00Z');
+        assert.strictEqual(timezoneOffset('Asia/Singapore', winter), 'GMT+8');
+        assert.true(['GMT', 'GMT+0'].includes(timezoneOffset('UTC', winter)), 'UTC, however the browser spells it');
+        assert.strictEqual(timezoneOffset('Not/AZone', winter), null);
+    });
+
     test('menuParams: arrays as they are, single values wrapped, nothing for missing values and events', function (assert) {
         assert.deepEqual(menuParams(['a', 'b']), ['a', 'b']);
         assert.deepEqual(menuParams('a'), ['a']);
@@ -272,32 +400,25 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         assert.deepEqual(this.actions, [['showKeyboardShortcuts'], ['singleAction', 'one']]);
     });
 
-    module('the account menu’s selects', function (hooks) {
+    module('the account menu’s pickers', function (hooks) {
         setupShellTheme(hooks);
-        hooks.afterEach(function () {
-            this.reset?.remove();
-        });
 
         eachShellTheme((theme) => {
-            test(`they fit their text under the console’s form reset in ${theme}`, async function (assert) {
+            test(`a picker opens beside the menu, not over it, in ${theme}`, async function (assert) {
                 this.timezones = ['Asia/Ulaanbaatar'];
                 this.currentUser.timezone = 'Asia/Ulaanbaatar';
-                // The console's form plugin drops the native look and pads every select 8px around a 24px line.
-                // Added from here, not as a <style> in the template, which template-lint forbids.
-                const reset = document.createElement('style');
-                reset.textContent = 'select { appearance: none; padding: 8px 40px 8px 12px; font-size: 16px; line-height: 24px; }';
-                document.head.appendChild(reset);
-                this.reset = reset;
                 await renderShell(hbs`<Layout::Canvas><:chrome><Layout::TopBar @timezones={{this.timezones}} /></:chrome></Layout::Canvas>`, { theme });
                 await click(ACCOUNT);
+                await click('[data-account-row="timezone"]');
 
-                const selects = findAll('.fb-account-field select');
-                assert.strictEqual(selects.length, 2);
-                for (const select of selects) {
-                    const style = getComputedStyle(select);
-                    const room = select.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-                    assert.true(room >= parseFloat(style.lineHeight), `${select.className}: ${room}px of room for a ${style.lineHeight} line`);
-                }
+                const menuElement = find('.fb-account-menu').closest('.fb-chrome-popover');
+                const menu = menuElement.getBoundingClientRect();
+                const picker = find('.fb-account-picker').getBoundingClientRect();
+                const scale = menu.width / menuElement.offsetWidth;
+                assert.true(picker.right <= menu.left, `the picker (right ${picker.right}) ends left of the menu (left ${menu.left})`);
+                assert.strictEqual(Math.round((menu.left - picker.right) / scale), 8, '8px apart, as the mock');
+                assert.strictEqual(find('.fb-account-picker').offsetWidth, 280, 'the picker is 280px wide');
+                assert.strictEqual(menuElement.offsetWidth, 320, 'the menu is 320px wide');
             });
         });
     });
@@ -306,7 +427,8 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         await render(hbs`<Layout::TopBar />`);
         await click(ACCOUNT);
 
-        assert.dom('.fb-account-language option').doesNotExist();
+        await click('[data-account-row="language"]');
+        assert.dom('.fb-account-picker-empty').hasText('No matches', 'no languages to list');
         assert.dom('.fb-segmented [aria-checked="true"]').doesNotExist();
         assert.ok(find('.fb-account-menu'));
     });

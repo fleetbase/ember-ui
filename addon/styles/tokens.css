@@ -65,6 +65,11 @@
     --fb-split-grip: #cbd5e1;
     --fb-focus-ring-soft: rgba(37, 99, 235, 0.2);
     --fb-split-label: #2563eb;
+    /* Mentions in notifications and chat (G1, G2). */
+    --fb-mention: #4338ca;
+    --fb-tray-on: #0f172a;
+    --fb-mention-subtle: #e0e7ff;
+    --fb-unread-row: rgba(37, 99, 235, 0.06);
 
     /* Pinned table columns (F6): the shadow on the edge of each pinned block */
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(15, 23, 42, 0.18);
@@ -123,6 +128,10 @@
     --fb-split-grip: #3a4a68;
     --fb-focus-ring-soft: rgba(59, 130, 246, 0.25);
     --fb-split-label: #93c5fd;
+    --fb-mention: #c7d2fe;
+    --fb-tray-on: #2563eb;
+    --fb-mention-subtle: #1e1b4b;
+    --fb-unread-row: rgba(59, 130, 246, 0.07);
 
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(0, 0, 0, 0.6);
     --fb-sticky-shadow-right: -8px 0 14px -6px rgba(0, 0, 0, 0.6);

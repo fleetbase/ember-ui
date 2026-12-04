@@ -952,7 +952,7 @@
 
 /* The tray hosts the classic tray triggers (AI, notifications, chat): size them as
    the chrome's 34 × 32 icon buttons with 17px icons. */
-.fb-top-bar-tray button {
+.fb-top-bar-tray button:not(.fb-chrome-popover *) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -962,9 +962,867 @@
     border-radius: 9px;
 }
 
-.fb-top-bar-tray button svg {
+.fb-top-bar-tray button:not(.fb-chrome-popover *) svg {
     width: 17px;
     height: 17px;
+}
+
+/* The canvas tray's own icon buttons (notifications, chat): open, they fill like the mock's. */
+.fb-top-bar-icon-button {
+    position: relative;
+    width: 34px;
+    color: var(--fb-text);
+}
+
+.fb-top-bar-icon-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-top-bar-icon-button[aria-expanded='true'] {
+    background-color: var(--fb-tray-on);
+    color: #fff;
+}
+
+.fb-top-bar-badge {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background-color: #dc2626;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.fb-top-bar-badge.is-info {
+    background-color: #2563eb;
+}
+
+/* G1 · Notifications: a card under the top bar, down to the taskbar. Its menu is static so
+   the card is placed against the whole top bar: 8px under its outer edge, flush right (the
+   offsets count from inside the bar's 1px border). */
+.fb-top-bar-tray,
+.fb-chrome-menu.fb-notification-panel {
+    position: static;
+}
+
+.fb-chrome-menu.fb-notification-panel .fb-chrome-popover {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    width: 432px;
+    height: calc(100vh - var(--fb-inset-top) - var(--fb-inset-bottom));
+    max-height: 760px;
+    padding: 0;
+    border-radius: 18px;
+}
+
+.fb-notif {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-size: 13px;
+}
+
+.fb-notif-arrow {
+    position: absolute;
+    top: -7px;
+    right: var(--fb-notif-arrow-right, 120px);
+    width: 12px;
+    height: 12px;
+    border-top: 1px solid var(--fb-border);
+    border-left: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    transform: rotate(45deg);
+}
+
+.fb-notif-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 54px;
+    padding: 0 10px 0 18px;
+}
+
+.fb-notif-title {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.fb-notif-text-button {
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-split-label);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-notif-text-button:disabled {
+    color: var(--fb-muted);
+    cursor: default;
+}
+
+.fb-notif-icon-button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-notif-text-button:not(:disabled):hover,
+.fb-notif-icon-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-notif-filters {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-notif-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fb-notif-filter[aria-selected='true'] {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-split-label);
+}
+
+.fb-notif-filter-count {
+    font-size: 11px;
+    color: var(--fb-muted);
+}
+
+.fb-notif-filter.is-alert .fb-notif-filter-count {
+    color: var(--fb-warn);
+}
+
+.fb-notif-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fb-notif-group-label {
+    margin: 0;
+    padding: 12px 18px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-notif-row {
+    display: flex;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-notif-row.is-unread {
+    background-color: var(--fb-unread-row);
+}
+
+.fb-notif-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fb-notif-tile.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-notif-tile.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-notif-tile.is-mention {
+    background-color: var(--fb-mention-subtle);
+    color: var(--fb-mention);
+}
+
+.fb-notif-tile.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-notif-tile.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-notif-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fb-notif-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-notif-row-title {
+    line-height: 1.35;
+}
+
+.fb-notif-row.is-unread .fb-notif-row-title {
+    font-weight: 600;
+}
+
+.fb-notif-open:hover .fb-notif-row-title {
+    text-decoration: underline;
+}
+
+.fb-notif-row-message {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    color: var(--fb-text);
+    opacity: 0.85;
+}
+
+.fb-notif-row-meta {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-notif-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.fb-notif-action {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-notif-action.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-notif-unread-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 4px;
+    background-color: #3b82f6;
+}
+
+.fb-notif-empty {
+    margin: 0;
+    padding: 40px 18px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.fb-notif-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 8px 0 18px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 12.5px;
+    color: var(--fb-muted);
+}
+
+/* G2 · Chat: a two-column card under the top bar, like the notifications card. */
+.chat-tray.is-card {
+    position: static;
+}
+
+.fb-top-bar .fb-chrome-popover.fb-chat-card {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    display: flex;
+    width: 780px;
+    height: calc(100vh - var(--fb-inset-top) - var(--fb-inset-bottom));
+    max-height: 760px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    font-size: 13px;
+}
+
+.fb-chat-list {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 276px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fb-chat-list-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 54px;
+    padding: 0 10px 0 16px;
+}
+
+.fb-chat-list-title {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.fb-chat-icon-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* The composer's file input stays in the tab order, out of sight; its icon shows its focus. */
+.fb-chat-attach-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+}
+
+.fb-chat-attach-input:focus-visible + .fb-chat-icon-button {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fb-chat-icon-button.is-outlined {
+    border: 1px solid var(--fb-border);
+    color: var(--fb-text);
+}
+
+.fb-chat-icon-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0 12px 10px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fb-chat-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+}
+
+.fb-chat-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    padding: 0 8px 8px;
+    overflow-y: auto;
+}
+
+.fb-chat-list-note {
+    margin: 0;
+    padding: 16px 8px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-chat-row:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-row[aria-current='true'] {
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-chat-avatar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: #334155;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fb-chat-avatar.is-group {
+    border-radius: 9px;
+    background-color: #1d4ed8;
+}
+
+.fb-chat-avatar.is-large {
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    font-size: 13px;
+}
+
+.fb-chat-presence {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--fb-surface);
+    border-radius: 6px;
+    background-color: #22c55e;
+}
+
+.fb-chat-row-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fb-chat-row-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.fb-chat-row-title,
+.fb-chat-row-preview {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-chat-row-title {
+    font-weight: 500;
+}
+
+.fb-chat-row.has-unread .fb-chat-row-title,
+.fb-chat-row[aria-current='true'] .fb-chat-row-title {
+    font-weight: 700;
+}
+
+.fb-chat-row-time {
+    flex: none;
+    font-size: 11px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row-preview {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row-unread {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background-color: #2563eb;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fb-chat-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fb-chat-conversation {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fb-chat-conversation-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 64px;
+    padding: 0 10px 0 16px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-chat-conversation-heading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fb-chat-conversation-title {
+    margin: 0;
+    overflow: hidden;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-chat-conversation-subtitle {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-log {
+    flex: 1;
+    min-height: 0;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.fb-chat-log .chat-window-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* The feed inside the card (G2): the classic window's panel, avatars and 0.7rem
+   type give way to a transparent log, centred events and bubbles: others' on
+   the left, mine on the right in the accent colour. Prefixed with `body` to
+   outrank the classic `body[data-theme='dark']` rules. */
+body .fb-chat-card .fb-chat-log .chat-window-messages {
+    height: auto;
+    min-height: 100%;
+    justify-content: flex-end;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container {
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-content-bubble-container {
+    flex-direction: row;
+    gap: 6px;
+    padding: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-content-bubble {
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font-size: inherit;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-created-at {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-created-at::before {
+    content: '· ';
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container {
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 3px;
+    max-width: 78%;
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container.is-mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble {
+    width: auto;
+    align-items: flex-start;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble > img,
+body .fb-chat-card .fb-chat-log .chat-message-container.is-mine .chat-message-sender-bubble {
+    display: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble > .chat-message-sender-name {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container {
+    display: flex;
+    flex-direction: column;
+    align-items: inherit;
+    gap: 3px;
+    width: auto;
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-content-bubble {
+    width: auto;
+    padding: 9px 12px;
+    border-radius: 14px 14px 14px 4px;
+    background: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-content-bubble.sender-bubble {
+    border-radius: 14px 14px 4px 14px;
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-attachments-container {
+    width: auto;
+    padding: 0;
+    gap: 4px;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-created-at,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts .chat-message-receipt,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts .chat-message-receipt-container,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts > div:not(:last-child)::after {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container > .mt-1 {
+    gap: 6px;
+    margin: 0;
+}
+
+.fb-chat-composer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-chat-pending {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fb-chat-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-input:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
+}
+
+.fb-chat-input-field {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+    line-height: 1.45;
+    resize: none;
+}
+
+.fb-chat-upload-progress {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-send {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fb-chat-send:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.fb-chat-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.fb-chat-empty p {
+    margin: 0;
+}
+
+.fb-chat-primary {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-chat-compose {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .fb-env-chip {
@@ -1030,28 +1888,45 @@
 }
 
 .fb-avatar.is-large {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     font-size: 14px;
+}
+
+/* The account menu (G3): identity, organizations, preferences, links, sign out. Placed
+   against the whole top bar like the notifications and chat cards. */
+.fb-chrome-menu.fb-top-bar-account {
+    position: static;
+}
+
+.fb-chrome-menu.fb-top-bar-account .fb-chrome-popover {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    width: 320px;
+    padding: 0;
+    border-radius: 16px;
 }
 
 .fb-account-menu {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    width: 300px;
-    padding: 8px;
+    width: 100%;
+    font-size: 13px;
 }
 
 .fb-account-identity {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    padding: 16px;
 }
 
 .fb-account-identity-text {
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    min-width: 0;
     font-size: 12px;
     color: var(--fb-muted);
 }
@@ -1061,41 +1936,121 @@
     color: var(--fb-text);
 }
 
-.fb-account-field {
+.fb-account-section {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    border-top: 1px solid var(--fb-border);
 }
 
-.fb-account-field-label {
-    font-size: 11px;
+.fb-account-identity + .fb-account-section {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.fb-account-section-label {
+    padding: 6px 8px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--fb-muted);
 }
 
-.fb-account-field select {
-    box-sizing: border-box;
-    height: 32px;
-    /* The console's form reset pads selects 8px top and bottom around a 24px line, which overflows a 32px box. */
-    padding: 0 28px 0 10px;
-    border: 1px solid var(--fb-border);
-    border-radius: var(--fb-radius-control);
-    background-color: var(--fb-subtle);
-    background-position: right 6px center;
-    color: var(--fb-text);
-    font: inherit;
-    font-size: 13px;
-    line-height: 30px;
-    text-overflow: ellipsis;
+.fb-account-row-wrap {
+    position: relative;
 }
 
-.fb-account-links {
-    margin: 0;
-    padding: 6px 0 0;
-    list-style: none;
-    border-top: 1px solid var(--fb-border);
+.fb-account-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-account-row:hover,
+.fb-account-org[aria-checked='true'] {
+    background-color: var(--fb-subtle);
+}
+
+.fb-account-row[aria-expanded='true'] {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-accent);
+}
+
+.fb-account-row-icon {
+    width: 16px;
+    flex: none;
+}
+
+.fb-account-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-account-row[aria-expanded='true'] .fb-account-row-label,
+.fb-account-org[aria-checked='true'] .fb-account-row-label {
+    font-weight: 600;
+}
+
+.fb-account-row-value {
+    max-width: 128px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-account-row[aria-expanded='true'] .fb-account-row-value,
+.fb-account-row[aria-expanded='true'] .fb-account-row-caret {
+    color: inherit;
+}
+
+.fb-account-row-caret {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fb-account-org-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fb-account-theme {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 8px;
+}
+
+.fb-account-theme .fb-segmented {
+    border: 1px solid var(--fb-border);
 }
 
 .fb-account-link {
@@ -1103,10 +2058,10 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    height: 32px;
+    height: 36px;
     padding: 0 8px;
     border: 0;
-    border-radius: var(--fb-radius-control);
+    border-radius: 9px;
     background: transparent;
     color: var(--fb-text);
     font: inherit;
@@ -1118,8 +2073,124 @@
     background-color: var(--fb-subtle);
 }
 
+.fb-account-link-hint {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
 .fb-account-link.is-danger {
     color: var(--fb-critical);
+    font-weight: 500;
+}
+
+/* The language and time zone pickers open to the left of the account menu (specific enough to
+   beat the right-aligned menu's own popover offsets). */
+.fb-chrome-menu .fb-chrome-popover.fb-account-picker {
+    top: -38px;
+    right: calc(100% + 17px);
+    left: auto;
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.fb-account-picker-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 10px;
+    padding: 0 10px;
+    border: 2px solid var(--fb-accent);
+    border-radius: 9px;
+    color: var(--fb-muted);
+}
+
+.fb-account-picker-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+}
+
+.fb-account-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 372px;
+    padding: 0 6px 6px;
+    overflow-y: auto;
+}
+
+.fb-account-picker-option {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-account-picker-option:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-account-picker-option[aria-checked='true'] {
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-account-picker-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-account-picker-option[aria-checked='true'] .fb-account-picker-label {
+    font-weight: 600;
+}
+
+.fb-account-picker-hint {
+    font-size: 11.5px;
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+.fb-account-check,
+.fb-account-picker-check {
+    width: 12px;
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fb-account-picker-empty {
+    margin: 0;
+    padding: 10px;
+    color: var(--fb-muted);
+}
+
+.fb-account-picker-foot {
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--fb-muted);
 }
 
 /* ── Command palette ──────────────────────────────────────────────────── */

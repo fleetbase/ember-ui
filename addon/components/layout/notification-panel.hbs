@@ -1,0 +1,90 @@
+<Layout::ChromeMenu
+    class="fb-notification-panel"
+    @ariaLabel={{if this.unreadCount (concat "Notifications, " this.unreadCount " unread") "Notifications"}}
+    @align="right"
+    @triggerClass="fb-top-bar-icon-button fb-notification-panel-trigger"
+    ...attributes
+>
+    <:trigger>
+        <FaIcon @icon="bell" aria-hidden="true" />
+        {{#if this.unreadCount}}
+            <span class="fb-top-bar-badge" aria-hidden="true">{{this.unreadCount}}</span>
+        {{/if}}
+    </:trigger>
+    <:panel as |menu|>
+        <div class="fb-notif" {{did-insert this.placeArrow}}>
+            <span class="fb-notif-arrow" aria-hidden="true"></span>
+            <header class="fb-notif-header">
+                <h2 class="fb-notif-title">Notifications</h2>
+                <button type="button" class="fb-notif-text-button" disabled={{not this.unreadCount}} data-test-notif-mark-all {{on "click" this.markAllRead}}>Mark all read</button>
+                <button
+                    type="button"
+                    class="fb-notif-icon-button"
+                    aria-label="Notification settings"
+                    title="Notification settings"
+                    data-test-notif-settings
+                    {{on "click" (fn this.openSettings menu)}}
+                >
+                    <FaIcon @icon="sliders" @size="sm" aria-hidden="true" />
+                </button>
+            </header>
+            <div class="fb-notif-filters" role="tablist" aria-label="Filter notifications">
+                {{#each this.filters as |filter|}}
+                    <button
+                        type="button"
+                        role="tab"
+                        class="fb-notif-filter is-{{filter.id}}"
+                        aria-selected={{if filter.isSelected "true" "false"}}
+                        data-notif-filter={{filter.id}}
+                        {{on "click" (fn this.setFilter filter.id)}}
+                    >
+                        {{filter.label}}
+                        {{#if filter.count}}
+                            <span class="fb-notif-filter-count">{{filter.count}}</span>
+                        {{/if}}
+                    </button>
+                {{/each}}
+            </div>
+            <div class="fb-notif-list" role="tabpanel">
+                {{#each this.groups as |group|}}
+                    <section class="fb-notif-group" aria-labelledby="{{menu.id}}-{{group.id}}" data-notif-group={{group.id}}>
+                        <h3 id="{{menu.id}}-{{group.id}}" class="fb-notif-group-label">{{group.label}}</h3>
+                        {{#each group.rows as |row|}}
+                            <article class="fb-notif-row {{if row.unread 'is-unread'}}" data-notif-row={{row.id}}>
+                                <span class="fb-notif-tile is-{{row.tone}}" aria-hidden="true">{{row.glyph}}</span>
+                                <div class="fb-notif-body">
+                                    <button type="button" class="fb-notif-open" {{on "click" (fn this.open menu row)}}>
+                                        <span class="fb-notif-row-title">{{row.title}}</span>
+                                        {{#if row.message}}
+                                            <span class="fb-notif-row-message">{{row.message}}</span>
+                                        {{/if}}
+                                        {{#if row.meta}}
+                                            <span class="fb-notif-row-meta">{{row.meta}}</span>
+                                        {{/if}}
+                                    </button>
+                                    {{#if row.needsAction}}
+                                        <div class="fb-notif-actions">
+                                            {{#if row.route}}
+                                                <button type="button" class="fb-notif-action is-primary" data-notif-action="open" {{on "click" (fn this.open menu row)}}>Open</button>
+                                            {{/if}}
+                                            <button type="button" class="fb-notif-action" data-notif-action="read" {{on "click" (fn this.dismiss row)}}>Mark read</button>
+                                        </div>
+                                    {{/if}}
+                                </div>
+                                {{#if row.unread}}
+                                    <span class="fb-notif-unread-dot" role="img" aria-label="Unread"></span>
+                                {{/if}}
+                            </article>
+                        {{/each}}
+                    </section>
+                {{else}}
+                    <p class="fb-notif-empty">{{if (eq this.filter "all") "You’re all caught up." "Nothing here."}}</p>
+                {{/each}}
+            </div>
+            <footer class="fb-notif-footer">
+                <span>{{if this.unreadCount (concat this.unreadCount " unread") "All read"}}</span>
+                <button type="button" class="fb-notif-text-button" data-test-notif-open-tab {{on "click" (fn this.openAsTab menu)}}>Open as tab ↗</button>
+            </footer>
+        </div>
+    </:panel>
+</Layout::ChromeMenu>

@@ -9,8 +9,8 @@
         <RegistryYield @registry="header-tray-items" as |RegistryComponent|>
             <RegistryComponent @header={{this}} />
         </RegistryYield>
-        <NotificationTray @registerAPI={{@registerNotificationTrayApi}} @onClickNotification={{@onClickNotification}} />
-        <ChatTray />
+        <Layout::NotificationPanel @onClickNotification={{@onClickNotification}} />
+        <ChatTray @variant="card" />
     </div>
     {{#if @environment}}
         <span class="fb-env-chip is-{{this.environmentTone}}"><span class="fb-env-chip-dot" aria-hidden="true"></span>{{@environment}}</span>
@@ -33,7 +33,7 @@
             <span class="fb-avatar" aria-hidden="true">{{this.userInitials}}</span>
         </:trigger>
         <:panel as |menu|>
-            <div class="fb-account-menu">
+            <div class="fb-account-menu" {{will-destroy this.resetPicker}}>
                 <div class="fb-account-identity">
                     <span class="fb-avatar is-large" aria-hidden="true">{{this.userInitials}}</span>
                     <span class="fb-account-identity-text">
@@ -41,40 +41,134 @@
                         <span>{{this.currentUser.roleName}}</span>
                     </span>
                 </div>
-                <label class="fb-account-field">
-                    <span class="fb-account-field-label">Language</span>
-                    <select class="fb-account-language" {{on "change" this.changeLanguage}}>
-                        {{#each this.languages as |entry|}}
-                            <option value={{entry.locale}} selected={{eq entry.locale this.currentLocale}}>{{entry.language}}</option>
-                        {{/each}}
-                    </select>
-                </label>
-                <label class="fb-account-field">
-                    <span class="fb-account-field-label">Time zone</span>
-                    <select class="fb-account-timezone" {{on "change" this.changeTimezone}}>
-                        {{#each this.timezones as |timezone|}}
-                            <option value={{timezone}} selected={{eq timezone this.currentTimezone}}>{{timezone}}</option>
-                        {{/each}}
-                    </select>
-                </label>
-                <div class="fb-account-field">
-                    <span class="fb-account-field-label" aria-hidden="true">Theme</span>
-                    <div class="fb-segmented" role="radiogroup" aria-label="Theme">
-                        {{#each this.themes as |choice|}}
-                            <button type="button" role="radio" data-theme-choice={{choice.value}} aria-checked={{if (eq this.currentTheme choice.value) "true" "false"}} {{on "click" (fn this.changeTheme choice.value)}}>{{choice.label}}</button>
+                {{#if this.organizations.length}}
+                    <div class="fb-account-section" role="group" aria-labelledby="{{this.id}}-orgs">
+                        <div id="{{this.id}}-orgs" class="fb-account-section-label">Organization</div>
+                        {{#each this.organizations as |organization|}}
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                class="fb-account-row fb-account-org"
+                                aria-checked={{if organization.isCurrent "true" "false"}}
+                                data-account-org={{organization.id}}
+                                {{on "click" (fn this.switchOrganization menu organization)}}
+                            >
+                                <span class="fb-account-org-tile" aria-hidden="true">{{organization.initial}}</span>
+                                <span class="fb-account-row-label">{{organization.name}}</span>
+                                {{#if organization.isCurrent}}
+                                    <span class="fb-account-check" aria-hidden="true">✓</span>
+                                {{/if}}
+                            </button>
                         {{/each}}
                     </div>
+                {{/if}}
+                <div class="fb-account-section" role="group" aria-label="Preferences">
+                    <div class="fb-account-row-wrap" role="none">
+                        <button
+                            type="button"
+                            role="menuitem"
+                            class="fb-account-row"
+                            aria-haspopup="menu"
+                            aria-expanded={{if (eq this.picker "language") "true" "false"}}
+                            data-account-row="language"
+                            {{on "click" (fn this.togglePicker "language")}}
+                        >
+                            <FaIcon @icon="globe" class="fb-account-row-icon" aria-hidden="true" />
+                            <span class="fb-account-row-label">Language</span>
+                            <span class="fb-account-row-value">{{this.currentLanguageLabel}}</span>
+                            <FaIcon @icon={{if (eq this.picker "language") "chevron-left" "chevron-right"}} @size="xs" class="fb-account-row-caret" aria-hidden="true" />
+                        </button>
+                        {{#if (eq this.picker "language")}}
+                            <Layout::TopBar::Picker
+                                @label="Language"
+                                @placeholder="Search languages"
+                                @options={{this.languageOptions}}
+                                @value={{this.currentLocale}}
+                                @onPick={{this.pickLanguage}}
+                                @onClose={{fn this.closePicker "language"}}
+                            >
+                                Dates, numbers and currency follow the language.
+                            </Layout::TopBar::Picker>
+                        {{/if}}
+                    </div>
+                    <div class="fb-account-row-wrap" role="none">
+                        <button
+                            type="button"
+                            role="menuitem"
+                            class="fb-account-row"
+                            aria-haspopup="menu"
+                            aria-expanded={{if (eq this.picker "timezone") "true" "false"}}
+                            data-account-row="timezone"
+                            {{on "click" (fn this.togglePicker "timezone")}}
+                        >
+                            <FaIcon @icon="clock" class="fb-account-row-icon" aria-hidden="true" />
+                            <span class="fb-account-row-label">Time zone</span>
+                            <span class="fb-account-row-value">{{this.currentTimezone}}</span>
+                            <FaIcon @icon={{if (eq this.picker "timezone") "chevron-left" "chevron-right"}} @size="xs" class="fb-account-row-caret" aria-hidden="true" />
+                        </button>
+                        {{#if (eq this.picker "timezone")}}
+                            <Layout::TopBar::Picker
+                                @label="Time zone"
+                                @placeholder="Search time zones"
+                                @options={{this.timezoneOptions}}
+                                @value={{this.currentTimezone}}
+                                @onPick={{this.pickTimezone}}
+                                @onClose={{fn this.closePicker "timezone"}}
+                            />
+                        {{/if}}
+                    </div>
+                    <div class="fb-account-theme">
+                        <span class="fb-account-row-label" aria-hidden="true">Theme</span>
+                        <div class="fb-segmented" role="radiogroup" aria-label="Theme">
+                            {{#each this.themes as |choice|}}
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    data-theme-choice={{choice.value}}
+                                    aria-checked={{if (eq this.currentTheme choice.value) "true" "false"}}
+                                    {{on "click" (fn this.changeTheme choice.value)}}
+                                >{{choice.label}}</button>
+                            {{/each}}
+                        </div>
+                    </div>
                 </div>
-                <ul class="fb-account-links">
-                    <li><button type="button" class="fb-account-link" data-account-link="profile" {{on "click" (fn menu.select (hash route="console.account.index"))}}>Profile &amp; security</button></li>
-                    <li><button type="button" class="fb-account-link" data-account-link="shortcuts" {{on "click" (fn this.menuAction menu "showKeyboardShortcuts")}}>Keyboard shortcuts <kbd>?</kbd></button></li>
-                    <li><button type="button" class="fb-account-link" data-account-link="docs" {{on "click" (fn this.openDocs menu)}}>Help &amp; docs</button></li>
-                    <li><button type="button" class="fb-account-link" data-account-link="changelog" {{on "click" (fn this.menuAction menu "viewChangelog")}}>What’s new</button></li>
+                <ul class="fb-account-section fb-account-links" role="group" aria-label="Help">
+                    <li role="none"><button
+                            type="button"
+                            role="menuitem"
+                            class="fb-account-link"
+                            data-account-link="profile"
+                            {{on "click" (fn menu.select (hash route="console.account.index"))}}
+                        >Profile &amp; security</button></li>
+                    <li role="none"><button
+                            type="button"
+                            role="menuitem"
+                            class="fb-account-link"
+                            data-account-link="shortcuts"
+                            {{on "click" (fn this.menuAction menu "showKeyboardShortcuts")}}
+                        >Keyboard shortcuts <span class="fb-account-link-hint">?</span></button></li>
+                    <li role="none"><button type="button" role="menuitem" class="fb-account-link" data-account-link="docs" {{on "click" (fn this.openDocs menu)}}>Help &amp; docs
+                            <span class="fb-account-link-hint" aria-hidden="true">↗</span></button></li>
+                    <li role="none"><button
+                            type="button"
+                            role="menuitem"
+                            class="fb-account-link"
+                            data-account-link="changelog"
+                            {{on "click" (fn this.menuAction menu "viewChangelog")}}
+                        >What’s new {{#if @version}}<span class="fb-account-link-hint">{{@version}}</span>{{/if}}</button></li>
                     {{#each @accountLinks as |link|}}
-                        <li><button type="button" class="fb-account-link" data-account-link={{link.id}} {{on "click" (fn this.menuAction menu link.action link.params)}}>{{link.label}}</button></li>
+                        <li role="none"><button
+                                type="button"
+                                role="menuitem"
+                                class="fb-account-link"
+                                data-account-link={{link.id}}
+                                {{on "click" (fn this.menuAction menu link.action link.params)}}
+                            >{{link.label}}</button></li>
                     {{/each}}
-                    <li><button type="button" class="fb-account-link is-danger" data-account-link="sign-out" {{on "click" (fn this.menuAction menu "invalidateSession")}}>Sign out</button></li>
                 </ul>
+                <div class="fb-account-section" role="group" aria-label="Session">
+                    <button type="button" role="menuitem" class="fb-account-link is-danger" data-account-link="sign-out" {{on "click" (fn this.menuAction menu "invalidateSession")}}>Sign out</button>
+                </div>
             </div>
         </:panel>
     </Layout::ChromeMenu>

@@ -1,0 +1,81 @@
+{{#if this.isVisible}}
+    <div class="fb-chat-conversation" ...attributes>
+        <header class="fb-chat-conversation-header">
+            <span class="fb-chat-avatar is-large" aria-hidden="true">
+                {{this.initials}}
+                {{#if this.isOnline}}<span class="fb-chat-presence"></span>{{/if}}
+            </span>
+            <div class="fb-chat-conversation-heading">
+                <h3 class="fb-chat-conversation-title">{{this.title}}</h3>
+                <span class="fb-chat-conversation-subtitle">{{this.subtitle}}</span>
+            </div>
+            <button type="button" class="fb-chat-icon-button" aria-label="Open in its own window" title="Open in its own window" data-test-chat-pop-out {{on "click" this.popOut}}>↗</button>
+            <button type="button" class="fb-chat-icon-button" aria-label="Close chat" title="Close chat" data-test-chat-close {{on "click" this.close}}>×</button>
+        </header>
+        <div class="fb-chat-log" role="log" aria-label="Messages in {{this.title}}" {{did-insert this.scrollMessageWindowBottom}}>
+            <ChatWindow::Feed @channel={{this.channel}} @chatParticipant={{this.sender}} />
+        </div>
+        <div class="fb-chat-composer">
+            {{#if this.pendingAttachmentFiles}}
+                <div class="fb-chat-pending">
+                    {{#each this.pendingAttachmentFiles as |pendingFile|}}
+                        <ChatWindow::PendingAttachment @file={{pendingFile}} @onRemove={{fn this.removePendingAttachmentFile pendingFile}} />
+                    {{/each}}
+                </div>
+            {{/if}}
+            <div class="fb-chat-input {{if this.pendingMessageContent 'has-text'}}">
+                <textarea
+                    class="fb-chat-input-field"
+                    rows="1"
+                    placeholder={{this.placeholder}}
+                    aria-label={{this.placeholder}}
+                    value={{this.pendingMessageContent}}
+                    data-test-chat-input
+                    {{on "input" this.updateMessage}}
+                    {{on "keypress" this.handleKeyPress}}
+                ></textarea>
+                {{#if this.pendingAttachmentFile}}
+                    <span class="fb-chat-upload-progress">{{round this.pendingAttachmentFile.progress}}%</span>
+                {{/if}}
+                <FileUpload
+                    @name="chat-attachment-{{this.channel.id}}"
+                    @for="chat-attachment-{{this.channel.id}}"
+                    @accept={{join "," this.acceptedFileTypes}}
+                    @multiple={{true}}
+                    @onFileAdded={{perform this.uploadAttachmentFile}}
+                    @hidden={{false}}
+                    @inputClass="fb-chat-attach-input"
+                    aria-label="Attach file"
+                    data-test-chat-attach
+                >
+                    {{! The file input itself takes focus and Enter/Space; this is its picture. }}
+                    <span class="fb-chat-icon-button" aria-hidden="true" title="Attach file">
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        ><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+                    </span>
+                </FileUpload>
+                <button
+                    type="button"
+                    class="fb-chat-send"
+                    aria-label="Send"
+                    disabled={{or (not this.pendingMessageContent) (not this.sendMessage.isIdle)}}
+                    data-test-chat-send
+                    {{on "click" (perform this.sendMessage)}}
+                >↑</button>
+            </div>
+        </div>
+    </div>
+{{else}}
+    <div class="fb-chat-empty" ...attributes>
+        <p>You are not in this conversation.</p>
+    </div>
+{{/if}}

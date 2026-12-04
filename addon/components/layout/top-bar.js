@@ -1,5 +1,7 @@
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { guidFor } from '@ember/object/internals';
 import { inject as service } from '@ember/service';
 import { initials, modifierKeyLabel } from '../../utils/shell';
 
@@ -11,7 +13,7 @@ export const THEMES = Object.freeze([
 
 /**
  * `Layout::TopBar` — the canvas shell's top-right tray: search trigger, the
- * existing `NotificationTray` and `ChatTray`, an environment chip, the
+ * notifications card (`Layout::NotificationPanel`), the `ChatTray`, an environment chip, the
  * organization switcher and the account menu (language, time zone, theme).
  *
  * It keeps the classic header's `#view-header-actions` and
@@ -26,13 +28,50 @@ export const THEMES = Object.freeze([
  *   use, called with `switchOrganization`, `createOrJoinOrg`,
  *   `showKeyboardShortcuts`, `viewChangelog`, `changeTimezone` and
  *   `invalidateSession`.
- * - `@registerNotificationTrayApi`, `@onClickNotification` — passed to the
- *   notification tray.
+ * - `@onClickNotification(notification)` — called when a notification is chosen.
  * - `@timezones` — the time zones offered (defaults to the browser's list).
  * - `@accountLinks` — extra account menu links, listed above Sign out:
  *   `[{ id, label, action, params? }]`. Choosing one closes the menu and calls
  *   `@onAction(action, ...params)`.
+ * - `@version` — the console version, shown beside What’s new.
+ *
+ * The account menu (G3) lists the person's organizations, and opens a
+ * searchable picker beside itself for the language and the time zone.
  */
+/**
+ * A locale key as the language service keeps it (`en-us`) as a BCP 47 tag (`en-US`).
+ */
+export function localeTag(locale) {
+    const [language, ...rest] = String(locale ?? '').split(/[-_]/);
+    return [language.toLowerCase(), ...rest.map((part) => (part.length === 2 ? part.toUpperCase() : part))].filter(Boolean).join('-');
+}
+
+/**
+ * A language's name in `inLocale`, or null where the browser has none.
+ */
+export function languageName(tag, inLocale) {
+    try {
+        const name = new Intl.DisplayNames([inLocale], { type: 'language' }).of(tag);
+        const code = tag.split('-')[0].toLowerCase();
+        // A language the browser does not know comes back as its code ("xx (Unknown Region)").
+        return name && name !== tag && !name.toLowerCase().startsWith(`${code} `) && name.toLowerCase() !== code ? name : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * A time zone's current UTC offset, e.g. `GMT+8`, or null where the browser cannot tell.
+ */
+export function timezoneOffset(timeZone, date = new Date()) {
+    try {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(date);
+        return parts.find((part) => part.type === 'timeZoneName')?.value ?? null;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * The params to pass on for an account link: an array as is, a single value
  * as a one-item list, and nothing for a missing value or the DOM event that
@@ -51,6 +90,11 @@ export default class LayoutTopBarComponent extends Component {
     @service language;
     @service theme;
     @service docsPanel;
+
+    /** The submenu open beside the account menu: `language`, `timezone` or null. */
+    @tracked picker = null;
+
+    id = guidFor(this);
 
     get searchShortcut() {
         return `${modifierKeyLabel()}K`;
@@ -89,8 +133,32 @@ export default class LayoutTopBarComponent extends Component {
         return items;
     }
 
+    get organizations() {
+        return [...(this.currentUser.organizations || [])].map((organization) => ({
+            id: organization.id,
+            name: organization.name,
+            initial: initials(organization.name).charAt(0),
+            isCurrent: organization.id === this.currentUser.companyId,
+            record: organization,
+        }));
+    }
+
     get languages() {
         return this.language.languages || [];
+    }
+
+    /** Each language in its own name, with its English name beside it where that differs. */
+    get languageOptions() {
+        return this.languages.map((entry) => {
+            const tag = localeTag(entry.locale);
+            const label = languageName(tag, tag) ?? entry.language;
+            const english = languageName(tag, 'en');
+            return { value: entry.locale, label, hint: english && english !== label ? english : null, lang: tag };
+        });
+    }
+
+    get currentLanguageLabel() {
+        return this.languageOptions.find((option) => option.value === this.currentLocale)?.label ?? '';
     }
 
     get currentLocale() {
@@ -101,6 +169,11 @@ export default class LayoutTopBarComponent extends Component {
         const timezones = this.args.timezones || Intl.supportedValuesOf('timeZone');
         const current = this.currentTimezone;
         return timezones.includes(current) ? timezones : [current, ...timezones];
+    }
+
+    get timezoneOptions() {
+        const now = new Date();
+        return this.timezones.map((timezone) => ({ value: timezone, label: timezone.replace(/_/g, ' '), hint: timezoneOffset(timezone, now) }));
     }
 
     get currentTimezone() {
@@ -125,14 +198,37 @@ export default class LayoutTopBarComponent extends Component {
         this.commandPalette.open();
     }
 
-    @action changeLanguage(event) {
-        this.language.changeLocale(event.target.value);
+    /** The menu closed: it opens again without a picker. */
+    @action resetPicker() {
+        this.picker = null;
     }
 
-    @action changeTimezone(event) {
-        const timezone = event.target.value;
+    @action togglePicker(name) {
+        this.picker = this.picker === name ? null : name;
+    }
+
+    /** Escape in a picker: close it and go back to its row. */
+    @action closePicker(name) {
+        this.picker = null;
+        document.querySelector(`[data-account-row="${name}"]`)?.focus();
+    }
+
+    @action pickLanguage(locale) {
+        this.picker = null;
+        this.language.changeLocale(locale);
+    }
+
+    @action pickTimezone(timezone) {
+        this.picker = null;
         this.currentUser.setOption('timezone', timezone);
         this.runAction('changeTimezone', timezone);
+    }
+
+    @action switchOrganization(menu, organization) {
+        menu.close();
+        if (!organization.isCurrent) {
+            this.runAction('switchOrganization', organization.record);
+        }
     }
 
     /**

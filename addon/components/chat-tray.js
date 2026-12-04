@@ -28,9 +28,27 @@ export default class ChatTrayComponent extends Component {
     @tracked selectedUsers = [];
     @tracked newChatName = '';
     @tracked notificationSound = new Audio('/sounds/message-notification-sound.mp3');
+    /** In the card (G2): the conversation open beside the list. */
+    @tracked activeChannel = null;
+
+    element = null;
+
+    /**
+     * `@variant="card"` is the canvas shell's chat (G2): the inbox opens as a
+     * floating two-column card under the top bar, with the conversation open
+     * beside the list instead of in floating chat windows.
+     */
+    get isCard() {
+        return this.args.variant === 'card';
+    }
+
+    get activeChannels() {
+        return this.activeChannel ? [this.activeChannel] : [];
+    }
 
     constructor() {
         super(...arguments);
+        this.chat.on?.('chat.closed', this.onChatClosed);
         this.chat.loadChannels.perform({
             withChannels: (channels) => {
                 this.channels = channels;
@@ -159,13 +177,60 @@ export default class ChatTrayComponent extends Component {
     }
 
     @action openChannel(chatChannelRecord) {
+        if (this.isCard) {
+            this.activeChannel = chatChannelRecord;
+            this.closeCompose();
+            this.reloadChannels({ relisten: true });
+            return;
+        }
+
         this.chat.openChannel(chatChannelRecord);
         this.closeInbox();
         this.reloadChannels({ relisten: true });
     }
 
+    /** A conversation closed elsewhere (deleted, or left): the card lets go of it too. */
+    onChatClosed = (chatChannelRecord) => {
+        if (this.activeChannel && this.activeChannel.id === chatChannelRecord?.id) {
+            this.activeChannel = null;
+        }
+    };
+
+    /** From the card: open the conversation in its own floating window. */
+    @action popOut(chatChannelRecord) {
+        this.chat.openChannel(chatChannelRecord);
+        this.activeChannel = null;
+        this.closeInbox();
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        document.removeEventListener('mousedown', this.closeOnOutsidePointer, true);
+        this.chat.off?.('chat.closed', this.onChatClosed);
+    }
+
+    @action registerElement(element) {
+        this.element = element;
+    }
+
+    @action closeOnOutsidePointer(event) {
+        if (this.element && !this.element.contains(event.target)) {
+            this.closeInbox();
+        }
+    }
+
+    @action onCardKeydown(event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.closeInbox();
+            this.element?.querySelector('.chat-tray-panel-trigger')?.focus();
+        }
+    }
+
     @action startChat() {
         this.isComposeOpen = true;
+        this.activeChannel = null;
         this.loadAvailableUsers.perform();
     }
 
@@ -180,11 +245,15 @@ export default class ChatTrayComponent extends Component {
     @action openInbox() {
         this.isInboxOpen = true;
         this.unlockAudio();
+        if (this.isCard) {
+            document.addEventListener('mousedown', this.closeOnOutsidePointer, true);
+        }
     }
 
     @action closeInbox() {
         this.isInboxOpen = false;
         this.isComposeOpen = false;
+        document.removeEventListener('mousedown', this.closeOnOutsidePointer, true);
     }
 
     @action closeCompose() {

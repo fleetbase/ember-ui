@@ -1,20 +1,94 @@
-<div class="next-user-button chat-tray" ...attributes>
-    <button
-        type="button"
-        class="chat-tray-panel-trigger {{@triggerClass}} {{if (media 'isMobile') 'is-mobile'}}"
-        aria-label="Open chat inbox"
-        aria-expanded={{if this.isInboxOpen "true" "false"}}
-        {{on "click" this.toggleInbox}}
-    >
-        <span class="next-org-button-trigger chat-tray-icon flex-shrink-0 {{if this.isInboxOpen 'is-open'}}">
-            <FaIcon @icon="message" />
+<div class="next-user-button chat-tray {{if this.isCard 'is-card'}}" {{did-insert this.registerElement}} ...attributes>
+    {{#if this.isCard}}
+        <button
+            type="button"
+            class="chat-tray-panel-trigger fb-top-bar-icon-button {{@triggerClass}}"
+            aria-label={{if this.unreadCount (concat "Chat, " this.unreadCount " unread") "Chat"}}
+            aria-haspopup="dialog"
+            aria-expanded={{if this.isInboxOpen "true" "false"}}
+            {{on "click" this.toggleInbox}}
+        >
+            <FaIcon @icon="message" aria-hidden="true" />
             {{#if this.unreadCount}}
-                <span class="chat-tray-unread-notifications-badge">{{this.unreadCount}}</span>
+                <span class="fb-top-bar-badge is-info" aria-hidden="true">{{this.unreadCount}}</span>
             {{/if}}
-        </span>
-    </button>
+        </button>
+    {{else}}
+        <button
+            type="button"
+            class="chat-tray-panel-trigger {{@triggerClass}} {{if (media 'isMobile') 'is-mobile'}}"
+            aria-label="Open chat inbox"
+            aria-expanded={{if this.isInboxOpen "true" "false"}}
+            {{on "click" this.toggleInbox}}
+        >
+            <span class="next-org-button-trigger chat-tray-icon flex-shrink-0 {{if this.isInboxOpen 'is-open'}}">
+                <FaIcon @icon="message" />
+                {{#if this.unreadCount}}
+                    <span class="chat-tray-unread-notifications-badge">{{this.unreadCount}}</span>
+                {{/if}}
+            </span>
+        </button>
+    {{/if}}
 
-    {{#if this.isInboxOpen}}
+    {{#if this.isCard}}
+        {{#if this.isInboxOpen}}
+            <section class="fb-chat-card fb-chrome-popover" role="dialog" aria-label="Chat" {{on "keydown" this.onCardKeydown}}>
+                <aside class="fb-chat-list" aria-label="Conversations">
+                    <header class="fb-chat-list-header">
+                        <h2 class="fb-chat-list-title">Chat</h2>
+                        <button type="button" class="fb-chat-icon-button is-outlined" aria-label="New message" title="New message" data-test-chat-new {{on "click" this.startChat}}>
+                            <FaIcon @icon="pen-to-square" @size="sm" aria-hidden="true" />
+                        </button>
+                    </header>
+                    <label class="fb-chat-search">
+                        <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                        <input type="search" value={{this.searchQuery}} placeholder="Search conversations" aria-label="Search conversations" {{on "input" this.setSearchQuery}} />
+                    </label>
+                    <div class="fb-chat-rows">
+                        {{#if this.chat.loadChannels.isIdle}}
+                            {{#each this.filteredChannels as |channel|}}
+                                <ChatTray::CardRow @channel={{channel}} @open={{this.openChannel}} @isCurrent={{eq channel.id this.activeChannel.id}} />
+                            {{else}}
+                                <p class="fb-chat-list-note">{{if this.searchQuery "No conversations match." "No conversations yet."}}</p>
+                            {{/each}}
+                        {{else}}
+                            <p class="fb-chat-list-note">Loading conversations…</p>
+                        {{/if}}
+                    </div>
+                </aside>
+                <div class="fb-chat-main">
+                    {{#if this.isComposeOpen}}
+                        <ChatTray::ComposePanel
+                            class="fb-chat-compose"
+                            @users={{this.availableUsers}}
+                            @selectedUsers={{this.selectedUsers}}
+                            @searchQuery={{this.contactSearchQuery}}
+                            @channelName={{this.newChatName}}
+                            @isLoading={{not this.loadAvailableUsers.isIdle}}
+                            @isSaving={{not this.createChat.isIdle}}
+                            @canCreate={{this.canCreateChat}}
+                            @setSearchQuery={{this.setContactSearchQuery}}
+                            @setChannelName={{this.setNewChatName}}
+                            @toggleUser={{this.toggleSelectedUser}}
+                            @removeSelectedUser={{this.removeSelectedUser}}
+                            @create={{perform this.createChat}}
+                            @close={{this.closeCompose}}
+                        />
+                    {{else}}
+                        {{#each this.activeChannels key="id" as |channel|}}
+                            <ChatTray::Conversation @channel={{channel}} @onPopOut={{this.popOut}} @onClose={{this.closeInbox}} />
+                        {{else}}
+                            <div class="fb-chat-empty">
+                                <FaIcon @icon="message" @size="2x" aria-hidden="true" />
+                                <p>Choose a conversation, or start a new one.</p>
+                                <button type="button" class="fb-chat-primary" data-test-chat-start {{on "click" this.startChat}}>New message</button>
+                            </div>
+                        {{/each}}
+                    {{/if}}
+                </div>
+            </section>
+        {{/if}}
+    {{else if this.isInboxOpen}}
         <Overlay
             @isOpen={{this.isInboxOpen}}
             @position="right"
@@ -39,7 +113,7 @@
         </Overlay>
     {{/if}}
 
-    {{#if this.isComposeOpen}}
+    {{#if (and this.isComposeOpen (not this.isCard))}}
         <Overlay
             @isOpen={{this.isComposeOpen}}
             @position="right"
