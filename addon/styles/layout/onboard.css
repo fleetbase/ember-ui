@@ -1,0 +1,446 @@
+/**
+ * Set-up wizard (B6): `Layout::OnboardShell` and the `fb-onboard-*` classes the
+ * wizard's steps are written in. Fields reuse the sign-in classes
+ * (`fb-auth-field`, `fb-auth-input`, `fb-auth-check`) from `layout/auth.css`.
+ *
+ * The dot-grid canvas under a steps rail (260px), the step's card (660px) and an
+ * optional preview card (380px), 30px apart, 96px from the top.
+ */
+
+.fb-onboard-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 660px);
+    justify-content: center;
+    align-content: start;
+    align-items: start;
+    gap: 30px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 96px 40px 40px;
+    background-color: var(--fb-canvas-bg);
+    background-image: radial-gradient(var(--fb-canvas-dot) 1.2px, transparent 1.4px);
+    background-size: var(--fb-canvas-grid) var(--fb-canvas-grid);
+    color: var(--fb-text);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13px;
+}
+
+.fb-onboard-shell.has-rail {
+    grid-template-columns: 260px minmax(0, 660px);
+    justify-content: start;
+}
+
+.fb-onboard-shell.has-rail.has-aside {
+    grid-template-columns: 260px minmax(0, 660px) 380px;
+}
+
+.fb-onboard-shell .fb-onboard-pill {
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+.fb-onboard-exit {
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-onboard-exit:hover {
+    color: var(--fb-text);
+}
+
+/* Cards */
+.fb-onboard-card {
+    border: 1px solid var(--fb-border);
+    border-radius: 20px;
+    background: var(--fb-surface);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme='dark'] .fb-onboard-card {
+    box-shadow: var(--fb-shadow-sheet);
+}
+
+/* The steps rail */
+.fb-onboard-rail {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px;
+}
+
+.fb-onboard-progress {
+    padding: 0 6px 8px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.fb-onboard-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-onboard-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+}
+
+button.fb-onboard-step {
+    cursor: pointer;
+}
+
+button.fb-onboard-step:hover {
+    background: var(--fb-subtle);
+}
+
+.fb-onboard-step.is-current {
+    background: var(--fb-info-subtle);
+}
+
+.fb-onboard-step-badge {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--fb-auth-field-border);
+    border-radius: 14px;
+    background: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fb-onboard-step.is-done .fb-onboard-step-badge {
+    border: 0;
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.fb-onboard-step.is-current .fb-onboard-step-badge {
+    border: 0;
+    background: var(--fb-auth-primary);
+    color: #ffffff;
+}
+
+.fb-onboard-step-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.fb-onboard-step-text strong {
+    font-weight: 500;
+}
+
+.fb-onboard-step.is-current .fb-onboard-step-text strong {
+    font-weight: 700;
+}
+
+.fb-onboard-step-text span {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The step's card */
+.fb-onboard-main {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-height: calc(100vh - 136px);
+    min-height: calc(100dvh - 136px);
+    padding: 32px 36px;
+}
+
+.fb-onboard-main form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+}
+
+.fb-onboard-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fb-onboard-title {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.fb-onboard-lede {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.fb-onboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.fb-onboard-grid > .is-wide {
+    grid-column: 1 / -1;
+}
+
+.fb-onboard-hint {
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+/* A selectable card: a checkbox or radio and its text */
+.fb-onboard-choice {
+    display: flex;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 14px;
+    background: var(--fb-surface);
+    cursor: pointer;
+}
+
+.fb-onboard-choice.is-selected {
+    border: 2px solid var(--fb-accent);
+    padding: 13px;
+    background: color-mix(in srgb, var(--fb-accent) 5%, var(--fb-surface));
+}
+
+.fb-onboard-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fb-onboard-choice-text > span {
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Actions: Back, a note, Continue — pushed to the bottom of the card */
+.fb-onboard-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.fb-onboard-note {
+    flex: 1;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-onboard-back,
+.fb-onboard-continue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    border-radius: 11px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-onboard-back {
+    padding: 0 16px;
+    border: 1px solid var(--fb-border);
+    background: var(--fb-surface);
+    color: var(--fb-text);
+}
+
+.fb-onboard-back:hover {
+    background: var(--fb-subtle);
+}
+
+.fb-onboard-continue {
+    padding: 0 20px;
+    border: 0;
+    background: var(--fb-auth-primary);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.fb-onboard-continue:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.fb-onboard-continue:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.fb-onboard-error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+    line-height: 1.5;
+}
+
+.fb-onboard-main .fb-auth-divider {
+    margin: 2px 0;
+}
+
+/* The preview card */
+.fb-onboard-aside {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+}
+
+/* Narrower screens: the preview goes first, then the rail tucks above the card. */
+@media (max-width: 1199px) {
+    .fb-onboard-shell.has-rail.has-aside {
+        grid-template-columns: 260px minmax(0, 660px);
+    }
+
+    .fb-onboard-shell .fb-onboard-aside {
+        display: none;
+    }
+}
+
+@media (max-width: 899px) {
+    .fb-onboard-shell,
+    .fb-onboard-shell.has-rail,
+    .fb-onboard-shell.has-rail.has-aside {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 72px 12px 16px;
+    }
+
+    .fb-onboard-rail {
+        position: static;
+        padding: 12px;
+    }
+
+    .fb-onboard-steps {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .fb-onboard-step {
+        flex: none;
+        width: auto;
+    }
+
+    .fb-onboard-step:not(.is-current) .fb-onboard-step-text {
+        display: none;
+    }
+
+    .fb-onboard-main {
+        min-height: 0;
+        padding: 24px 20px;
+    }
+
+    .fb-onboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* A phone field: intl-tel-input wraps the input with its country picker. */
+.fb-auth-input.is-phone {
+    padding: 0;
+}
+
+.fb-auth-input.is-phone .phone-input-wrapper,
+.fb-auth-input.is-phone .iti {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+.fb-auth-input.is-phone input.phone-input {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: inherit;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+}
+
+.fb-onboard-loading {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.fb-onboard-main .fb-auth-providers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fb-onboard-main a {
+    color: var(--fb-auth-link);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.fb-onboard-main a:hover {
+    color: var(--fb-auth-link-hover);
+}
+
+/* Phones: the brand pill keeps just its logo so it clears the language pill. */
+@media (max-width: 599px) {
+    .fb-onboard-shell .fb-auth-brand {
+        padding: 0 8px;
+    }
+
+    .fb-onboard-shell .fb-auth-brand strong {
+        display: none;
+    }
+
+    .fb-onboard-main .fb-auth-providers {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

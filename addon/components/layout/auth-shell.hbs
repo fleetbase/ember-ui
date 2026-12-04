@@ -13,22 +13,7 @@
         {{#if @status.text}}
             <span class="fb-auth-status is-{{this.statusTone}}" role="status" data-test-auth-status><span aria-hidden="true">●</span> {{@status.text}}</span>
         {{/if}}
-        <Layout::ChromeMenu class="fb-auth-locale" @ariaLabel="Language" @align="right" @triggerClass="fb-auth-locale-trigger" data-test-auth-locale>
-            <:trigger>
-                <span>{{this.currentLanguageLabel}}</span>
-                <span class="fb-auth-locale-caret" aria-hidden="true">▾</span>
-            </:trigger>
-            <:panel as |menu|>
-                <Layout::TopBar::Picker
-                    @label="Language"
-                    @placeholder="Search languages"
-                    @options={{this.languageOptions}}
-                    @value={{this.currentLocale}}
-                    @onPick={{fn this.pickLanguage menu}}
-                    @onClose={{menu.close}}
-                />
-            </:panel>
-        </Layout::ChromeMenu>
+        <Layout::AuthShell::Locale />
     </div>
 
     <main class="fb-auth-card" aria-label={{@label}} data-test-auth-card>

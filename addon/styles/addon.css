@@ -16,6 +16,7 @@
 @import 'layout/shell.css';
 @import 'layout/settings.css';
 @import 'layout/auth.css';
+@import 'layout/onboard.css';
 
 /** Components */
 @import 'components/modal.css';

@@ -413,7 +413,7 @@
 }
 
 .fb-auth-providers .fb-auth-provider,
-.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn {
+:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -435,7 +435,7 @@
 }
 
 .fb-auth-providers .fb-auth-provider:hover,
-.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn:hover {
+:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn:hover {
     background: color-mix(in srgb, var(--fb-text) 6%, transparent);
 }
 
@@ -451,13 +451,13 @@
     margin: 0;
 }
 
-.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn > span {
+:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn > span {
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 /* Fleetbase's block buttons pin the icon to the left edge; here it sits beside its label. */
-.fb-auth-shell .fb-auth-providers .btn-wrapper > .btn .btn-icon-wrapper {
+:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > .btn .btn-icon-wrapper {
     position: static;
     display: inline-flex;
     flex: none;

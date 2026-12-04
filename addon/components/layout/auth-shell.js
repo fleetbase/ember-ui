@@ -1,7 +1,4 @@
 import Component from '@glimmer/component';
-import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
-import { localeTag, languageName } from './top-bar';
 
 export const PRIVACY_URL = 'https://www.fleetbase.io/privacy-policy';
 export const TERMS_URL = 'https://www.fleetbase.io/terms';
@@ -25,8 +22,6 @@ export const TERMS_URL = 'https://www.fleetbase.io/terms';
  * Content inside the card uses the `fb-auth-*` classes in `layout/auth.css`.
  */
 export default class LayoutAuthShellComponent extends Component {
-    @service language;
-
     get brandName() {
         return this.args.brandName ?? 'Fleetbase';
     }
@@ -42,30 +37,5 @@ export default class LayoutAuthShellComponent extends Component {
     get statusTone() {
         const tone = this.args.status?.tone;
         return ['warn', 'critical'].includes(tone) ? tone : 'ok';
-    }
-
-    /** Each language in its own name, with its English name beside it where that differs. */
-    get languageOptions() {
-        return (this.language.languages || []).map((entry) => {
-            const tag = localeTag(entry.locale);
-            const label = languageName(tag, tag) ?? entry.language;
-            const english = languageName(tag, 'en');
-            return { value: entry.locale, label, hint: english && english !== label ? english : null, lang: tag };
-        });
-    }
-
-    get currentLocale() {
-        return this.language.currentLocale;
-    }
-
-    /** The trigger's text: the current language in its own name, else its tag. */
-    get currentLanguageLabel() {
-        const current = this.languageOptions.find((option) => option.value === this.currentLocale);
-        return current?.label ?? languageName(localeTag(this.currentLocale), localeTag(this.currentLocale)) ?? 'Language';
-    }
-
-    @action pickLanguage(menu, locale) {
-        menu.close();
-        this.language.changeLocale(locale);
     }
 }

@@ -1,0 +1,52 @@
+<div class="fb-onboard-shell {{if (has-block 'aside') 'has-aside'}} {{if this.steps.length 'has-rail'}}" data-test-onboard-shell ...attributes>
+    <div class="fb-auth-pill fb-auth-brand fb-onboard-pill" data-test-onboard-brand>
+        <LogoIcon @brand={{@brand}} @size="8" class="fb-auth-brand-logo" />
+        <strong>{{this.title}}</strong>
+    </div>
+
+    <div class="fb-auth-pill fb-auth-tools fb-onboard-pill">
+        <Layout::AuthShell::Locale />
+        {{#if @onExit}}
+            <button type="button" class="fb-onboard-exit" data-test-onboard-exit {{on "click" @onExit}}>{{this.exitLabel}}</button>
+        {{/if}}
+    </div>
+
+    {{#if this.steps.length}}
+        <nav class="fb-onboard-card fb-onboard-rail" aria-label="Setup steps" data-test-onboard-rail>
+            <span class="fb-onboard-progress" data-test-onboard-progress>{{this.progressLabel}}</span>
+            <ol class="fb-onboard-steps">
+                {{#each this.steps as |step|}}
+                    <li>
+                        {{#if step.canVisit}}
+                            <button type="button" class="fb-onboard-step is-{{step.state}}" data-onboard-step={{step.id}} {{on "click" (fn this.visit step)}}>
+                                <span class="fb-onboard-step-badge" aria-hidden="true">✓</span>
+                                <span class="fb-onboard-step-text">
+                                    <strong>{{step.title}}</strong>
+                                    {{#if step.description}}<span>{{step.description}}</span>{{/if}}
+                                </span>
+                            </button>
+                        {{else}}
+                            <div class="fb-onboard-step is-{{step.state}}" aria-current={{if step.isCurrent "step"}} data-onboard-step={{step.id}}>
+                                <span class="fb-onboard-step-badge" aria-hidden="true">{{if step.isDone "✓" step.number}}</span>
+                                <span class="fb-onboard-step-text">
+                                    <strong>{{step.title}}</strong>
+                                    {{#if step.description}}<span>{{step.description}}</span>{{/if}}
+                                </span>
+                            </div>
+                        {{/if}}
+                    </li>
+                {{/each}}
+            </ol>
+        </nav>
+    {{/if}}
+
+    <main class="fb-onboard-card fb-onboard-main" data-test-onboard-main>
+        {{yield}}
+    </main>
+
+    {{#if (has-block "aside")}}
+        <aside class="fb-onboard-card fb-onboard-aside" data-test-onboard-aside>
+            {{yield to="aside"}}
+        </aside>
+    {{/if}}
+</div>
