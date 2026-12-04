@@ -1,10 +1,10 @@
 <Modal
-    class="flb--default-modal {{@modalClass}} {{@options.modalClass}}"
+    class="flb--default-modal {{@modalClass}} {{@options.modalClass}} {{if this.tone (concat 'is-tone-' this.tone)}}"
     @modalIsOpened={{@modalIsOpened}}
     @modalId={{@modalId}}
     @zIndex={{this.modalZIndex}}
     @onClose={{@decline}}
-    @onSubmit={{@confirm}}
+    @onSubmit={{this.confirm}}
     @onOpen={{@onOpen}}
     @options={{@options}}
     @size={{@options.size}}
@@ -18,9 +18,14 @@
             {{component (lazy-engine-component @options.titleComponent) options=@options modal=modal}}
         {{else}}
             {{#unless @options.hideTitle}}
-                <Modal::Header::Title class={{@options.modalHeaderTitleClass}}>
-                    {{@options.title}}
-                </Modal::Header::Title>
+                <div class="flb--modal-heading">
+                    {{#if this.eyebrow}}
+                        <span class="flb--modal-eyebrow" data-test-modal-eyebrow>{{this.eyebrow}}</span>
+                    {{/if}}
+                    <Modal::Header::Title class={{@options.modalHeaderTitleClass}}>
+                        {{@options.title}}
+                    </Modal::Header::Title>
+                </div>
             {{/unless}}
         {{/if}}
     </modal.header>
@@ -28,7 +33,22 @@
         {{#if @options.bodyComponent}}
             {{component (lazy-engine-component @options.bodyComponent) options=@options modal=modal}}
         {{else}}
-            {{yield @options modal}}
+            {{yield @options modal this.tone}}
+        {{/if}}
+        {{#if this.confirmText}}
+            {{! Typed confirmation (B4): what can't be undone is accepted only once its name is typed. }}
+            <label class="flb--modal-typed-confirmation" data-test-modal-typed-confirmation>
+                <span>Type <strong>{{this.confirmText}}</strong> to confirm</span>
+                <input
+                    type="text"
+                    class="flb--modal-typed-confirmation-input {{if this.isMismatched 'is-mismatched'}}"
+                    value={{this.typedConfirmation}}
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Type {{this.confirmText}} to confirm"
+                    {{on "input" this.updateTypedConfirmation}}
+                />
+            </label>
         {{/if}}
     </modal.body>
     <modal.footer class={{@options.modalFooterClass}}>
@@ -41,7 +61,7 @@
                         class="{{if @options.hideDeclineButton 'hidden'}}"
                         @type={{or @options.declineButtonScheme @options.declineButtonType "default"}}
                         @size={{or @options.buttonSize "md"}}
-                        @icon={{or @options.declineButtonIcon "times"}}
+                        @icon={{@options.declineButtonIcon}}
                         @iconPrefix={{@options.declineButtonIconPrefix}}
                         @text={{or @options.declineButtonText "Cancel"}}
                         @onClick={{modal.close}}
@@ -135,12 +155,12 @@
                         class="{{if @options.hideAcceptButton 'hidden'}}"
                         @type={{or @options.acceptButtonScheme @options.acceptButtonType "primary"}}
                         @size={{or @options.buttonSize "md"}}
-                        @icon={{or @options.acceptButtonIcon "check"}}
+                        @icon={{@options.acceptButtonIcon}}
                         @iconPrefix={{@options.acceptButtonIconPrefix}}
                         @isLoading={{@options.isLoading}}
                         @text={{or @options.acceptButtonText "Confirm"}}
                         @onClick={{modal.submit}}
-                        @disabled={{or @options.acceptButtonDisabled @options.isLoading}}
+                        @disabled={{or @options.acceptButtonDisabled @options.isLoading this.isAwaitingConfirmation}}
                     />
                 </div>
             {{/unless}}

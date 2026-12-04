@@ -60,6 +60,21 @@
     --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
     --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
     --fb-shadow-pane: 0 10px 30px rgba(15, 23, 42, 0.12);
+    --fb-shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
+
+    /* Dialogs and toasts (B4) */
+    --fb-danger: #dc2626;
+    --fb-tone-progress: #0f766e;
+    --fb-tone-bulk: #6d28d9;
+    --fb-toast-bg: #0f172a;
+    --fb-toast-fg: #ffffff;
+    --fb-toast-border: transparent;
+    --fb-toast-ok: #4ade80;
+    --fb-toast-action: #93c5fd;
+    --fb-toast-warn: #fbbf24;
+    --fb-toast-critical-bg: #450a0a;
+    --fb-toast-critical-fg: #fecaca;
+    --fb-scrim: rgba(15, 23, 42, 0.4);
 
     /* Split view (C2): the divider grip and the focused pane's ring */
     --fb-split-grip: #cbd5e1;
@@ -124,6 +139,20 @@
     --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
     --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
     --fb-shadow-pane: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --fb-shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+    --fb-danger: #ef4444;
+    --fb-tone-progress: #5eead4;
+    --fb-tone-bulk: #c4b5fd;
+    --fb-toast-bg: #1e293b;
+    --fb-toast-fg: #f1f5f9;
+    --fb-toast-border: #334155;
+    --fb-toast-ok: #4ade80;
+    --fb-toast-action: #93c5fd;
+    --fb-toast-warn: #fbbf24;
+    --fb-toast-critical-bg: #450a0a;
+    --fb-toast-critical-fg: #fecaca;
+    --fb-scrim: rgba(2, 6, 15, 0.6);
 
     --fb-split-grip: #3a4a68;
     --fb-focus-ring-soft: rgba(59, 130, 246, 0.25);

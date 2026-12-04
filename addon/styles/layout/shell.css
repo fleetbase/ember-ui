@@ -2525,3 +2525,77 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
 .fb-dock-flyout-adapter .next-sidebar-navigator-search > .next-sidebar-navigator-kbd {
     display: none;
 }
+
+/* ── Toasts (B4) ─────────────────────────────────────────────────────────
+   ember-cli-notifications, restyled: dark 12px chips, top centre. In the
+   shell they sit under the context bar, never over it. At most the three
+   newest show; older ones wait out their timers unseen. */
+body:has(.fb-canvas) .ember-cli-notifications-notification__container--top {
+    top: var(--fb-inset-top);
+}
+
+body .ember-cli-notifications-notification__container .c-notification {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-toast-border);
+    border-radius: 12px;
+    background-color: var(--fb-toast-bg);
+    color: var(--fb-toast-fg);
+    box-shadow: var(--fb-shadow-chrome);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+body .ember-cli-notifications-notification__container .c-notification:nth-last-child(n + 4) {
+    display: none;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__icon {
+    width: auto;
+    padding: 0;
+    background-color: transparent;
+    color: var(--fb-toast-action);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--success .c-notification__icon {
+    color: var(--fb-toast-ok);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--warning .c-notification__icon {
+    color: var(--fb-toast-warn);
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__content {
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    font-size: 13px;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__content .c-notification__close {
+    margin-left: 0;
+    padding-top: 0;
+    align-self: center;
+    color: var(--fb-toast-action);
+    opacity: 1;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__countdown {
+    height: 2px;
+    background-color: var(--fb-toast-action);
+    opacity: 0.35;
+}
+
+body .ember-cli-notifications-notification__container .c-notification--error {
+    border-color: transparent;
+    background-color: var(--fb-toast-critical-bg);
+    color: var(--fb-toast-critical-fg);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--error .c-notification__icon,
+body .ember-cli-notifications-notification__container .c-notification--error .c-notification__content .c-notification__close {
+    color: var(--fb-toast-critical-fg);
+}

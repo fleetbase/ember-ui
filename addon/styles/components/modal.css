@@ -387,10 +387,17 @@
     @apply flex items-center justify-center w-full mx-auto;
 }
 
+/* B4: one dialog language. A 16px card on the surface, a hairline border and a deep, soft shadow. */
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content {
     width: 40rem;
     overflow: visible;
-    @apply inline-block text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl opacity-100;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    box-shadow: var(--fb-shadow-modal);
+    filter: none;
+    @apply inline-block text-left align-bottom transition-all transform opacity-100;
 }
 
 /* @scrollable: the content becomes the column its header, body and footer expect, the body scrolls,
@@ -403,14 +410,27 @@
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
-    @apply flex items-center justify-between px-4 py-3 rounded-t-lg;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 20px 0;
+    border-top-left-radius: 15px;
+    border-top-right-radius: 15px;
+    background-color: transparent;
+    color: var(--fb-text);
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .flb--modal-title {
-    @apply text-lg font-medium leading-6 text-gray-900;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fb-text);
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header button.close {
+    color: var(--fb-muted);
+    line-height: 20px;
     @apply text-2xl outline-none;
 }
 
@@ -425,11 +445,24 @@
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .modal-body-container {
-    @apply px-4 py-2;
+    padding: 12px 20px 0;
 }
 
+/* No grey band: the actions sit at the bottom right of the card, 8px apart. */
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer {
-    @apply flex items-center justify-end px-4 py-3 rounded-b-lg bg-gray-50;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 20px;
+    border-top: 0;
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+    background-color: transparent;
+}
+
+.flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer > * {
+    margin: 0;
 }
 
 @media (max-width: 767px) {
@@ -455,42 +488,10 @@
     @apply opacity-50;
 }
 
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content {
-    @apply bg-gray-900;
-}
-
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
-    @apply text-gray-100;
-}
-
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .flb--modal-title {
-    @apply text-gray-100;
-}
-
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header button.close {
-    @apply text-gray-100;
-}
-
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
-    @apply bg-gray-900;
-}
-
-body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer {
-    @apply bg-gray-800;
-}
-
+/* A confirm or an alert carries no title bar: its message names itself. */
 .flb--confirm-modal.flb--modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header,
 .flb--alert-modal.flb--modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
-    padding: 0.35rem;
-}
-
-.flb--confirm-modal.flb--modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .close,
-.flb--alert-modal.flb--modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .close {
     display: none;
-}
-
-.flb--confirm-modal.flb--modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .modal-body-container {
-    @apply px-4 py-2;
 }
 
 .flb--default-modal.flb-resource-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
@@ -503,4 +504,144 @@ body[data-theme='dark'] .flb--modal.flb--default-modal > .flb--modal-dialog > .f
 
 body[data-theme="light"] .flb--default-modal.flb-resource-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer {
     @apply bg-gray-100;
+}
+/* ── Dialogs (B4) ────────────────────────────────────────────────────────
+   Every dialog reads the same: an eyebrow naming the kind of question
+   (Confirm, Destructive, Progress, Bulk action), the question at 16px bold,
+   what it will do in the muted colour, then the actions bottom right. */
+.flb--modal-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.flb--modal-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fb-info);
+}
+
+.flb--default-modal.is-tone-critical .flb--modal-eyebrow {
+    color: var(--fb-critical);
+}
+
+.flb--default-modal.is-tone-progress .flb--modal-eyebrow {
+    color: var(--fb-tone-progress);
+}
+
+.flb--default-modal.is-tone-bulk .flb--modal-eyebrow {
+    color: var(--fb-tone-bulk);
+}
+
+/* What can't be undone is marked along the top edge. */
+.flb--modal.flb--default-modal.is-tone-critical > .flb--modal-dialog > .flb--modal-content {
+    border-top: 4px solid var(--fb-danger);
+}
+
+.flb--modal-message {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 20px 0;
+}
+
+.flb--modal-message-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fb-text);
+}
+
+.flb--modal-message-body {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fb-muted);
+}
+
+.flb--modal-typed-confirmation {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 20px 0;
+    font-size: 12.5px;
+    color: var(--fb-text);
+}
+
+.flb--modal-typed-confirmation-input {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+/* Typed but not yet matching: the field says so in the danger colour. */
+.flb--modal-typed-confirmation-input.is-mismatched {
+    border: 2px solid var(--fb-danger);
+    padding: 0 9px;
+}
+
+/* Actions: 36px, 10px corners, text only unless a dialog asks for an icon. */
+.flb--default-modal .flb--modal-footer .btn-wrapper {
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.flb--default-modal .flb--modal-footer .btn-wrapper > .btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.flb--default-modal .flb--modal-footer .btn-wrapper > .btn:not(.btn-default) {
+    font-weight: 600;
+}
+
+/* A choice of one: each option a 10px card, the chosen one bordered in the accent. */
+.flb--modal-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 20px 0;
+}
+
+.flb--modal-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.flb--modal-choice.checked {
+    border: 2px solid var(--fb-accent);
+    padding: 7px 9px;
+    background-color: color-mix(in srgb, var(--fb-accent) 5%, var(--fb-surface));
+}
+
+.flb--modal-choice-input {
+    margin: 0;
+    accent-color: var(--fb-accent);
+}
+
+.flb--modal-choice-label {
+    flex: 1;
+    font-weight: 600;
 }

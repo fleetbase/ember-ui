@@ -23,7 +23,7 @@ module('Integration | Component | modal/layouts/confirm', function (hooks) {
 
         await render(hbs`<Modal::Layouts::Confirm @options={{this.options}} />`);
 
-        assert.dom('#modal-headline + .mt-2').doesNotExist('no body block is rendered');
+        assert.dom('.flb--modal-message-body').doesNotExist('no body paragraph is rendered');
     });
 
     test('it renders the body text when supplied', async function (assert) {
@@ -31,34 +31,24 @@ module('Integration | Component | modal/layouts/confirm', function (hooks) {
 
         await render(hbs`<Modal::Layouts::Confirm @options={{this.options}} />`);
 
-        assert.dom(this.element).containsText('This cannot be undone.');
+        assert.dom('.flb--modal-message-body').hasText('This cannot be undone.');
     });
 
-    test('the layout aligns to the top when there is a body and centers when there is not', async function (assert) {
-        this.set('options', { title: 'Delete?' });
+    test('an eyebrow names the question: Confirm, Destructive for a danger action, or the one given', async function (assert) {
+        this.set('options', { title: 'Dispatch 3 orders?' });
         await render(hbs`<Modal::Layouts::Confirm @options={{this.options}} />`);
-        assert.dom('.flb--default-modal .items-center').exists('a title-only dialog is vertically centered');
+        assert.dom('[data-test-modal-eyebrow]').hasText('Confirm');
+        assert.dom('.flb--default-modal').doesNotHaveClass('is-tone-critical');
+        assert.dom('svg.text-red-600').doesNotExist('no warning glyph: the eyebrow carries the tone');
 
-        this.set('options', { title: 'Delete?', body: 'Careful.' });
-        assert.dom('.flb--default-modal .items-start').exists('adding a body switches to top alignment');
-    });
-
-    test('it shows the default warning glyph when no icon is configured', async function (assert) {
-        this.set('options', { title: 'Delete?' });
-
+        this.set('options', { title: 'Delete fleet?', acceptButtonScheme: 'danger' });
         await render(hbs`<Modal::Layouts::Confirm @options={{this.options}} />`);
+        assert.dom('[data-test-modal-eyebrow]').hasText('Destructive');
+        assert.dom('.flb--default-modal').hasClass('is-tone-critical');
 
-        assert.dom('svg.text-red-600').exists('the built-in warning triangle is used');
-    });
-
-    test('a configured icon replaces the default glyph', async function (assert) {
-        this.set('options', { title: 'Delete?', icon: 'trash', iconClass: 'text-red-500' });
-
+        this.set('options', { title: 'Archive?', eyebrow: 'Archive' });
         await render(hbs`<Modal::Layouts::Confirm @options={{this.options}} />`);
-
-        assert.dom('.fa-trash').exists('the configured icon is rendered');
-        assert.dom('svg.text-red-600').doesNotExist('the default glyph is replaced, not added to');
-        assert.dom('.fa-trash').hasClass('text-red-500');
+        assert.dom('[data-test-modal-eyebrow]').hasText('Archive');
     });
 
     test('@onConfirm is wired to the accept button', async function (assert) {

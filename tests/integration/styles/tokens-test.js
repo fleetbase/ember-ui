@@ -30,6 +30,14 @@ const THEMED = {
     'canvas-dot': ['#b8c3d1', '#26344f'],
     'shadow-chrome': ['0 8px 24px rgba(15, 23, 42, 0.1)', '0 10px 30px rgba(0, 0, 0, 0.45)'],
     'shadow-sheet': ['0 16px 40px rgba(15, 23, 42, 0.14)', '0 18px 44px rgba(0, 0, 0, 0.5)'],
+    'shadow-modal': ['0 24px 60px rgba(15, 23, 42, 0.22)', '0 24px 60px rgba(0, 0, 0, 0.55)'],
+    danger: ['#dc2626', '#ef4444'],
+    'tone-progress': ['#0f766e', '#5eead4'],
+    'tone-bulk': ['#6d28d9', '#c4b5fd'],
+    'toast-bg': ['#0f172a', '#1e293b'],
+    'toast-fg': ['#ffffff', '#f1f5f9'],
+    'toast-critical-bg': ['#450a0a', '#450a0a'],
+    scrim: ['rgba(15, 23, 42, 0.4)', 'rgba(2, 6, 15, 0.6)'],
 };
 
 // Geometry is shared by both themes.

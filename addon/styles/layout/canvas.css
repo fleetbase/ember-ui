@@ -37,6 +37,33 @@
     inset: 0;
 }
 
+/* ── Modal scrim (B4) ────────────────────────────────────────────────────
+   In the shell a modal dims the page, not the chrome: the scrim is the last
+   layer of the stage, over the content and its sheets and under the dock,
+   context bar and taskbar, which stay in view (the modal above catches their
+   clicks, so they are inert while it is open). The modal's own full-screen
+   backdrop goes clear. */
+.fb-canvas-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--fb-z-content);
+    background-color: var(--fb-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+}
+
+body:has(.flb--default-modal.show) .fb-canvas-stage::after {
+    opacity: 1;
+}
+
+body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop,
+body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
+    background-color: transparent;
+    opacity: 1;
+}
+
 /* ── Split view (C2) ─────────────────────────────────────────────────────
    Layout::Canvas::Split. The stage becomes the left pane and a second app
    instance fills the right one. Both panes sit where the content layer would,
