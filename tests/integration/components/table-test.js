@@ -538,14 +538,15 @@ module('Integration | Component | table imperative api', function (hooks) {
 
         test('untoggleSelected clears only the selected rows', async function (assert) {
             await render(TEMPLATE);
+            set(this.rows[0], 'checked', true);
             set(this.rows[1], 'checked', true);
             await settled();
-            assert.strictEqual(table.selectedRows.length, 1);
+            assert.strictEqual(table.selectedRows.length, 2);
 
             table.untoggleSelected();
             await settled();
 
-            assert.strictEqual(table.selectedRows.length, 0);
+            assert.strictEqual(table.selectedRows.length, 0, 'every selected row is cleared, none skipped');
             assert.false(table.allRowsToggled);
         });
 

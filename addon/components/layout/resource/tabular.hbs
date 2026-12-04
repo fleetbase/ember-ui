@@ -28,6 +28,8 @@
             <Button @icon="refresh" @onClick={{@onReload}} @helpText={{t "common.refresh"}} class={{@refreshButtonClass}} />
         {{/if}}
         {{#if this.isCanvas}}
+            {{! S1: while rows are checked, their actions sit on a dark bar in the header. }}
+            <Layout::Resource::SelectionBar @table={{this.table}} @actions={{this.bulkActions}} @columns={{this.columns}} />
             <button
                 type="button"
                 class="fb-filter-toggle {{if this.tableFilters.isActive 'is-active'}}"
@@ -63,7 +65,7 @@
         {{#unless @hideColumnsPicker}}
             <VisibleColumnPicker @columns={{this.columns}} @onChange={{this.setColumns}} @iconOnly={{true}} class={{@columnPickerButtonClass}} />
         {{/unless}}
-        {{#if (safe-has this.table "selectedRows")}}
+        {{#if (and (not this.isCanvas) (safe-has this.table "selectedRows"))}}
             <Layout::Resource::BulkActions @actions={{this.bulkActions}} @iconOnly={{@bulkActionIconOnly}} @buttonWrapperClass={{@bulkActionButtonClass}} />
         {{/if}}
         <Layout::Resource::ActionButtons @buttons={{this.actionButtons}} @renderInPlace={{true}} />

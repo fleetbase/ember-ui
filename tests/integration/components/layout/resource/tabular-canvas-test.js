@@ -72,6 +72,24 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
         assert.dom('.next-table-wrapper').hasClass('fb-table-density-comfortable');
     });
 
+    test('checking rows shows the selection bar in the canvas header instead of the bulk menu', async function (assert) {
+        const ran = [];
+        this.set('bulkActions', [{ text: 'Dispatch', fn: () => ran.push('dispatch') }]);
+        await render(hbs`<Layout::Resource::Tabular @layout="canvas" @title="Orders" @data={{this.rows}} @columns={{this.columns}} @bulkActions={{this.bulkActions}} />`);
+
+        assert.dom('[data-test-selection-bar]').doesNotExist();
+        await click('tbody input[type="checkbox"]');
+
+        assert.dom('[data-test-selection-bar] .fb-selection-count').hasText('1 selected');
+        assert.dom('#next-view-section-subheader [data-test-selection-bar]').exists('it sits in the header');
+        await click('[data-test-selection-action]');
+        assert.deepEqual(ran, ['dispatch']);
+
+        await click('.fb-selection-clear');
+        assert.dom('[data-test-selection-bar]').doesNotExist('clearing unchecks the rows');
+        assert.dom('tbody input[type="checkbox"]').isNotChecked();
+    });
+
     test('the Filters button opens the bar; filters write to the controller and go back to page one', async function (assert) {
         const events = this.owner.lookup('service:events');
         await render(CANVAS);

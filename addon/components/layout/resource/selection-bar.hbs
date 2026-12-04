@@ -1,0 +1,25 @@
+{{#if this.count}}
+    <div class="fb-selection-bar" role="status" aria-live="polite" data-test-selection-bar ...attributes>
+        <span class="fb-selection-count">{{this.count}} selected</span>
+        {{#each this.inlineActions as |entry|}}
+            <button type="button" class="fb-selection-action" disabled={{entry.disabled}} data-test-selection-action {{on "click" (fn this.run entry.item)}}>{{entry.label}}</button>
+        {{/each}}
+        {{#if this.canOpenTabs}}
+            <button type="button" class="fb-selection-action" data-test-selection-open-tabs {{on "click" this.openAsTabs}}>Open as
+                {{this.count}}
+                {{if (eq this.count 1) "tab" "tabs"}}</button>
+        {{/if}}
+        {{#if this.moreActions.length}}
+            <Layout::ChromeMenu
+                class="fb-selection-more"
+                @label="More"
+                @ariaLabel="More actions"
+                @align="right"
+                @items={{this.moreActions}}
+                @triggerClass="fb-selection-action"
+                data-test-selection-more
+            />
+        {{/if}}
+        <button type="button" class="fb-selection-clear" aria-label="Clear selection" data-test-selection-clear {{on "click" this.clear}}>×</button>
+    </div>
+{{/if}}

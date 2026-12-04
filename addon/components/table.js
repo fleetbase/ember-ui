@@ -533,8 +533,8 @@ export default class TableComponent extends Component {
     @action untoggleSelected() {
         this.untoggleSelectAll();
 
-        for (let i = 0; i < this.selectedRows.length; i++) {
-            const row = this.selectedRows[i];
+        // Copy first: unchecking a row drops it from `selectedRows` mid-loop.
+        for (const row of [...this.selectedRows]) {
             set(row, 'checked', false);
         }
     }
