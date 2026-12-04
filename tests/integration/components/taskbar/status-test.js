@@ -53,6 +53,19 @@ module('Integration | Component | taskbar/status', function (hooks) {
         assert.dom('.fb-taskbar-live').hasClass('is-offline').hasText('Offline');
     });
 
+    test('the version shows on its own, with one leading v', async function (assert) {
+        this.version = '0.8.3';
+        await render(hbs`<Taskbar::Status @version={{this.version}} />`);
+        assert.dom('.fb-taskbar-status').exists('a version alone is enough to show the readout');
+        assert.dom('.fb-taskbar-version').hasText('v0.8.3');
+
+        this.set('version', 'v1.0.0');
+        assert.dom('.fb-taskbar-version').hasText('v1.0.0');
+
+        await render(hbs`<Layout::Taskbar @version="0.8.3" />`);
+        assert.dom('.fb-taskbar .fb-taskbar-version').hasText('v0.8.3', 'the taskbar passes it through');
+    });
+
     eachShellTheme((theme) => {
         test(`colours come from the tokens (${theme})`, async function (assert) {
             setShellTheme(theme);

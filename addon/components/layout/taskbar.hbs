@@ -55,7 +55,7 @@
             {{/each}}
         </div>
     {{/if}}
-    <Taskbar::Status @live={{this.live}} @env={{this.env}} @warnings={{this.warnings}} @jobs={{this.jobs}} />
+    <Taskbar::Status @live={{this.live}} @env={{this.env}} @version={{@version}} @warnings={{this.warnings}} @jobs={{this.jobs}} />
     {{yield}}
     <Taskbar::Pager />
 </div>

@@ -497,6 +497,11 @@
     }
 }
 
+.fb-taskbar-version {
+    color: var(--fb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .fb-taskbar-env {
     display: inline-flex;
     align-items: center;

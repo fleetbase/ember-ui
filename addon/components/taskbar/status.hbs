@@ -32,5 +32,8 @@
         {{#if @env}}
             <span class="fb-taskbar-env">{{@env}}</span>
         {{/if}}
+        {{#if @version}}
+            <span class="fb-taskbar-version">{{this.versionLabel}}</span>
+        {{/if}}
     </div>
 {{/if}}

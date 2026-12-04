@@ -10,6 +10,7 @@ import { normalizeTone } from '../../utils/shell';
  * - `@jobs`: `[{ id, label, progress? }]`; progress 0–100, or none for an
  *   indeterminate job ("Installing… 62%").
  * - `@env`: the environment label, such as "Production".
+ * - `@version`: the console version, shown as "v0.8.3" (a leading "v" is kept, not doubled).
  *
  * Renders nothing (not even its divider) when there is nothing to show.
  */
@@ -30,7 +31,12 @@ export default class TaskbarStatusComponent extends Component {
         });
     }
 
+    get versionLabel() {
+        const version = String(this.args.version ?? '');
+        return /^v/i.test(version) ? version : `v${version}`;
+    }
+
     get hasContent() {
-        return this.showLive || this.warnings.length > 0 || this.jobs.length > 0 || Boolean(this.args.env);
+        return this.showLive || this.warnings.length > 0 || this.jobs.length > 0 || Boolean(this.args.env) || Boolean(this.args.version);
     }
 }

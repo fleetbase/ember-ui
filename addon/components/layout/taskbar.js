@@ -27,6 +27,7 @@ import { taskbarState } from '../../utils/taskbar';
  * parked record panels, status and the pager.
  *
  * Arguments (all optional):
+ * - `@version`: the console version for the status readout ("v0.8.3").
  * - `@live` true / false / null, `@env`, `@warnings` [{ text, tone?, title? }],
  *   `@jobs` [{ id, label, progress? }]: the status readouts. Each falls back
  *   to `taskbarState` (`utils/taskbar`), which engines report into.
