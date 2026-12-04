@@ -68,8 +68,13 @@
             {{/if}}
         </div>
         <div class="fb-command-palette-footer" aria-hidden="true">
-            <span>↑↓ move</span><span>⏎ open</span>{{#if (and this.canSplit (not this.isSplitMode))}}<span data-test-palette-beside-hint>⇧⏎ open beside</span>{{/if}}<span>Tab scope</span><span
-            >Esc close</span>
+            <span>↑↓ move</span>
+            <span>⏎ open</span>
+            {{#if (and this.canSplit (not this.isSplitMode))}}
+                <span data-test-palette-beside-hint>⇧⏎ open beside</span>
+            {{/if}}
+            <span>Tab scope</span>
+            <span>Esc close</span>
         </div>
     </div>
 {{/if}}
