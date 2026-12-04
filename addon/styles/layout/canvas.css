@@ -43,6 +43,24 @@
     pointer-events: auto;
 }
 
+/* Centred chrome in the top row (a page's view switch, C2): filled by
+   Layout::Canvas::CenterSlot, above the content, level with the bars. */
+.fb-canvas-center-slot {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.fb-canvas-center-slot > * {
+    pointer-events: auto;
+}
+
 .fb-canvas-dot-grid {
     position: absolute;
     inset: 0;
@@ -84,4 +102,159 @@
 .fb-canvas:has(.fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > .fb-canvas-passthrough,
 .fb-canvas-passthrough {
     pointer-events: none;
+}
+
+/* ── Tables on the canvas (C2_Table, CmpTable) ───────────────────────────
+   A 38px header row in small uppercase, 46px rows of 13px text. Scoped to the
+   canvas so the classic layout's tables keep their density. */
+
+/* Sticky cells carry z-indexes up to 15; keep them inside the table so a sheet
+   opened over it (B2 over C2_Table) stays on top. */
+.fb-canvas .next-table-wrapper {
+    isolation: isolate;
+}
+
+.fb-canvas .next-table-wrapper > table > thead > tr > th {
+    height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.fb-canvas .next-table-wrapper > table > tbody > tr > td {
+    height: 46px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The pager floats as chrome in the bottom row, where the taskbar sits (CmpShell). */
+.fb-canvas .next-table-wrapper .floating-pagination {
+    right: 12px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: var(--fb-radius-chrome);
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-canvas .next-table-wrapper .floating-pagination .fleetbase-pagination-meta-info-content {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+/* A card's header on the canvas (C2_Table): 52px, the title 16px bold. */
+.fb-canvas .next-view-section-subheader {
+    height: 52px;
+    min-height: 52px;
+    padding: 0 14px 0 18px;
+}
+
+.fb-canvas .next-view-section-subheader-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* ── Boards on the canvas (J1_Kanban) ────────────────────────────────────
+   Columns float on the canvas as glass panels 12px apart, each headed by a
+   48px bar with its colour as a 3px top rule (`--fb-column-color`); cards are
+   compact 12px-radius tiles. The board fills the content area. */
+.fb-canvas .kanban-board {
+    height: 100% !important;
+    background: transparent;
+}
+
+.fb-canvas .kanban-board .kanban-columns-container {
+    gap: 12px;
+    padding: 0;
+    overflow-y: hidden;
+}
+
+.fb-canvas .kanban-board .kanban-column {
+    flex: 1 0 264px;
+    align-self: stretch;
+    min-width: 264px;
+    max-width: none;
+    height: 100% !important;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+}
+
+.fb-canvas .kanban-board .kanban-column-header {
+    flex: none;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 48px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    box-shadow: inset 0 3px 0 var(--fb-column-color, var(--fb-accent));
+}
+
+.fb-canvas .kanban-board .kanban-column-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fb-canvas .kanban-board .kanban-column-count {
+    padding: 2px 7px;
+    border-radius: 99px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.fb-canvas .kanban-board .kanban-column-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+.fb-canvas .kanban-board .kanban-column-body > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0;
+}
+
+.fb-canvas .kanban-board .kanban-card {
+    flex: none;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+}
+
+.fb-canvas .kanban-board .kanban-card:hover {
+    border-color: color-mix(in srgb, var(--fb-accent) 55%, var(--fb-border));
+    box-shadow: none;
+}
+
+.fb-canvas .kanban-board .kanban-column-footer {
+    border-top: 0;
+    padding: 0 10px 10px;
+}
+
+.fb-canvas .kanban-board .kanban-add-card-button {
+    border-width: 1px;
+    border-radius: 12px;
+    font-size: 12.5px;
 }

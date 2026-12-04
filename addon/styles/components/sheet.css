@@ -25,6 +25,9 @@
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-sheet);
     color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
     animation: fb-sheet-in 160ms ease-out;
 }
 
@@ -120,9 +123,26 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    min-height: 52px;
-    padding: 8px 10px 8px 18px;
+    min-height: 56px;
+    padding: 14px 12px 14px 18px;
     border-bottom: 1px solid var(--fb-border);
+}
+
+/* Header buttons (B2): 32px controls with the chrome radius and 13px labels. */
+.fb-sheet-header .btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.fb-sheet-header .btn-primary {
+    font-weight: 600;
+}
+
+.fb-sheet-header .btn .btn-icon-wrapper,
+.fb-sheet-header .btn svg {
+    font-size: 12px;
 }
 
 .fb-sheet-header-main {
@@ -159,6 +179,21 @@
     cursor: pointer;
 }
 
+.fb-sheet-header .next-content-overlay-panel-cancel-button {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-header .next-content-overlay-panel-cancel-button:hover,
 .fb-sheet-control:hover {
     background-color: var(--fb-subtle);
     color: var(--fb-text);
@@ -199,6 +234,69 @@
 .fb-sheet-resize:hover,
 .fb-sheet-resize:focus-visible {
     background-color: var(--fb-accent);
+}
+
+/*
+ * Sheet content on the canvas (B2): the classic tabs, content panels and field
+ * rows take the shell's tokens and type scale (13px rows, 16px section titles,
+ * solid hairlines) instead of the gray-900 / dashed classic look.
+ */
+.fb-canvas .fb-sheet .tab-navigation {
+    --tab-bg-primary: transparent;
+    --tab-bg-secondary: transparent;
+    --tab-border-color: var(--fb-border);
+    --tab-text-primary: var(--fb-text);
+    --tab-text-secondary: var(--fb-muted);
+    --tab-text-hover: var(--fb-text);
+    --tab-active-indicator: var(--fb-accent);
+    --tab-hover-bg: var(--fb-subtle);
+    --tab-active-bg: color-mix(in srgb, var(--fb-accent) 20%, transparent);
+    --tab-active-text: var(--fb-info);
+}
+
+/* The section rail fills the sheet body under the header (B2); the content beside it scrolls. */
+.fb-canvas .fb-sheet .resource-panel-sheet-body:has(> .tab-navigation[data-orientation='vertical']) {
+    height: 100%;
+}
+
+.fb-canvas .fb-sheet .resource-panel-sheet-body > .tab-navigation[data-orientation='vertical'] {
+    height: 100%;
+}
+
+.fb-canvas .fb-sheet .tab-item {
+    font-size: 13px;
+}
+
+.fb-canvas
+    .fb-sheet
+    .next-content-panel-wrapper
+    .next-content-panel-container
+    .next-content-panel
+    > .next-content-panel-header
+    .next-content-panel-header-left
+    > .next-content-panel-title-container
+    .panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.fb-canvas .fb-sheet .field-info-container {
+    font-size: 13px;
+}
+
+.fb-canvas .fb-sheet .field-info-container > .field-name {
+    color: var(--fb-muted);
+    letter-spacing: 0.05em;
+}
+
+.fb-canvas .fb-sheet .field-info-container > .field-value {
+    color: var(--fb-text);
+}
+
+.fb-canvas .fb-sheet .field-info-container.field-vertical-container.dashed-bottom {
+    border-bottom: 1px solid var(--fb-border);
 }
 
 @keyframes fb-sheet-in {

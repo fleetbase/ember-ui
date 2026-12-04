@@ -3,11 +3,12 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
+import { next } from '@ember/runloop';
 import { sheetStack } from '../utils/sheet-stack';
 import { optionalService } from '../utils/shell';
 
 /** Width presets in px. */
-export const SHEET_WIDTHS = { sm: 360, md: 440, lg: 640 };
+export const SHEET_WIDTHS = { sm: 360, md: 440, lg: 640, xl: 880 };
 
 /** How far each sheet below the top one is pushed in, in px: the width of its spine. */
 export const SPINE_WIDTH = 28;
@@ -44,7 +45,7 @@ const FOCUSABLE = [
  * Arguments
  * - `@title` heading, spine label and accessible name (`@label` overrides the name)
  * - `@side` `right` | `left`
- * - `@width` `sm` (360) | `md` (440, default) | `lg` (640) | a number of px | any CSS length
+ * - `@width` `sm` (360) | `md` (440, default) | `lg` (640) | `xl` (880, a detail sheet with a section rail) | a number of px | any CSS length
  * - `@resizable` adds a drag/keyboard handle on the inner edge; `@minWidth` (320),
  *   `@maxWidth` (960) clamp it and `@onResize(px)` reports the new width
  * - `@onClose` shows × and is called by it and by Escape (when `@closeOnEscape`
@@ -54,7 +55,8 @@ const FOCUSABLE = [
  *   Sheets behind the top one are pushed in by a spine each; clicking a spine
  *   calls `@onActivate`. Their content stays mounted but is `inert`; sheets more
  *   than three deep are hidden.
- * - `@onOpen(sheet)` is called once mounted with `{ element, close, park, activate }`
+ * - `@onOpen(sheet)` is called once mounted (in the next run loop, so it may set
+ *   tracked state the template reads) with `{ element, close, park, activate }`
  * - `@autofocus` (default true) moves focus into the sheet when it mounts on
  *   top, and focus returns where it was when it closes.
  *
@@ -176,8 +178,16 @@ export default class SheetComponent extends Component {
             element.focus({ preventScroll: true });
         }
 
+        // Deferred like Overlay's onOpen: this runs inside the render, and a caller that
+        // stores the sheet in tracked state the template already read (`(mut this.overlay)`)
+        // would otherwise trip Glimmer's "updated after it was used" assertion.
         if (typeof this.args.onOpen === 'function') {
-            this.args.onOpen({ element, close: this.close, park: this.park, activate: this.activate });
+            next(() => {
+                if (this.isDestroying || this.isDestroyed) {
+                    return;
+                }
+                this.args.onOpen({ element, close: this.close, park: this.park, activate: this.activate });
+            });
         }
     }
 

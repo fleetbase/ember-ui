@@ -63,6 +63,17 @@
     /* Pinned table columns (F6): the shadow on the edge of each pinned block */
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(15, 23, 42, 0.18);
     --fb-sticky-shadow-right: -8px 0 14px -6px rgba(15, 23, 42, 0.18);
+
+    /* Module colours (dock, crumbs, tabs) for modules that declare none, and the
+       foreground on a module-coloured fill */
+    --fb-mod-fleet-ops: #2563eb;
+    --fb-mod-storefront: #0284c7;
+    --fb-mod-ledger: #16a34a;
+    --fb-mod-pallet: #d97706;
+    --fb-mod-iam: #475569;
+    --fb-mod-developers: #7c3aed;
+    --fb-mod-extensions: #0d9488;
+    --fb-module-on: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -104,6 +115,15 @@
 
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(0, 0, 0, 0.6);
     --fb-sticky-shadow-right: -8px 0 14px -6px rgba(0, 0, 0, 0.6);
+
+    --fb-mod-fleet-ops: #3b82f6;
+    --fb-mod-storefront: #38bdf8;
+    --fb-mod-ledger: #4ade80;
+    --fb-mod-pallet: #fbbf24;
+    --fb-mod-iam: #cbd5e1;
+    --fb-mod-developers: #c4b5fd;
+    --fb-mod-extensions: #2dd4bf;
+    --fb-module-on: #0b1220;
 }
 
 /* Theme-independent: geometry is the same in both themes. */

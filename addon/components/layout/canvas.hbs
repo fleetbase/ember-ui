@@ -6,6 +6,9 @@
             <Layout::Canvas::BackdropHost />
         {{/if}}
     </div>
+    {{! Pages portal centred chrome (a view switch) here with Layout::Canvas::CenterSlot.
+        It comes before the content so it exists when the content renders. }}
+    <div class="fb-canvas-center-slot" data-canvas-layer="center"></div>
     <main class="fb-canvas-content" data-canvas-layer="content">
         {{yield}}
     </main>

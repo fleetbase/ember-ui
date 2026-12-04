@@ -149,6 +149,29 @@ export function normalizeTone(tone) {
  * @param {Array} [options.lockedIds]
  * @param {String} [options.modifierKey]
  */
+/**
+ * The colour token of each first-party module, used when its menu item declares
+ * no `color`. Values are theme-aware tokens from `styles/tokens.css`.
+ */
+export const MODULE_COLOR_TOKENS = {
+    'fleet-ops': 'fleet-ops',
+    storefront: 'storefront',
+    ledger: 'ledger',
+    pallet: 'pallet',
+    iam: 'iam',
+    developers: 'developers',
+    'registry-bridge': 'extensions',
+};
+
+/** The module's declared colour, else its token, else null (the accent). */
+export function moduleColor(item) {
+    if (item.color) {
+        return item.color;
+    }
+    const token = MODULE_COLOR_TOKENS[item.id];
+    return token ? `var(--fb-mod-${token})` : null;
+}
+
 export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierKeyLabel() } = {}) {
     const status = item.status ? { tone: normalizeTone(item.status.tone), text: item.status.text } : null;
     const shortcut = item.shortcut || (index < 9 ? `${modifierKey}${index + 1}` : null);
@@ -161,7 +184,7 @@ export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierK
         iconPrefix: item.iconPrefix,
         iconComponent: item.iconComponent,
         iconComponentOptions: item.iconComponentOptions,
-        color: item.color || null,
+        color: moduleColor(item),
         status,
         badge: item.badge === undefined || item.badge === null ? null : String(item.badge),
         shortcut,

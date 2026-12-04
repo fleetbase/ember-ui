@@ -95,7 +95,21 @@ module('Integration | Component | command-palette', function (hooks) {
         }
     });
 
-    test('opened with a top bar on screen, it is anchored under the search pill', async function (assert) {
+    test('opened with a top bar on screen, it opens over the bar from its top right corner', async function (assert) {
+        await render(
+            hbs`<div class="fb-top-bar" style="position: fixed; top: 12px; right: 12px; width: 300px; height: 44px;"><button type="button" class="fb-top-bar-search">Search</button></div><CommandPalette @providers={{this.providers}} />`
+        );
+        const bar = find('.fb-top-bar').getBoundingClientRect();
+        await openPalette();
+
+        const palette = find('.fb-command-palette');
+        assert.dom(palette).hasClass('is-anchored');
+        assert.strictEqual(palette.style.getPropertyValue('--fb-palette-top'), `${bar.top}px`);
+        assert.strictEqual(palette.style.getPropertyValue('--fb-palette-right'), `${Math.max(window.innerWidth - bar.right, 0)}px`);
+        assert.strictEqual(getComputedStyle(palette).top, `${bar.top}px`, 'it covers the bar');
+    });
+
+    test('a search pill outside a top bar anchors it just under the pill', async function (assert) {
         await render(hbs`<button type="button" class="fb-top-bar-search" data-test-pill>Search</button><CommandPalette @providers={{this.providers}} />`);
         const pill = find('.fb-top-bar-search').getBoundingClientRect();
         await openPalette();
@@ -362,7 +376,33 @@ module('Integration | Component | command-palette', function (hooks) {
                 [['module:iam', 'IAM', 'Module', 'Modules']]
             );
             assert.deepEqual(provider.search('zzz'), []);
+            assert.deepEqual(provider.search('ia')[0].tile, { color: 'var(--fb-mod-iam)', label: 'I' }, 'the module colour and initials');
         });
+    });
+
+    test('each result leads with a tile: the provider’s colour and label, else the title’s initials', async function (assert) {
+        this.providers = [
+            {
+                id: 'people',
+                label: 'People',
+                search: () => [
+                    { id: 'kenji', title: 'Kenji Tan', tile: { color: '#334155', label: 'KT' } },
+                    { id: 'grace', title: 'Grace Lee' },
+                ],
+            },
+        ];
+        await render(hbs`<CommandPalette @providers={{this.providers}} @includeNavigation={{false}} />`);
+        await openPalette();
+        await search('e');
+
+        const tiles = findAll('.fb-command-palette-tile');
+        assert.deepEqual(
+            tiles.map((tile) => tile.textContent.trim()),
+            ['KT', 'GL']
+        );
+        assert.dom(tiles[0]).hasClass('has-color');
+        assert.strictEqual(tiles[0].style.getPropertyValue('--fb-tile-color'), '#334155');
+        assert.dom(tiles[1]).doesNotHaveClass('has-color', 'a result without a tile gets a neutral one');
     });
 
     test('it unregisters as the ⌘K host when destroyed', async function (assert) {

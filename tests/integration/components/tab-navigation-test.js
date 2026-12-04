@@ -1,7 +1,8 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, settled, triggerKeyEvent, findAll, find } from '@ember/test-helpers';
+import { render, click, settled, triggerKeyEvent, findAll, find, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { SHEET_RAIL_MIN_WIDTH } from '@fleetbase/ember-ui/components/tab-navigation';
 
 function tab(id, overrides = {}) {
     return { id, label: id.charAt(0).toUpperCase() + id.slice(1), ...overrides };
@@ -953,6 +954,120 @@ module('Integration | Component | tab-navigation', function (hooks) {
             assert.dom('.custom-tab').exists();
             assert.dom('[data-tab-navigation-more]').doesNotExist();
             assert.dom('.tab-overflow-measurer').doesNotExist();
+        });
+    });
+
+    module('vertical orientation (the sheet section rail)', function () {
+        const VERTICAL = hbs`
+            <TabNavigation @tabs={{this.tabs}} @orientation={{this.orientation}} @onTabChange={{this.onTabChange}}>
+                <div class="tab-body">panel body</div>
+            </TabNavigation>
+        `;
+
+        const IN_SHEET = hbs`
+            <div class="resource-panel-sheet-body" style="width: {{this.bodyWidth}}px">
+                <TabNavigation @tabs={{this.tabs}} @onTabChange={{this.onTabChange}}>
+                    <div class="tab-body">panel body</div>
+                </TabNavigation>
+            </div>
+        `;
+
+        test('a navigation outside a sheet is a horizontal row', async function (assert) {
+            await render(TEMPLATE);
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'horizontal');
+            assert.dom('.tab-list').hasAttribute('aria-orientation', 'horizontal');
+        });
+
+        test('@orientation="vertical" renders a rail', async function (assert) {
+            this.set('orientation', 'vertical');
+            await render(VERTICAL);
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'vertical');
+            assert.dom('.tab-list').hasAttribute('aria-orientation', 'vertical');
+            assert.dom('.tab-body').exists('the content still renders beside the rail');
+        });
+
+        test('a rail never folds sections into the more menu', async function (assert) {
+            this.set('orientation', 'vertical');
+            this.set(
+                'tabs',
+                Array.from({ length: 14 }, (_, index) => tab(`tab-${index}`, { label: `A fairly long section label ${index}` }))
+            );
+            await render(VERTICAL);
+            assert.strictEqual(tabButtons().length, 14, 'every section is listed');
+            assert.dom('[data-tab-navigation-more]').doesNotExist();
+        });
+
+        test('as the body of a wide sheet it becomes a rail on its own', async function (assert) {
+            this.set('bodyWidth', SHEET_RAIL_MIN_WIDTH + 200);
+            await render(IN_SHEET);
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'vertical');
+        });
+
+        test('as the body of a narrow sheet it stays a row, and follows the sheet as it is resized', async function (assert) {
+            this.set('bodyWidth', SHEET_RAIL_MIN_WIDTH - 160);
+            await render(IN_SHEET);
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'horizontal');
+
+            this.set('bodyWidth', SHEET_RAIL_MIN_WIDTH + 100);
+            await waitUntil(() => find('.tab-navigation').dataset.orientation === 'vertical');
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'vertical', 'widening the sheet brings the rail');
+
+            this.set('bodyWidth', SHEET_RAIL_MIN_WIDTH - 100);
+            await waitUntil(() => find('.tab-navigation').dataset.orientation === 'horizontal');
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'horizontal', 'narrowing it brings the row back');
+        });
+
+        test('an explicit orientation wins over the sheet', async function (assert) {
+            await render(hbs`
+                <div class="resource-panel-sheet-body" style="width: 900px">
+                    <TabNavigation @tabs={{this.tabs}} @orientation="horizontal" />
+                </div>
+            `);
+            assert.dom('.tab-navigation').hasAttribute('data-orientation', 'horizontal');
+        });
+
+        test('a rail heads each group once, and a row shows no headings', async function (assert) {
+            this.set('orientation', 'vertical');
+            this.set('tabs', [tab('overview'), tab('positions', { group: 'Live' }), tab('activity', { group: 'Live' }), tab('devices', { group: 'Assets' })]);
+            await render(VERTICAL);
+            assert.deepEqual(
+                findAll('[data-tab-group-heading]').map((node) => node.textContent.trim()),
+                ['Live', 'Assets']
+            );
+            const items = findAll(`${VISIBLE} > *`).map((node) => node.textContent.trim().split(/\s+/)[0]);
+            assert.deepEqual(items, ['Overview', 'Live', 'Positions', 'Activity', 'Assets', 'Devices'], 'each heading sits above its first section');
+
+            this.set('orientation', 'horizontal');
+            assert.dom('[data-tab-group-heading]').doesNotExist();
+        });
+
+        test('a text badge is shown as written, and an empty one is not', async function (assert) {
+            this.set('tabs', [tab('fuel', { badge: 'S$412' }), tab('notes', { badge: '' })]);
+            await render(TEMPLATE);
+            assert.dom(`${VISIBLE} [data-tab-id="fuel"] .tab-badge`).hasText('S$412');
+            assert.dom(`${VISIBLE} [data-tab-id="notes"] .tab-badge`).doesNotExist();
+        });
+
+        test('a rail is walked with up and down, and ignores left and right', async function (assert) {
+            this.set('orientation', 'vertical');
+            await render(VERTICAL);
+
+            tabById('details').focus();
+            await triggerKeyEvent(tabById('details'), 'keydown', 'ArrowDown');
+            assert.strictEqual(document.activeElement, tabById('activity'), 'down moves to the next section');
+
+            await triggerKeyEvent(tabById('activity'), 'keydown', 'ArrowUp');
+            assert.strictEqual(document.activeElement, tabById('details'), 'up moves back');
+
+            await triggerKeyEvent(tabById('details'), 'keydown', 'ArrowRight');
+            assert.strictEqual(document.activeElement, tabById('details'), 'right does nothing in a rail');
+        });
+
+        test('a row ignores up and down', async function (assert) {
+            await render(TEMPLATE);
+            tabById('details').focus();
+            await triggerKeyEvent(tabById('details'), 'keydown', 'ArrowDown');
+            assert.strictEqual(document.activeElement, tabById('details'));
         });
     });
 });
