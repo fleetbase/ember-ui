@@ -355,16 +355,6 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             assert.deepEqual(tabTitles(), ['Scheduler', 'Orders · Map', 'Ledger · Invoices', 'FLE9883231951SG']);
         });
 
-        test('the move index counts parked tabs, which stay in workspace.tabs', async function (assert) {
-            this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'order' ? { ...tab, parked: true } : tab));
-            await render(hbs`<Layout::Taskbar />`);
-
-            await triggerEvent(tabWrapper('orders-map'), 'dragstart');
-            await triggerEvent(tabWrapper('invoices'), 'dragover', over('invoices', 'after'));
-            await triggerEvent(tabWrapper('invoices'), 'drop');
-            assert.deepEqual(this.workspace.calls, [['moveTab', 'orders-map', 3]]);
-        });
-
         test('drags that are not tab drags, drops on the dragged tab and cancelled drags do nothing', async function (assert) {
             await render(hbs`<Layout::Taskbar />`);
 
@@ -400,7 +390,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
         });
 
         test('tabs that do not fit scroll sideways and are listed in the overflow menu', async function (assert) {
-            const extra = Array.from({ length: 8 }, (_, index) => ({ id: `extra-${index}`, title: `Driver DRV-00${index} long name`, color: '#7c3aed', parked: false }));
+            const extra = Array.from({ length: 8 }, (_, index) => ({ id: `extra-${index}`, title: `Driver DRV-00${index} long name`, color: '#7c3aed', parked: [] }));
             this.workspace.tabs = [...this.workspace.tabs, ...extra];
             this.workspace.activeTabId = 'orders-map';
             await render(hbs`<div class="host"><Layout::Taskbar /></div>`);
@@ -447,7 +437,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
         });
 
         test('a newly opened tab is scrolled into view', async function (assert) {
-            const extra = Array.from({ length: 10 }, (_, index) => ({ id: `extra-${index}`, title: `Order ORD-${index} with a long title`, parked: false }));
+            const extra = Array.from({ length: 10 }, (_, index) => ({ id: `extra-${index}`, title: `Order ORD-${index} with a long title`, parked: [] }));
             this.workspace.tabs = [...this.workspace.tabs, ...extra];
             await render(hbs`<div class="host"><Layout::Taskbar /></div>`);
             find('.host').style.setProperty('width', '700px');
@@ -481,33 +471,57 @@ module('Integration | Component | layout/taskbar', function (hooks) {
         });
 
         module('parked panels', function () {
-            test('parked workspace tabs and parked record panels show as chips that restore them', async function (assert) {
-                this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'scheduler' ? { ...tab, parked: true } : tab));
-                this.workspace.tabs = [...this.workspace.tabs, { id: 'untitled', parked: true }];
+            test('panels parked on workspace tabs and parked record panels show as chips that restore them', async function (assert) {
+                this.workspace.tabs = this.workspace.tabs.map((tab) => {
+                    if (tab.id === 'scheduler') {
+                        return {
+                            ...tab,
+                            parked: [
+                                { id: 'w1', title: 'Route plan R-12' },
+                                { id: 'w2', resource: { type: 'driver', id: 'driver_8f2k' } },
+                            ],
+                        };
+                    }
+                    if (tab.id === 'invoices') {
+                        return { ...tab, parked: [{ id: 'w3' }, { id: 'p9', title: 'Auto-parked on leaving', auto: true }] };
+                    }
+                    return tab;
+                });
                 this.rcp.parked = [
                     { id: 'p1', title: 'CEN-01', color: '#0284c7' },
                     { id: 'p2', resource: { public_id: 'driver_8f2k' } },
                     { id: 'p3', model: { name: 'Kenji Tan' } },
                     { id: 'p4' },
+                    { id: 'w1', title: 'Route plan R-12' },
+                    { id: 'p9', title: 'Auto-parked on leaving' },
                 ];
                 await render(hbs`<Layout::Taskbar />`);
 
-                assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Ledger · Invoices'], 'parked tabs leave the strip');
+                assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Scheduler', 'Ledger · Invoices'], 'every workspace tab stays in the strip');
                 assert.dom('.fb-taskbar-parked').hasAttribute('role', 'group').hasAttribute('aria-label', 'Parked panels');
                 assert.dom('.fb-taskbar-parked-label').hasText('Parked');
                 assert.deepEqual(
                     findAll('.fb-taskbar-parked-chip').map((chip) => chip.getAttribute('aria-label')),
-                    ['Restore panel Scheduler', 'Restore panel Untitled', 'Restore panel CEN-01', 'Restore panel driver_8f2k', 'Restore panel Kenji Tan', 'Restore panel Panel']
+                    [
+                        'Restore panel Route plan R-12',
+                        'Restore panel driver_8f2k',
+                        'Restore panel Panel',
+                        'Restore panel CEN-01',
+                        'Restore panel driver_8f2k',
+                        'Restore panel Kenji Tan',
+                        'Restore panel Panel',
+                    ],
+                    'the workspace’s panels first, auto-parked ones and repeats from the stack left out'
                 );
 
-                await click('[aria-label="Restore panel Scheduler"]');
-                assert.deepEqual(this.workspace.calls, [['unparkPanel', 'scheduler']]);
-                assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Scheduler', 'Ledger · Invoices']);
+                await click('[aria-label="Restore panel Route plan R-12"]');
+                assert.deepEqual(this.workspace.calls, [['unparkPanel', 'w1']]);
+                assert.dom(tabWrapper('scheduler')).hasClass('is-active', 'the panel’s tab is focused');
 
                 await click('[aria-label="Restore panel CEN-01"]');
                 assert.deepEqual(
                     this.rcp.parked.map((overlay) => overlay.id),
-                    ['p2', 'p3', 'p4']
+                    ['p2', 'p3', 'p4', 'w1', 'p9']
                 );
                 assert.true(
                     this.rcp.overlays.some((overlay) => overlay.id === 'p1'),
@@ -608,7 +622,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             }
             this.owner.register('service:workspace', ReadOnlyWorkspace);
             const workspace = this.owner.lookup('service:workspace');
-            workspace.tabs = workspace.tabs.map((tab) => (tab.id === 'scheduler' ? { ...tab, parked: true } : tab));
+            workspace.tabs = workspace.tabs.map((tab) => (tab.id === 'scheduler' ? { ...tab, parked: [{ id: 'w1', title: 'Route plan R-12' }] } : tab));
             await render(hbs`<Layout::Taskbar />`);
 
             await click(tabMain('order'));
@@ -616,8 +630,9 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             await triggerEvent(tabWrapper('order'), 'dragstart');
             await triggerEvent(tabWrapper('orders-map'), 'drop');
             await triggerKeyEvent(document, 'keydown', 'Tab', { ctrlKey: true });
-            await click('[aria-label="Restore panel Scheduler"]');
-            assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Ledger · Invoices']);
+            await click('[aria-label="Restore panel Route plan R-12"]');
+            assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Scheduler', 'Ledger · Invoices']);
+            assert.dom('[aria-label="Restore panel Route plan R-12"]').exists('nothing unparks it');
             assert.dom(tabWrapper('orders-map')).hasClass('is-active');
 
             await click('.fb-taskbar-workspace-trigger');

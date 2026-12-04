@@ -39,8 +39,9 @@ import { taskbarState } from '../../utils/taskbar';
  * Tabs that do not fit scroll sideways, and an overflow menu lists the ones
  * out of view.
  *
- * Parked panels: tabs the workspace marks `parked`, then record panels parked
- * from the `resource-context-panel` stack. While mounted the taskbar turns on
+ * Parked panels: the panels parked on the workspace's tabs (each tab's
+ * `parked` list), then record panels parked from the `resource-context-panel`
+ * stack that the workspace does not already list. While mounted the taskbar turns on
  * that stack's park button, since parked panels now have somewhere to go.
  */
 export default class LayoutTaskbarComponent extends Component {
@@ -82,7 +83,7 @@ export default class LayoutTaskbarComponent extends Component {
 
     /** Open tabs, in order, without the parked ones (they show as chips). */
     get tabs() {
-        return (this.workspace?.tabs ?? []).filter((tab) => !tab.parked);
+        return this.workspace?.tabs ?? [];
     }
 
     get activeTabId() {
@@ -117,12 +118,37 @@ export default class LayoutTaskbarComponent extends Component {
 
     // ── Parked panels ───────────────────────────────────────────────────
 
+    /**
+     * A workspace tab's `parked` lists the panels parked on it. Each one the
+     * person parked is a chip; panels the workspace parked itself when they
+     * left the tab (`auto`) come back with the tab, so they get none. Parking
+     * goes through the panel stack too, so its parked overlays that the
+     * workspace already lists are not repeated.
+     */
     get parkedChips() {
-        const chips = (this.workspace?.tabs ?? [])
-            .filter((tab) => tab.parked)
-            .map((tab) => ({ key: `tab:${tab.id}`, label: tab.title || 'Untitled', color: tab.color || null, source: 'workspace', id: tab.id }));
+        const chips = [];
+        const listed = new Set();
+
+        for (const tab of this.workspace?.tabs ?? []) {
+            for (const panel of tab.parked ?? []) {
+                listed.add(panel.id);
+                if (panel.auto) {
+                    continue;
+                }
+                chips.push({
+                    key: `panel:${panel.id}`,
+                    label: panel.title || panel.resource?.id || 'Panel',
+                    color: tab.color || null,
+                    source: 'workspace',
+                    id: panel.id,
+                });
+            }
+        }
 
         for (const overlay of this.resourceContextPanel.parked) {
+            if (listed.has(overlay.id)) {
+                continue;
+            }
             const resource = overlay.resource ?? overlay.model;
             chips.push({
                 key: `panel:${overlay.id}`,
@@ -278,7 +304,7 @@ export default class LayoutTaskbarComponent extends Component {
             return;
         }
 
-        // The index the dragged tab ends up at in `workspace.tabs` (parked tabs included).
+        // The index the dragged tab ends up at in `workspace.tabs`.
         const order = this.workspace.tabs.map((candidate) => candidate.id).filter((id) => id !== draggingId);
         const index = order.indexOf(tab.id) + (side === 'after' ? 1 : 0);
         return this.workspace.moveTab(draggingId, index);

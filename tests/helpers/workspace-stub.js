@@ -28,7 +28,7 @@ export const WORKSPACES = [
 export class WorkspaceStub extends Service {
     @tracked workspaces = WORKSPACES.map((workspace) => ({ ...workspace }));
     @tracked activeWorkspaceId = 'morning';
-    @tracked tabs = WORKSPACE_TABS.map((tab) => ({ ...tab, pinned: false, parked: false }));
+    @tracked tabs = WORKSPACE_TABS.map((tab) => ({ ...tab, pinned: false, parked: [] }));
     @tracked activeTabId = 'orders-map';
     calls = [];
     nextId = 1;
@@ -41,13 +41,9 @@ export class WorkspaceStub extends Service {
         return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
     }
 
-    get openTabs() {
-        return this.tabs.filter((tab) => !tab.parked);
-    }
-
     openTab(tab) {
         this.calls.push(['openTab', tab]);
-        const opened = { id: `new-${this.nextId++}`, pinned: false, parked: false, status: null, badge: null, ...tab };
+        const opened = { id: `new-${this.nextId++}`, pinned: false, parked: [], status: null, badge: null, ...tab };
         this.tabs = [...this.tabs, opened];
         this.activeTabId = opened.id;
         return opened;
@@ -55,7 +51,7 @@ export class WorkspaceStub extends Service {
 
     closeTab(id) {
         this.calls.push(['closeTab', id]);
-        const open = this.openTabs;
+        const open = this.tabs;
         const index = open.findIndex((tab) => tab.id === id);
         this.tabs = this.tabs.filter((tab) => tab.id !== id);
         if (this.activeTabId === id) {
@@ -93,7 +89,7 @@ export class WorkspaceStub extends Service {
     }
 
     step(by) {
-        const open = this.openTabs;
+        const open = this.tabs;
         const index = open.findIndex((tab) => tab.id === this.activeTabId);
         this.activeTabId = open[(index + by + open.length) % open.length].id;
     }
@@ -122,15 +118,23 @@ export class WorkspaceStub extends Service {
         this.activeWorkspaceId = this.workspaces[0].id;
     }
 
-    parkPanel(id) {
-        this.calls.push(['parkPanel', id]);
-        this.tabs = this.tabs.map((tab) => (tab.id === id ? { ...tab, parked: true } : tab));
+    /** Parks a panel (`{ id, title, ... }`) on the active tab, as ember-core does. */
+    parkPanel(panel) {
+        this.calls.push(['parkPanel', panel.id]);
+        this.tabs = this.tabs.map((tab) => (tab.id === this.activeTabId ? { ...tab, parked: [...tab.parked, panel] } : tab));
+        return panel;
     }
 
+    /** Brings a parked panel back, focusing the tab it was parked on. */
     unparkPanel(id) {
         this.calls.push(['unparkPanel', id]);
-        this.tabs = this.tabs.map((tab) => (tab.id === id ? { ...tab, parked: false } : tab));
-        this.activeTabId = id;
+        const owner = this.tabs.find((tab) => tab.parked.some((panel) => panel.id === id));
+        if (!owner) {
+            return null;
+        }
+        this.activeTabId = owner.id;
+        this.tabs = this.tabs.map((tab) => (tab === owner ? { ...tab, parked: tab.parked.filter((panel) => panel.id !== id) } : tab));
+        return owner;
     }
 }
 
