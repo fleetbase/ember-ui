@@ -1,6 +1,8 @@
 import Component from '@glimmer/component';
 import { getOwner } from '@ember/application';
+import { inject as service } from '@ember/service';
 import { optionalService } from '../../../utils/shell';
+import { isSettingsRoute } from '../../../utils/settings-page';
 
 /**
  * `Layout::Canvas::BackdropHost` — renders the canvas backdrop from ember-core's
@@ -25,6 +27,9 @@ import { optionalService } from '../../../utils/shell';
  * The host never sets `pointer-events` on the backdrop layer or its slots, so
  * an engine that portals its map into the slot keeps full interaction.
  *
+ * Settings pages (B1) have no backdrop: the dot grid shows behind them, and a
+ * module's map stays mounted, hidden, for the pages after them.
+ *
  * While a backdrop is active, the canvas content layer stops taking the pointer
  * in its gaps (see `layout/canvas.css`), so the map stays draggable around the
  * floating cards.
@@ -43,11 +48,16 @@ export function isEngineComponent(component) {
 }
 
 export default class LayoutCanvasBackdropHostComponent extends Component {
+    @service router;
+
     get backdrop() {
         return optionalService(getOwner(this), 'backdrop');
     }
 
     get active() {
+        if (isSettingsRoute(this.router.currentRouteName)) {
+            return null;
+        }
         return this.backdrop?.active ?? null;
     }
 

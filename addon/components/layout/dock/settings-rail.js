@@ -1,0 +1,54 @@
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
+import { activateItem, isRouteActive, moveFocus } from '../../../utils/shell';
+
+/**
+ * `Layout::Dock::SettingsRail` — a module's settings pages beside its settings (B1).
+ *
+ * The dock renders it in the pages rail's place while the current page is one
+ * of the module's settings pages (`@pages`, from the module's registered pages).
+ * It names the module's settings, filters the pages from its search field,
+ * marks the current one and tags those with unsaved changes ("Edited", from the
+ * `settings-draft` service).
+ *
+ * @class LayoutDockSettingsRailComponent
+ */
+export default class LayoutDockSettingsRailComponent extends Component {
+    @service router;
+    @service settingsDraft;
+    @tracked query = '';
+
+    get title() {
+        return `${this.args.entry?.title ?? ''} settings`.trim();
+    }
+
+    get pages() {
+        const needle = this.query.trim().toLowerCase();
+        return (this.args.pages || [])
+            .filter((item) => !needle || String(item.title).toLowerCase().includes(needle))
+            .map((item) => ({
+                item,
+                title: item.title,
+                isCurrent: isRouteActive(this.router, item.route),
+                isEdited: this.settingsDraft.has(item.route),
+            }));
+    }
+
+    @action updateQuery(event) {
+        this.query = event.target.value;
+    }
+
+    @action open(page) {
+        activateItem(this.router, page.item);
+    }
+
+    @action onKeydown(event) {
+        const steps = { ArrowDown: 1, ArrowUp: -1 };
+        if (event.key in steps) {
+            event.preventDefault();
+            moveFocus(event.currentTarget.querySelectorAll('.fb-settings-rail-search-input, .fb-settings-rail-page'), steps[event.key]);
+        }
+    }
+}

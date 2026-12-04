@@ -5,7 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
-import { BackdropStub } from '../../../../helpers/shell-stubs';
+import { BackdropStub, RouterStub } from '../../../../helpers/shell-stubs';
 import ExtensionComponent from '@fleetbase/ember-core/contracts/extension-component';
 import { isEngineComponent } from '@fleetbase/ember-ui/components/layout/canvas/backdrop-host';
 
@@ -82,6 +82,25 @@ module('Integration | Component | layout/canvas/backdrop-host', function (hooks)
 
         assert.dom('.fb-canvas-dot-grid').exists();
         assert.dom('.fb-canvas-backdrop-slot').doesNotExist('nothing is mounted before it is first active');
+    });
+
+    test('a settings page has no backdrop: the dot grid shows, the map stays mounted and hidden', async function (assert) {
+        this.owner.unregister('service:router');
+        this.owner.register('service:router', RouterStub);
+        const router = this.owner.lookup('service:router');
+        const backdrop = useBackdrop(this.owner, [MAP]);
+        backdrop.activate('fleet-ops-map');
+        router.currentRouteName = 'console.fleet-ops.settings.routing';
+        await render(hbs`<Layout::Canvas::BackdropHost />`);
+
+        assert.dom('.fb-canvas-dot-grid').exists();
+        assert.dom('.fb-canvas-backdrop-host').doesNotHaveAttribute('data-backdrop-active');
+        assert.dom('[data-backdrop="fleet-ops-map"]').doesNotHaveClass('is-active', 'kept, hidden');
+
+        router.currentRouteName = 'console.fleet-ops.operations.orders';
+        await settled();
+        assert.dom('[data-backdrop="fleet-ops-map"]').hasClass('is-active', 'back on the map after settings');
+        assert.dom('.fb-canvas-dot-grid').doesNotExist();
     });
 
     test('the active backdrop renders visible, with the registration, state and service', async function (assert) {

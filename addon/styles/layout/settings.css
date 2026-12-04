@@ -1,0 +1,502 @@
+/* ── Settings pages (B1_Settings) ─────────────────────────────────────────
+   On a settings route the canvas gets `is-settings-page`: no backdrop (the dot
+   grid shows), the module's settings rail (Layout::Dock::SettingsRail) sits
+   beside the dock, and the page is a 760px column of cards centred in the
+   space right of it. The page's own Section::Header, ContentPanel and
+   InputGroup markup takes this look; nothing in the pages changes. While
+   fields are changed, Layout::Canvas::SettingsBar floats over the bottom. */
+
+.fb-canvas {
+    --fb-settings-rail-left: 78px;
+    --fb-settings-rail-width: 256px;
+    --fb-settings-column: 760px;
+}
+
+/* ── The rail ─────────────────────────────────────────────────────────── */
+
+.fb-settings-rail {
+    position: absolute;
+    top: var(--fb-inset-top);
+    bottom: var(--fb-inset-bottom);
+    left: var(--fb-settings-rail-left);
+    /* Under the pages flyout, which can still open over it. */
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: var(--fb-settings-rail-width);
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: color-mix(in srgb, var(--fb-surface) 94%, transparent);
+    font-size: 13px;
+}
+
+.fb-settings-rail-stripe {
+    position: absolute;
+    top: 18px;
+    left: -1px;
+    width: 3px;
+    height: 24px;
+    border-radius: 0 3px 3px 0;
+    background-color: var(--fb-module-color, var(--fb-accent));
+}
+
+.fb-settings-rail-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 8px 0 16px;
+}
+
+.fb-settings-rail-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-settings-rail-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    margin: 0 12px 10px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fb-settings-rail-search:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
+}
+
+.fb-settings-rail-search-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+}
+
+.fb-settings-rail-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.fb-settings-rail-pages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px 8px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fb-settings-rail-page {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-settings-rail-page:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-settings-rail-page:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
+.fb-settings-rail-page.is-current {
+    background-color: color-mix(in srgb, var(--fb-accent) 11%, transparent);
+    color: var(--fb-accent);
+    font-weight: 600;
+}
+
+.fb-settings-rail-page-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-settings-rail-tag {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.fb-settings-rail-empty {
+    padding: 8px 10px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+/* ── The page ─────────────────────────────────────────────────────────── */
+
+/* Beside the rail: 16px right of it. */
+.fb-canvas.is-settings-page:has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
+    left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 16px);
+}
+
+/* The page title: the column's heading, the page's own actions beside it. */
+body .fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(var(--fb-settings-column), 100%);
+    min-width: 0;
+    max-width: var(--fb-settings-column);
+    height: auto;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 6px 4px 2px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader-left {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader-actions {
+    flex: none;
+    width: auto;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader-title {
+    color: var(--fb-text);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-body {
+    background: transparent;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-body > .container {
+    max-width: none;
+    height: auto;
+    padding: 0;
+}
+
+/* The column: 760px of cards, 14px apart, clear of the bar at the bottom. */
+.fb-canvas.is-settings-page .fb-canvas-content .max-w-3xl {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: var(--fb-settings-column);
+    margin: 14px auto 0;
+    padding-bottom: 80px;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .max-w-3xl > * {
+    margin: 0;
+}
+
+/* Cards. */
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper,
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-container {
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel {
+    overflow: visible;
+    padding: 18px 20px;
+    border: 1px solid var(--fb-border);
+    border-radius: 14px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel .next-content-panel-header {
+    min-height: 0;
+    height: auto;
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .panel-title span {
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+/* An open card is not a disclosure: no caret, and the title does not fold it. */
+.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .next-content-panel-header-right > .icon-container {
+    display: none;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header.next-content-panel-is-open > .next-content-panel-header-left {
+    pointer-events: none;
+    cursor: default;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .next-content-panel-header-right {
+    pointer-events: auto;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel .next-content-panel-body {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .next-content-panel-body-inner {
+    padding: 0;
+}
+
+/* Fields: a row each, label and help on the left, divided by a hairline. */
+.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--fb-subtle);
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child:has(> label) {
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* A switch that carries its own label: the label on the left, the switch on the right. */
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex.items-center:first-child:has(> [role='checkbox']) {
+    display: flex;
+    align-items: center;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex.items-center:first-child:has(> [role='checkbox']) > .flex > span {
+    margin-left: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child > label {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child > .ml-2 {
+    display: none;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group .input-label-help {
+    display: block;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* A switch, a select or a one-line input sits on the right of its label. */
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:has(> .flex:first-child + :is(select, input.form-input, .flex.items-center):last-child) {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:has(> .flex:first-child + :last-child) > .flex:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child + :is(select, input.form-input):last-child {
+    flex: none;
+    width: 240px;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child + .flex.items-center:last-child {
+    flex: none;
+    width: auto;
+}
+
+/* Form controls on the card. */
+body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-select) {
+    min-height: 34px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 13px;
+    box-shadow: none;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-select):focus {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
+}
+
+/* Toggles as the mock's switch: 40×24, the accent when on. */
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 {
+    position: relative;
+    display: inline-flex;
+    width: 40px;
+    height: 24px;
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 > span:first-child {
+    inset: 0;
+    width: 40px;
+    height: 24px;
+    margin: 0;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--fb-muted) 40%, transparent);
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'][aria-checked='true'].w-10 > span:first-child {
+    background-color: var(--fb-accent);
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 > span:last-child {
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+    transform: translateX(0);
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'][aria-checked='true'].w-10 > span:last-child {
+    transform: translateX(16px);
+}
+
+.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10:focus-visible {
+    border-radius: 12px;
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+/* The bar saves: the page's own save button steps aside. */
+.fb-canvas:has(.fb-settings-bar[data-manages-save]) .fb-canvas-content .next-view-section-subheader-actions .btn-wrapper:has(> .btn-primary) {
+    display: none;
+}
+
+/* ── The unsaved-changes bar ──────────────────────────────────────────── */
+
+.fb-settings-bar {
+    position: absolute;
+    bottom: calc(var(--fb-inset-bottom) + 2px);
+    left: calc(50% + 32px);
+    z-index: calc(var(--fb-z-chrome) + 1);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 8px 0 16px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background-color: #0f172a;
+    box-shadow: var(--fb-shadow-chrome);
+    color: #fff;
+    font-size: 13px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+[data-theme='dark'] .fb-settings-bar,
+body[data-theme='dark'] .fb-settings-bar {
+    border-color: var(--fb-chrome-border);
+}
+
+.fb-settings-bar[hidden] {
+    display: none;
+}
+
+.fb-settings-bar-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: #f59e0b;
+}
+
+.fb-settings-bar-hint {
+    color: #9aa7bd;
+    font-size: 12px;
+}
+
+.fb-settings-bar-button {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-settings-bar-button.is-primary {
+    padding: 0 16px;
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 600;
+}
+
+.fb-settings-bar-button:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.fb-settings-bar-button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.fb-settings-bar-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}

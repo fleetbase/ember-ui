@@ -1,0 +1,84 @@
+import { getOwner } from '@ember/application';
+
+/**
+ * Settings pages (B1): the routes, the module pages that are settings, the
+ * page's controller and the fields its form reports as edited.
+ */
+
+const SETTINGS_SEGMENT = /(^|\.)settings(\.|$)/;
+
+/** Whether `routeName` is a settings page: it has a `settings` segment. */
+export function isSettingsRoute(routeName) {
+    return typeof routeName === 'string' && SETTINGS_SEGMENT.test(routeName);
+}
+
+/**
+ * The settings pages among a module's page groups (`modulePages()`), in order.
+ *
+ * @param {Array<{items: Array}>} groups
+ * @returns {Array<Object>}
+ */
+export function settingsPages(groups) {
+    return (groups || []).flatMap((group) => group.items || []).filter((item) => isSettingsRoute(item.route));
+}
+
+/**
+ * The controller of the current leaf route, engines included, or null. It reads
+ * the router's current route infos, which the router service does not expose.
+ *
+ * @param {Object} router The router service
+ * @returns {Object|null}
+ */
+export function currentRouteController(router) {
+    /* eslint-disable ember/no-private-routing-service */
+    const main = router && getOwner(router)?.lookup('router:main');
+    const infos = main?._routerMicrolib?.currentRouteInfos;
+    /* eslint-enable ember/no-private-routing-service */
+    const leaf = Array.isArray(infos) && infos.length ? infos[infos.length - 1] : null;
+    return leaf?.route?.controller ?? null;
+}
+
+/** An ember-concurrency task (or a function) the controller has under `name`, or null. */
+function runnable(controller, name) {
+    const value = controller?.[name];
+    if (typeof value?.perform === 'function') {
+        return () => value.perform();
+    }
+    return typeof value === 'function' ? () => value.call(controller) : null;
+}
+
+/**
+ * What a settings controller offers the settings bar: `save` (its
+ * `saveSettings` task) and `discard` (`discardSettings`, else reloading the
+ * saved values with its `getSettings` task). Either may be null.
+ *
+ * @param {Object|null} controller
+ * @returns {{save: Function|null, discard: Function|null}}
+ */
+export function settingsActions(controller) {
+    return {
+        save: runnable(controller, 'saveSettings'),
+        discard: runnable(controller, 'discardSettings') ?? runnable(controller, 'getSettings'),
+    };
+}
+
+/** Inputs whose edits are not settings: searches, and anything marked to be left out. */
+function isIgnored(target) {
+    return target.type === 'search' || Boolean(target.closest('[data-settings-ignore]'));
+}
+
+/**
+ * The name a form control's edit counts under: its field's label, else its own
+ * label, name or id. Null for edits that are not settings.
+ *
+ * @param {Element} target
+ * @returns {String|null}
+ */
+export function settingsFieldOf(target) {
+    if (!target || typeof target.closest !== 'function' || isIgnored(target)) {
+        return null;
+    }
+
+    const label = target.closest('.input-group')?.querySelector('label')?.textContent?.trim();
+    return label || target.getAttribute('aria-label') || target.getAttribute('name') || target.id || null;
+}

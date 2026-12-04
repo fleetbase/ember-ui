@@ -360,6 +360,30 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom('#fb-dock-flyout').hasAttribute('aria-label', 'Module pages');
         });
 
+        test('on a settings page the module’s settings rail takes the pinned rail’s place (B1)', async function (assert) {
+            this.preferences.update('pinRail', true);
+            this.router.currentRouteName = 'console.fleet-ops.settings';
+            await render(hbs`<Layout::Dock />`);
+
+            assert.dom('.fb-settings-rail').hasAttribute('aria-label', 'Fleet-Ops settings');
+            assert.dom('.fb-settings-rail-page.is-current').hasText('Settings', 'only the settings pages, the current one marked');
+            assert.dom('#fb-dock-flyout').hasAttribute('hidden', '', 'the pinned pages rail steps aside');
+
+            await click(ITEM('fleet-ops'));
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'the module’s pages still open over it');
+            assert.dom('.fb-settings-rail').exists();
+            await click('.fb-dock-flyout-close');
+
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await settled();
+            assert.dom('.fb-settings-rail').doesNotExist('off the settings, no settings rail');
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'and the pinned rail is back');
+
+            this.router.currentRouteName = 'console.storefront.settings';
+            await settled();
+            assert.dom('.fb-settings-rail').doesNotExist('a module that registers no settings pages has none');
+        });
+
         test('the adapter element is always present, and shown only on the current module', async function (assert) {
             this.router.currentRouteName = 'console.fleet-ops';
             await render(hbs`<Layout::Dock /><Layout::YieldSidebar><a class="engine-link">Legacy page</a></Layout::YieldSidebar>`);

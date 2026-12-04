@@ -23,6 +23,7 @@ module('Integration | Component | input-label', function (hooks) {
         await render(hbs`<InputLabel @labelText="Driver name" />`);
 
         assert.strictEqual(find('svg'), null, 'nothing extra is rendered');
+        assert.dom('.input-label-help').doesNotExist();
     });
 
     test('help text adds an icon', async function (assert) {
@@ -30,6 +31,7 @@ module('Integration | Component | input-label', function (hooks) {
 
         assert.ok(find('svg'), 'an info icon is offered');
         assert.dom('svg').hasClass('fa-circle-info', 'the default info icon is used');
+        assert.dom('.input-label-help').hasText('The name shown on the manifest').hasAttribute('hidden', '', 'inline copy, shown only on settings pages');
     });
 
     test('the help icon can be replaced', async function (assert) {

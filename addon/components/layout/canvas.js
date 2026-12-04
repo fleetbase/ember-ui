@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { htmlSafe } from '@ember/template';
 import { isSplitPane } from '../../utils/split-pane';
+import { isSettingsRoute } from '../../utils/settings-page';
 
 /** The inset from the screen edge plus the gap kept between top-row bars. */
 export const TOP_ROW_GAPS = 24;
@@ -38,6 +39,7 @@ export const TOP_ROW_MIN_SIDE = 280;
  */
 export default class LayoutCanvasComponent extends Component {
     @service shell;
+    @service router;
     @tracked centerWidth = 0;
     @tracked isCenterStacked = false;
 
@@ -59,6 +61,14 @@ export default class LayoutCanvasComponent extends Component {
     }
 
     /** The taskbar workspace, when ember-core provides one. */
+    /**
+     * A settings page (B1): the page sits beside the module's settings rail as a
+     * column of cards, and `Layout::Canvas::SettingsBar` tracks its changes.
+     */
+    get isSettingsPage() {
+        return isSettingsRoute(this.router.currentRouteName);
+    }
+
     get workspace() {
         return getOwner(this)?.lookup('service:workspace') ?? null;
     }

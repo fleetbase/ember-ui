@@ -37,6 +37,9 @@
         <Layout::Dock::Tooltip @id={{this.tooltipElementId}} @entry={{this.tooltipEntry}} @anchor={{this.tooltipAnchor}} />
     {{/if}}
 </nav>
+{{#if this.showsSettingsRail}}
+    <Layout::Dock::SettingsRail @entry={{this.activeEntry}} @pages={{this.settingsPages}} />
+{{/if}}
 <Layout::Dock::Flyout
     @entry={{this.flyoutEntry}}
     @open={{this.isFlyoutOpen}}

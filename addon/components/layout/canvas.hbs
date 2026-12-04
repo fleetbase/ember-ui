@@ -1,5 +1,9 @@
 <div
-    class="fb-canvas {{if this.isCenterStacked 'has-stacked-center'}} {{if this.isSplit 'is-split'}} {{if this.isMaximized 'is-split-maximized'}}"
+    class="fb-canvas
+        {{if this.isCenterStacked 'has-stacked-center'}}
+        {{if this.isSplit 'is-split'}}
+        {{if this.isMaximized 'is-split-maximized'}}
+        {{if this.isSettingsPage 'is-settings-page'}}"
     data-theme={{@theme}}
     style={{this.splitStyle}}
     {{set-css-var "--fb-center-slot-width" this.centerWidthPx}}
@@ -41,6 +45,9 @@
             {{yield}}
         </main>
     </section>
+    {{#if this.isSettingsPage}}
+        <Layout::Canvas::SettingsBar />
+    {{/if}}
     {{#if this.isSplit}}
         <Layout::Canvas::Split @split={{this.split}} @workspace={{this.workspace}} @boot={{@splitBoot}} />
     {{/if}}

@@ -5,7 +5,8 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
-import { activateItem, dockEntry, hasCommandModifier, isRouteActive, modifierKeyLabel, moveFocus, optionalService } from '../../utils/shell';
+import { activateItem, dockEntry, hasCommandModifier, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService } from '../../utils/shell';
+import { isSettingsRoute, settingsPages } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
 export const HOVER_OPEN_DELAY = 150;
@@ -87,13 +88,33 @@ export default class LayoutDockComponent extends Component {
         return this.dockPreferences.pinRail;
     }
 
-    /** The module whose pages the flyout shows: the one opened, else (pinned) the current one. */
+    /**
+     * On a settings page of the current module (B1), its settings pages: the
+     * settings rail lists them. Empty elsewhere, or for a module that registers none.
+     */
+    get settingsPages() {
+        const active = this.activeEntry;
+        if (!active || !isSettingsRoute(this.router.currentRouteName)) {
+            return [];
+        }
+
+        return settingsPages(modulePages(this.universe, active.id, optionalService(getOwner(this), 'abilities')));
+    }
+
+    get showsSettingsRail() {
+        return this.settingsPages.length > 0;
+    }
+
+    /**
+     * The module whose pages the flyout shows: the one opened, else (pinned) the
+     * current one, unless the settings rail takes the rail's place.
+     */
     get flyoutEntry() {
         if (this.flyoutId) {
             return this.entries.find((entry) => entry.id === this.flyoutId) || null;
         }
 
-        return this.isPinned ? this.activeEntry : null;
+        return this.isPinned && !this.showsSettingsRail ? this.activeEntry : null;
     }
 
     get isFlyoutOpen() {

@@ -1,0 +1,30 @@
+<nav class="fb-settings-rail fb-chrome-surface" aria-label={{this.title}} {{set-css-var "--fb-module-color" @entry.color}} {{on "keydown" this.onKeydown}} data-test-settings-rail>
+    <span class="fb-settings-rail-stripe" aria-hidden="true"></span>
+    <header class="fb-settings-rail-header">
+        <strong class="fb-settings-rail-title">{{this.title}}</strong>
+    </header>
+    <label class="fb-settings-rail-search">
+        <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+        <input type="search" class="fb-settings-rail-search-input" placeholder="Find a setting" aria-label="Find a setting" value={{this.query}} {{on "input" this.updateQuery}} />
+    </label>
+    <ul class="fb-settings-rail-pages">
+        {{#each this.pages as |page|}}
+            <li>
+                <button
+                    type="button"
+                    class="fb-settings-rail-page {{if page.isCurrent 'is-current'}}"
+                    aria-current={{if page.isCurrent "page"}}
+                    data-settings-page={{page.item.route}}
+                    {{on "click" (fn this.open page)}}
+                >
+                    <span class="fb-settings-rail-page-title">{{page.title}}</span>
+                    {{#if page.isEdited}}
+                        <span class="fb-settings-rail-tag">Edited</span>
+                    {{/if}}
+                </button>
+            </li>
+        {{else}}
+            <li class="fb-settings-rail-empty">No setting matches “{{this.query}}”.</li>
+        {{/each}}
+    </ul>
+</nav>
