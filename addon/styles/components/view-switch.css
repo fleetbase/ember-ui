@@ -92,3 +92,13 @@
     outline: 2px solid var(--fb-focus);
     outline-offset: 2px;
 }
+
+/* In a split view (C2) the view switch drives the left pane, and says so. */
+.fb-canvas.is-split > .fb-canvas-center-slot .fb-view-switch::before {
+    content: 'LEFT PANE';
+    padding: 0 6px;
+    color: var(--fb-split-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}

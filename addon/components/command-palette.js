@@ -167,6 +167,15 @@ export default class CommandPaletteComponent extends Component {
      * the `command-palette` service, so it cannot tell a palette is mounted.
      */
     @action onDocumentKeydown(event) {
+        // ⌘\ (Ctrl+\): pick a page to open beside this one (a split view, C2).
+        if (event.key === '\\' && hasCommandModifier(event) && this.canSplit) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.restoreFocus = document.activeElement;
+            this.commandPalette.openInSplit();
+            return;
+        }
+
         if (event.key.toLowerCase() === 'k' && hasCommandModifier(event)) {
             event.preventDefault();
             event.stopPropagation();
@@ -255,21 +264,64 @@ export default class CommandPaletteComponent extends Component {
         return this.commandPalette.isNewTabMode;
     }
 
+    get isSplitMode() {
+        return this.commandPalette.isSplitMode;
+    }
+
     get dialogLabel() {
+        if (this.isSplitMode) return 'Open beside this page';
         return this.isNewTabMode ? 'Open in a new tab' : 'Search Fleetbase';
     }
 
-    @action activate(result) {
+    get placeholder() {
+        if (this.isSplitMode) return 'Open beside this page…';
+        return this.isNewTabMode ? 'Open in a new tab…' : 'Go to, search or run…';
+    }
+
+    /** Whether the workspace can show pages beside the current one. */
+    get canSplit() {
+        return hasMethod(optionalService(getOwner(this), 'workspace'), 'openSplit');
+    }
+
+    /**
+     * Run a result. A page result opens in a new tab in new-tab mode, and beside
+     * the current page in split mode or with `beside` (Shift+Enter); results with
+     * their own action run it.
+     *
+     * @param {Object} result
+     * @param {Object} [options]
+     * @param {Boolean} [options.beside] Open the page in a split view
+     */
+    @action activate(result, { beside = false } = {}) {
         const { provider, ...item } = result;
-        const newTab = this.isNewTabMode;
+        const mode = beside || this.isSplitMode ? 'split' : this.isNewTabMode ? 'new-tab' : null;
         this.close();
 
-        const workspace = newTab ? optionalService(getOwner(this), 'workspace') : null;
-        if (item.route && typeof item.action !== 'function' && typeof item.onClick !== 'function' && hasMethod(workspace, 'openTab')) {
-            return workspace.openTab(tabForItem(item));
+        const workspace = mode ? optionalService(getOwner(this), 'workspace') : null;
+        const isPage = item.route && typeof item.action !== 'function' && typeof item.onClick !== 'function';
+        if (isPage && mode === 'split' && hasMethod(workspace, 'openSplit')) {
+            const tab = tabForItem(item);
+            const url = this.urlForTab(tab);
+            if (url) {
+                return workspace.openSplit(url, { title: tab.title });
+            }
+        }
+
+        if (isPage && mode === 'new-tab' && hasMethod(workspace, 'openTab')) {
+            const { route, models, query, title } = tabForItem(item);
+            return workspace.openTab(route, { models, query, title });
         }
 
         return activateItem(this.router, { ...item, providerId: provider.id });
+    }
+
+    /** The URL of a page result, or null when the router does not know its route. */
+    urlForTab({ route, models, query }) {
+        try {
+            return this.router.urlFor(route, ...models, { queryParams: query });
+        } catch {
+            return null;
+        }
     }
 
     @action highlight(index) {
@@ -300,7 +352,7 @@ export default class CommandPaletteComponent extends Component {
             case 'Enter':
                 event.preventDefault();
                 if (count) {
-                    this.activate(this.results[this.activeIndex]);
+                    this.activate(this.results[this.activeIndex], { beside: event.shiftKey && this.canSplit });
                 }
                 break;
             case 'Tab':

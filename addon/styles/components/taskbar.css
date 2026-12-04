@@ -238,6 +238,17 @@
     text-overflow: ellipsis;
 }
 
+/* A split tab (C2) names both pages, "Orders · Map ⧉ Scheduler": each title gets less room. */
+.fb-taskbar-tab-split {
+    flex: none;
+    opacity: 0.45;
+}
+
+.fb-taskbar-tab-split ~ .fb-taskbar-tab-title,
+.fb-taskbar-tab-main:has(.fb-taskbar-tab-split) > .fb-taskbar-tab-title {
+    max-width: 120px;
+}
+
 .fb-taskbar-tab-badge {
     padding: 1px 6px;
     border-radius: 6px;

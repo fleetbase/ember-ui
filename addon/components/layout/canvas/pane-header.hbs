@@ -1,0 +1,9 @@
+<div class="fb-pane-header" ...attributes>
+    <span class="fb-pane-header-dot" style={{@dotStyle}} aria-hidden="true"></span>
+    <strong class="fb-pane-header-title" data-test-pane-title>{{@title}}</strong>
+    {{#if @subtitle}}
+        <span class="fb-pane-header-subtitle" data-test-pane-subtitle>{{@subtitle}}</span>
+    {{/if}}
+    <div class="fb-pane-header-spacer"></div>
+    {{yield}}
+</div>

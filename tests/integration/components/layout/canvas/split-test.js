@@ -1,0 +1,376 @@
+import { module, test } from 'qunit';
+import { setupRenderingTest } from 'dummy/tests/helpers';
+import { render, click, settled, triggerEvent, triggerKeyEvent, find, focus, waitUntil } from '@ember/test-helpers';
+import { hbs } from 'ember-cli-htmlbars';
+import EmberObject from '@ember/object';
+import Evented from '@ember/object/evented';
+import { setupShellTheme } from '@fleetbase/ember-ui/test-support';
+import { WorkspaceStub } from '../../../../helpers/workspace-stub';
+import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
+import { SPLIT_KEY_STEP, SPLIT_LIMITS, SPLIT_GAP } from '@fleetbase/ember-ui/components/layout/canvas/split';
+
+const SPLIT = { url: '/fleet-ops/scheduler', title: 'Scheduler', ratio: 0.6, focus: 'main' };
+
+/** The pane instance's router: it moves when told to and says so. */
+class PaneRouter extends EmberObject.extend(Evented) {
+    transitions = [];
+
+    transitionTo(url) {
+        this.transitions.push(url);
+        this.currentURL = url;
+        this.trigger('routeDidChange');
+    }
+}
+
+/**
+ * Stands in for `bootSplitPane`: records the boot, draws a page into the pane
+ * and returns an instance with a router and a context bar.
+ */
+function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { label: 'Scheduler' }] } = {}) {
+    return async (owner, element, url) => {
+        context.booted.push({ owner, url });
+        if (fail) {
+            throw new Error('no such page');
+        }
+
+        const router = PaneRouter.create({ currentURL: url });
+        const contextBar = { crumbs };
+        context.paneRouter = router;
+        context.paneContextBar = contextBar;
+        element.innerHTML = '<p class="pane-page">pane page</p>';
+
+        return {
+            isDestroyed: false,
+            lookup(name) {
+                return { 'service:router': router, 'service:context-bar': contextBar }[name] ?? null;
+            },
+            destroy() {
+                this.isDestroyed = true;
+                context.destroyed++;
+            },
+        };
+    };
+}
+
+/** The pane boots asynchronously: wait until it has, or has failed to. */
+async function waitForPane(context) {
+    await waitUntil(() => context.booted.length > 0 && !find('[data-test-pane-subtitle]')?.textContent.includes('loading'));
+    await settled();
+}
+
+function splitCalls(workspace) {
+    return workspace.calls.filter(([method]) => method.toLowerCase().includes('split'));
+}
+
+module('Integration | Component | layout/canvas/split', function (hooks) {
+    setupRenderingTest(hooks);
+    setupShellTheme(hooks);
+
+    hooks.beforeEach(function () {
+        this.owner.register('service:workspace', WorkspaceStub);
+        this.workspace = this.owner.lookup('service:workspace');
+        this.booted = [];
+        this.destroyed = 0;
+        this.boot = fakeBoot(this);
+        this.setSplit = (split) => this.workspace.setSplit(split);
+    });
+
+    module('Layout::Canvas', function () {
+        test('without a split the stage is the whole canvas and nothing else renders', async function (assert) {
+            await render(hbs`<Layout::Canvas><p class="page">Orders</p></Layout::Canvas>`);
+            assert.dom('.fb-canvas').doesNotHaveClass('is-split');
+            assert.dom('.fb-canvas-stage').doesNotHaveAttribute('aria-label');
+            assert.dom('[data-test-split-main-header]').doesNotExist();
+            assert.dom('[data-test-split-pane]').doesNotExist();
+            assert.dom('[data-test-split-separator]').doesNotExist();
+        });
+
+        test('a split pane instance never splits again', async function (assert) {
+            this.owner.register(SPLIT_PANE, { url: '/x' }, { instantiate: false });
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas />`);
+            assert.dom('.fb-canvas').doesNotHaveClass('is-split');
+        });
+
+        test('with a split the page is the left pane, with its header', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}}><p class="page">Orders</p></Layout::Canvas>`);
+
+            assert.dom('.fb-canvas').hasClass('is-split');
+            assert.strictEqual(find('.fb-canvas').style.getPropertyValue('--fb-split-ratio').trim(), '0.6');
+            assert.dom('.fb-canvas-stage').hasClass('is-focused').hasAttribute('aria-label', 'Left pane: Orders · Map (focused)');
+            assert.dom('[data-test-split-main-header] [data-test-pane-title]').hasText('Orders · Map');
+            assert.dom('[data-test-split-main-header] [data-test-pane-subtitle]').hasText('focused');
+            assert.dom('.fb-canvas-stage .page').hasText('Orders', 'the page stays in the stage');
+            assert.strictEqual(find('[data-test-split-main-header] .fb-pane-header-dot').style.backgroundColor, 'rgb(59, 130, 246)', 'the dot is the tab colour');
+        });
+
+        test('the panes and the divider sit side by side in the content area', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<div class="host"><Layout::Canvas @splitBoot={{this.boot}} /></div>`);
+            const host = find('.host');
+            host.style.width = '1440px';
+            host.style.height = '900px';
+            await settled();
+
+            // Offsets, not client rects: the test container is zoomed.
+            const canvas = find('.fb-canvas');
+            const stage = find('.fb-canvas-stage');
+            const separator = find('[data-test-split-separator]');
+            const pane = find('[data-test-split-pane]');
+            const right = (element) => element.offsetLeft + element.offsetWidth;
+
+            assert.strictEqual(stage.offsetLeft, 82, 'the left pane starts at the content inset');
+            assert.strictEqual(stage.offsetTop, 64);
+            assert.strictEqual(stage.offsetWidth, Math.round((1440 - 82 - 12 - SPLIT_GAP) * 0.6), '60% of the room after the divider');
+            assert.strictEqual(separator.offsetLeft, right(stage), 'the divider follows it');
+            assert.strictEqual(separator.offsetWidth, SPLIT_GAP);
+            assert.strictEqual(pane.offsetLeft, right(separator), 'then the right pane');
+            assert.strictEqual(canvas.clientWidth - right(pane), 12, 'up to the right inset');
+            assert.strictEqual(canvas.clientHeight - pane.offsetTop - pane.offsetHeight, 80, 'above the taskbar');
+            assert.strictEqual(getComputedStyle(find('[data-test-split-main-header]')).height, '40px');
+            assert.strictEqual(getComputedStyle(find('.fb-canvas-stage')).borderRadius, '16px');
+            assert.notStrictEqual(getComputedStyle(find('.fb-canvas-stage')).transform, 'none', 'each pane contains what its page fixes to the screen');
+        });
+
+        test('swap and maximize', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
+
+            await click('[data-test-split-swap]');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['swapSplit']]);
+
+            assert.dom('[data-test-split-maximize]').hasAttribute('aria-label', 'Maximize pane').hasText('⤢');
+            await click('[data-test-split-maximize]');
+            assert.dom('.fb-canvas').hasClass('is-split-maximized');
+            assert.dom('[data-test-split-pane]').exists('the pane stays alive');
+            assert.strictEqual(getComputedStyle(find('[data-test-split-pane]')).visibility, 'hidden');
+            assert.dom('[data-test-split-maximize]').hasAttribute('aria-label', 'Restore split').hasText('⤡');
+
+            this.workspace.focusTab('scheduler');
+            this.setSplit({ ...SPLIT });
+            await settled();
+            assert.dom('.fb-canvas').doesNotHaveClass('is-split-maximized', 'maximizing is per tab');
+
+            this.workspace.focusTab('orders-map');
+            await settled();
+            await click('[data-test-split-maximize]');
+            assert.dom('.fb-canvas').doesNotHaveClass('is-split-maximized');
+        });
+
+        test('pointing at a pane focuses it', async function (assert) {
+            this.setSplit({ ...SPLIT, focus: 'split' });
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
+            assert.dom('.fb-canvas-stage').doesNotHaveClass('is-focused');
+            assert.dom('[data-test-split-pane]').hasClass('is-focused').hasAttribute('aria-label', 'Right pane: Scheduler (focused)');
+            assert.dom('[data-test-split-main-header] [data-test-pane-subtitle]').doesNotExist();
+
+            await triggerEvent('.fb-canvas-stage', 'pointerdown');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['updateSplit', { focus: 'main' }]]);
+            assert.dom('.fb-canvas-stage').hasClass('is-focused');
+
+            await triggerEvent('.fb-canvas-stage', 'pointerdown');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['updateSplit', { focus: 'main' }]], 'already focused: no change');
+
+            await triggerEvent('[data-test-split-pane]', 'pointerdown');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['updateSplit', { focus: 'split' }]]);
+            const count = splitCalls(this.workspace).length;
+            await focus('[data-test-split-close]');
+            assert.strictEqual(splitCalls(this.workspace).length, count, 'focusing inside the focused pane changes nothing');
+        });
+    });
+
+    module('the right pane', function () {
+        test('it boots the split page into its body and names it from the page', async function (assert) {
+            this.setSplit({ ...SPLIT, title: null });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.strictEqual(this.booted.length, 1);
+            assert.strictEqual(this.booted[0].owner, this.owner, 'a second instance of this application');
+            assert.strictEqual(this.booted[0].url, '/fleet-ops/scheduler');
+            assert.dom('[data-test-split-pane-body] .pane-page').hasText('pane page');
+            assert.dom('[data-test-split-pane-header] [data-test-pane-title]').hasText('Scheduler', 'the last crumb of the pane');
+            assert.deepEqual(splitCalls(this.workspace), [
+                ['updateSplit', { url: '/fleet-ops/scheduler' }],
+                ['updateSplit', { title: 'Scheduler' }],
+            ]);
+        });
+
+        test('it shows the split title or URL until the page names itself, and says it is loading', async function (assert) {
+            let resolve;
+            this.slowBoot = (...args) => new Promise((done) => (resolve = () => done(this.boot(...args))));
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} />`);
+            assert.dom('[data-test-pane-title]').hasText('Scheduler');
+            assert.dom('[data-test-pane-subtitle]').hasText('loading…');
+
+            this.setSplit({ ...SPLIT, title: null });
+            await settled();
+            assert.dom('[data-test-pane-title]').hasText('/fleet-ops/scheduler');
+            resolve();
+            await settled();
+            assert.dom('[data-test-pane-subtitle]').doesNotExist();
+        });
+
+        test('crumbs with a tab title, and none at all', async function (assert) {
+            this.boot = fakeBoot(this, { crumbs: [{ label: 'Orders', tabTitle: 'Orders · Map' }] });
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+            assert.dom('[data-test-pane-title]').hasText('Orders · Map');
+
+            this.paneContextBar.crumbs = null;
+            this.paneRouter.transitionTo('/fleet-ops/scheduler');
+            await settled();
+            assert.dom('[data-test-pane-title]').hasText('Orders · Map', 'the saved title, without crumbs');
+        });
+
+        test('as the pane moves, the split follows it', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+            this.workspace.calls = [];
+
+            this.paneContextBar.crumbs = [{ label: 'Fleet-Ops' }, { label: 'Fleet Schedule' }];
+            this.paneRouter.transitionTo('/fleet-ops/scheduler/fleet-schedule');
+            await settled();
+            assert.deepEqual(splitCalls(this.workspace), [
+                ['updateSplit', { url: '/fleet-ops/scheduler/fleet-schedule' }],
+                ['updateSplit', { title: 'Fleet Schedule' }],
+            ]);
+            assert.deepEqual(this.paneRouter.transitions, ['/fleet-ops/scheduler/fleet-schedule'], 'no second transition for its own move');
+
+            this.workspace.calls = [];
+            this.paneRouter.currentURL = 'about:blank';
+            this.paneRouter.trigger('routeDidChange');
+            await settled();
+            assert.deepEqual(splitCalls(this.workspace), [], 'a URL that is not a path is not kept');
+        });
+
+        test('pointing the split elsewhere moves the pane', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/operations/orders' });
+            await settled();
+            assert.deepEqual(this.paneRouter.transitions, ['/fleet-ops/operations/orders']);
+            assert.strictEqual(this.booted.length, 1, 'the same instance');
+        });
+
+        test('own tab and close; the instance goes with the pane', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            this.show = true;
+            await render(hbs`{{#if this.show}}<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />{{/if}}`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-own-tab]').hasText('↗ Own tab').hasAttribute('aria-label', 'Open as its own tab');
+            await click('[data-test-split-own-tab]');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['openSplitAsTab']]);
+
+            assert.dom('[data-test-split-close]').hasText('×').hasAttribute('aria-label', 'Close pane');
+            await click('[data-test-split-close]');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['closeSplit']]);
+
+            const body = find('[data-test-split-pane-body]');
+            this.set('show', false);
+            await settled();
+            assert.strictEqual(this.destroyed, 1, 'the pane instance is destroyed');
+            assert.strictEqual(body.childElementCount, 0, 'and its page removed');
+        });
+
+        test('a pane closed while it boots destroys the instance it gets', async function (assert) {
+            let resolve;
+            this.slowBoot = (...args) => new Promise((done) => (resolve = () => done(this.boot(...args))));
+            this.setSplit({ ...SPLIT });
+            this.show = true;
+            await render(hbs`{{#if this.show}}<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} />{{/if}}`);
+            this.set('show', false);
+            await settled();
+            resolve();
+            await settled();
+            assert.strictEqual(this.destroyed, 1);
+        });
+
+        test('a page that cannot open says so', async function (assert) {
+            this.boot = fakeBoot(this, { fail: true });
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+            assert.dom('[data-test-split-pane-error]').hasText('This page could not open here: no such page');
+            assert.dom('[data-test-pane-subtitle]').doesNotExist();
+        });
+    });
+
+    module('the divider', function (hooks) {
+        hooks.beforeEach(async function () {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<div class="host"><Layout::Canvas @splitBoot={{this.boot}} /></div>`);
+            await waitForPane(this);
+            this.ratios = () =>
+                splitCalls(this.workspace)
+                    .filter(([, changes]) => changes && 'ratio' in changes)
+                    .map(([, changes]) => changes.ratio);
+        });
+
+        test('it is a labelled, focusable separator', async function (assert) {
+            assert
+                .dom('[data-test-split-separator]')
+                .hasAttribute('role', 'separator')
+                .hasAttribute('aria-orientation', 'vertical')
+                .hasAttribute('aria-label', 'Resize panes, 60 / 40')
+                .hasAttribute('aria-valuenow', '60')
+                .hasAttribute('aria-valuemin', '25')
+                .hasAttribute('aria-valuemax', '75')
+                .hasAttribute('tabindex', '0');
+        });
+
+        test('arrows move it by a step, Home and End to the limits', async function (assert) {
+            assert.strictEqual(SPLIT_KEY_STEP, 0.05);
+            assert.deepEqual(SPLIT_LIMITS, { min: 0.25, max: 0.75 });
+
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'ArrowLeft');
+            assert.dom('[data-test-split-separator]').hasAttribute('aria-label', 'Resize panes, 55 / 45');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'ArrowRight');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'Home');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'End');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'End');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'ArrowRight');
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'Enter');
+
+            const ratios = this.ratios().map((ratio) => Math.round(ratio * 100) / 100);
+            assert.deepEqual(ratios, [0.55, 0.6, 0.25, 0.75, 0.75, 0.75], 'clamped at the limits; other keys do nothing');
+        });
+
+        test('dragging it sets the ratio from the pointer', async function (assert) {
+            const host = find('.host');
+            host.style.width = '1440px';
+            host.style.height = '900px';
+            await settled();
+
+            const separator = find('[data-test-split-separator]');
+            const stage = find('.fb-canvas-stage').getBoundingClientRect();
+            const pane = find('[data-test-split-pane]').getBoundingClientRect();
+            const width = pane.right - stage.left - SPLIT_GAP;
+
+            await triggerEvent(separator, 'pointermove', { clientX: 500, pointerId: 1 });
+            assert.deepEqual(this.ratios(), [], 'no drag yet');
+
+            await triggerEvent(separator, 'pointerdown', { clientX: separator.getBoundingClientRect().left + 5, pointerId: 1 });
+            assert.dom(separator).hasClass('is-dragging');
+            const x = stage.left + width / 2 + SPLIT_GAP / 2;
+            await triggerEvent(separator, 'pointermove', { clientX: x, pointerId: 1 });
+            assert.strictEqual(Math.round(this.ratios().pop() * 100), 50, 'the middle is 50 / 50');
+            await triggerEvent(separator, 'pointermove', { clientX: 0, pointerId: 1 });
+            assert.strictEqual(this.ratios().pop(), SPLIT_LIMITS.min, 'clamped');
+
+            await triggerEvent(separator, 'pointerup', { pointerId: 1 });
+            assert.dom(separator).doesNotHaveClass('is-dragging');
+            const count = this.ratios().length;
+            await triggerEvent(separator, 'pointermove', { clientX: x, pointerId: 1 });
+            await triggerEvent(separator, 'pointerup', { pointerId: 1 });
+            assert.strictEqual(this.ratios().length, count, 'nothing after the drag ends');
+        });
+    });
+});

@@ -30,6 +30,205 @@
     overflow: auto;
 }
 
+/* The stage holds the page (backdrop and content). Outside a split it spans the
+   canvas and adds no stacking context: its layers stack with the chrome. */
+.fb-canvas-stage {
+    position: absolute;
+    inset: 0;
+}
+
+/* ── Split view (C2) ─────────────────────────────────────────────────────
+   Layout::Canvas::Split. The stage becomes the left pane and a second app
+   instance fills the right one. Both panes sit where the content layer would,
+   with a 10px divider between them; the left takes --fb-split-ratio of the
+   width. Each pane is a containing block (transform), so what its page fixes to
+   the screen (sheets, toolbars) stays inside it, at the pane's own insets. */
+.fb-canvas.is-split {
+    --fb-split-top: var(--fb-inset-top);
+    --fb-split-left: var(--fb-inset-left);
+    --fb-split-right: var(--fb-inset-right);
+    --fb-split-bottom: var(--fb-inset-bottom);
+    --fb-split-gap: 10px;
+    --fb-split-main: calc((100% - var(--fb-split-left) - var(--fb-split-right) - var(--fb-split-gap)) * var(--fb-split-ratio, 0.6));
+}
+
+.fb-canvas.is-split-maximized {
+    --fb-split-main: calc(100% - var(--fb-split-left) - var(--fb-split-right));
+}
+
+.fb-canvas.is-split > .fb-canvas-stage,
+.fb-canvas.is-split > .fb-split-pane {
+    top: var(--fb-split-top);
+    bottom: var(--fb-split-bottom);
+    z-index: var(--fb-z-content);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-pane);
+    transform: translateZ(0);
+    /* The page inside lays out against the pane, below its 40px header. */
+    --fb-inset-top: 52px;
+    --fb-inset-left: 12px;
+    --fb-inset-right: 12px;
+    --fb-inset-bottom: 12px;
+}
+
+.fb-canvas.is-split > .fb-canvas-stage {
+    left: var(--fb-split-left);
+    width: var(--fb-split-main);
+}
+
+.fb-canvas.is-split > .fb-canvas-stage > .fb-canvas-backdrop {
+    top: 40px;
+}
+
+.fb-canvas.is-split > .fb-split-pane {
+    position: absolute;
+    left: calc(var(--fb-split-left) + var(--fb-split-main) + var(--fb-split-gap));
+    right: var(--fb-split-right);
+}
+
+.fb-canvas.is-split > .fb-canvas-stage.is-focused,
+.fb-canvas.is-split > .fb-split-pane.is-focused {
+    border-color: var(--fb-accent);
+    box-shadow:
+        0 0 0 3px var(--fb-focus-ring-soft),
+        var(--fb-shadow-pane);
+}
+
+.fb-canvas.is-split-maximized > .fb-split-pane,
+.fb-canvas.is-split-maximized > .fb-split-separator {
+    visibility: hidden;
+}
+
+.fb-split-separator {
+    position: absolute;
+    top: var(--fb-split-top);
+    bottom: var(--fb-split-bottom);
+    left: calc(var(--fb-split-left) + var(--fb-split-main));
+    z-index: var(--fb-z-content);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--fb-split-gap);
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.fb-split-separator-grip {
+    width: 4px;
+    height: 56px;
+    border-radius: 2px;
+    background-color: var(--fb-split-grip);
+}
+
+.fb-split-separator:hover .fb-split-separator-grip,
+.fb-split-separator.is-dragging .fb-split-separator-grip,
+.fb-split-separator:focus-visible .fb-split-separator-grip {
+    background-color: var(--fb-accent);
+}
+
+.fb-split-separator:focus-visible {
+    outline: none;
+}
+
+/* The pane's page: a second app instance rendering its own canvas, without chrome. */
+.fb-split-pane-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    --fb-inset-top: 12px;
+}
+
+.fb-split-pane-body .fb-canvas[data-console-layout='pane'] {
+    position: absolute;
+    inset: 0;
+    background-color: transparent;
+}
+
+/* A page with a view switch keeps the top row for it. */
+.fb-split-pane-body:has(.fb-canvas-center-slot:not(:empty)) {
+    --fb-inset-top: 64px;
+}
+
+.fb-split-pane-error {
+    padding: 12px 14px;
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+/* The 40px header of a split pane: colour dot, title, state, then its buttons. */
+.fb-pane-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-text);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.fb-pane-header-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background-color: var(--fb-accent);
+}
+
+.fb-pane-header-title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.fb-pane-header-subtitle {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-pane-header-spacer {
+    flex: 1;
+}
+
+.fb-pane-header-button {
+    flex: none;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-pane-header-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-pane-header-button:hover,
+.fb-pane-header-icon:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
 /* The chrome layer spans the canvas but never swallows a click meant for the
    map or content below; only the chrome pieces themselves take the pointer. */
 .fb-canvas-chrome {
@@ -107,16 +306,16 @@
 /* Over a live backdrop, the content layer's empty area passes the pointer to
    the map; the cards and sheets inside it still take it. A page wrapper that
    spans the whole content area can opt out with `fb-canvas-passthrough`. */
-.fb-canvas:has(.fb-canvas-backdrop-slot.is-active) > .fb-canvas-content {
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content {
     pointer-events: none;
 }
 
-.fb-canvas:has(.fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > *,
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > *,
 .fb-canvas-passthrough > * {
     pointer-events: auto;
 }
 
-.fb-canvas:has(.fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > .fb-canvas-passthrough,
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > .fb-canvas-passthrough,
 .fb-canvas-passthrough {
     pointer-events: none;
 }

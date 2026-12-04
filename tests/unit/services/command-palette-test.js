@@ -44,6 +44,19 @@ module('Unit | Service | command-palette', function (hooks) {
         assert.false(this.service.hasHost);
     });
 
+    test('openInSplit opens in split mode until closed', function (assert) {
+        assert.false(this.service.isSplitMode);
+        this.service.openInSplit('pages');
+        assert.true(this.service.isOpen);
+        assert.strictEqual(this.service.scope, 'pages');
+        assert.true(this.service.isSplitMode);
+        assert.false(this.service.isNewTabMode);
+        this.service.close();
+        assert.false(this.service.isSplitMode);
+        this.service.openInSplit();
+        assert.strictEqual(this.service.scope, null);
+    });
+
     test('openInNewTab opens in new-tab mode until closed', function (assert) {
         assert.strictEqual(this.service.mode, null);
         assert.false(this.service.isNewTabMode);

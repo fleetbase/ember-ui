@@ -23,7 +23,8 @@ module('Integration | Component | layout/canvas', function (hooks) {
         await render(hbs`<Layout::Canvas><p class="page">Orders</p></Layout::Canvas>`);
 
         assert.dom('.fb-canvas').exists();
-        assert.dom('.fb-canvas > [data-canvas-layer]').exists({ count: 3 }, 'only backdrop, centre slot and content render without a chrome block');
+        assert.dom('.fb-canvas [data-canvas-layer]').exists({ count: 3 }, 'only backdrop, centre slot and content render without a chrome block');
+        assert.dom('.fb-canvas > .fb-canvas-stage > [data-canvas-layer]').exists({ count: 2 }, 'the stage holds the backdrop and the content');
         assert.dom('.fb-canvas-center-slot').exists('the centred top-row slot is always there for pages to fill');
         assert.dom('.fb-canvas-backdrop .fb-canvas-dot-grid').exists('the backdrop falls back to the dot grid');
         assert.dom('main.fb-canvas-content').exists('the content layer is the main landmark');
@@ -51,15 +52,16 @@ module('Integration | Component | layout/canvas', function (hooks) {
             </Layout::Canvas>
         `);
 
-        const layers = [...this.element.querySelectorAll('.fb-canvas > [data-canvas-layer]')];
+        const layers = [...this.element.querySelectorAll('.fb-canvas [data-canvas-layer]')];
         assert.deepEqual(
             layers.map((layer) => layer.dataset.canvasLayer),
-            ['backdrop', 'center', 'content', 'chrome'],
-            'layers render lowest first'
+            ['center', 'backdrop', 'content', 'chrome'],
+            'the centre slot renders first, so pages can portal into it'
         );
+        assert.strictEqual(getComputedStyle(find('.fb-canvas-stage')).zIndex, 'auto', 'outside a split the stage adds no stacking context');
         assert.deepEqual(
             layers.map((layer) => getComputedStyle(layer).zIndex),
-            ['0', '3', '1', '2'],
+            ['3', '0', '1', '2'],
             'and stack backdrop < content < chrome < the centred slot (level with the bars, above sheets)'
         );
         assert.dom('.fb-canvas-chrome nav.dock').hasText('dock');
@@ -97,7 +99,10 @@ module('Integration | Component | layout/canvas', function (hooks) {
         const canvas = applyStyle(this.element.querySelector('.fb-canvas'), { width: '1000px', height: '600px' });
         const content = this.element.querySelector('.fb-canvas-content');
 
-        assert.strictEqual(content.offsetParent, canvas, 'content is positioned against the canvas');
+        const stage = this.element.querySelector('.fb-canvas-stage');
+        assert.strictEqual(content.offsetParent, stage, 'content is positioned against the stage');
+        assert.strictEqual(stage.offsetParent, canvas, 'which fills the canvas');
+        assert.deepEqual([stage.offsetLeft, stage.offsetTop, stage.offsetWidth, stage.offsetHeight], [0, 0, 1000, 600]);
         assert.strictEqual(content.offsetLeft, 82, 'left inset');
         assert.strictEqual(content.offsetTop, 64, 'top inset');
         assert.strictEqual(canvas.clientHeight - content.offsetTop - content.offsetHeight, 80, 'bottom inset');

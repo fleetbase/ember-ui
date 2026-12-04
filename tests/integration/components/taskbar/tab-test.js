@@ -97,4 +97,23 @@ module('Integration | Component | taskbar/tab', function (hooks) {
         document.querySelector('.fb-taskbar-tab').dispatchEvent(left);
         assert.false(left.defaultPrevented);
     });
+
+    test('a split tab names both pages', async function (assert) {
+        this.tab = { id: 'orders', title: 'Orders · Map', color: '#2563eb', split: { url: '/fleet-ops/scheduler', title: 'Scheduler', ratio: 0.6 } };
+        await render(hbs`<div role="tablist"><Taskbar::Tab @tab={{this.tab}} @isActive={{true}} /></div>`);
+
+        assert.dom('[role="tab"]').hasAttribute('title', 'Orders · Map ⧉ Scheduler');
+        assert.dom('.fb-taskbar-tab-split').hasText('⧉').hasAttribute('aria-hidden', 'true');
+        assert.dom('.fb-taskbar-tab-dot').exists({ count: 2 });
+        assert.dom('[data-test-taskbar-tab-split]').hasText('Scheduler');
+        assert.dom('[role="tab"] .fb-sr-only').hasText(', split with Scheduler');
+        assert.dom('.fb-taskbar-tab-close').hasAttribute('aria-label', 'Close Orders · Map', 'the close button names the tab');
+
+        this.set('tab', { ...this.tab, split: { url: '/fleet-ops/scheduler', title: null } });
+        assert.dom('[data-test-taskbar-tab-split]').hasText('/fleet-ops/scheduler', 'an untitled split shows its URL');
+
+        this.set('tab', { ...this.tab, split: null });
+        assert.dom('.fb-taskbar-tab-split').doesNotExist();
+        assert.dom('[role="tab"]').hasAttribute('title', 'Orders · Map');
+    });
 });

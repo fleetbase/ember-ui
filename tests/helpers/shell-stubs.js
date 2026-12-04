@@ -22,6 +22,24 @@ export class RouterStub extends Service {
         return Promise.resolve();
     }
 
+    /** `console.fleet-ops.orders` → `/fleet-ops/orders`, models appended, query as a search string; `console.broken` throws. */
+    urlFor(route, ...args) {
+        if (route === 'console.broken') {
+            throw new Error(`There is no route named ${route}`);
+        }
+        const options = args.length && args[args.length - 1]?.queryParams ? args.pop() : { queryParams: {} };
+        const query = new URLSearchParams(options.queryParams ?? {}).toString();
+        const path = [
+            '',
+            ...route
+                .replace(/^console\.?/, '')
+                .split('.')
+                .filter(Boolean),
+            ...args.map((model) => model?.id ?? model),
+        ].join('/');
+        return `${path || '/'}${query ? `?${query}` : ''}`;
+    }
+
     on() {}
     off() {}
 }

@@ -1,0 +1,239 @@
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
+import { getOwner } from '@ember/application';
+import { schedule } from '@ember/runloop';
+import { bootSplitPane, destroySplitPane } from '../../../utils/split-pane';
+
+/** How far one arrow key press moves the divider. */
+export const SPLIT_KEY_STEP = 0.05;
+
+/** Narrowest and widest share of the width the main pane may take (ember-core clamps to the same). */
+export const SPLIT_LIMITS = { min: 0.25, max: 0.75 };
+
+/** The divider's width: the gap between the panes. */
+export const SPLIT_GAP = 10;
+
+function clamp(ratio) {
+    return Math.min(SPLIT_LIMITS.max, Math.max(SPLIT_LIMITS.min, ratio));
+}
+
+/**
+ * `Layout::Canvas::Split` — the divider and the right pane of a split view (C2).
+ *
+ * `Layout::Canvas` renders it while the active tab has a split
+ * (`workspace.activeTab.split`); the canvas's own page becomes the left pane.
+ * The right pane is a second instance of the application, booted into the
+ * pane's body (`utils/split-pane`): its links move its own router, and as it
+ * moves, the split's `url` and `title` follow it, so the taskbar and a reload
+ * find it where it was.
+ *
+ * The divider is a keyboard-operable separator: arrows move it by 5%, Home and
+ * End go to the limits, and it can be dragged.
+ *
+ * `@boot` replaces `bootSplitPane(owner, element, url)` (tests).
+ *
+ * @class LayoutCanvasSplitComponent
+ */
+export default class LayoutCanvasSplitComponent extends Component {
+    @tracked instance = null;
+    @tracked isBooting = false;
+    @tracked bootError = null;
+
+    #element = null;
+    #router = null;
+    #drag = null;
+
+    get split() {
+        return this.args.split;
+    }
+
+    get workspace() {
+        return this.args.workspace;
+    }
+
+    get isFocused() {
+        return this.split?.focus === 'split';
+    }
+
+    /** The pane's own context bar: its crumbs name the pane. */
+    get paneContextBar() {
+        return this.instance && !this.instance.isDestroyed ? this.instance.lookup('service:context-bar') : null;
+    }
+
+    get title() {
+        const crumbs = this.paneContextBar?.crumbs;
+        const last = Array.isArray(crumbs) && crumbs.length ? crumbs[crumbs.length - 1] : null;
+        return last?.tabTitle || last?.label || this.split?.title || this.split?.url || '';
+    }
+
+    get subtitle() {
+        if (this.isBooting) return 'loading…';
+        return this.isFocused ? 'focused' : null;
+    }
+
+    get ratioPercent() {
+        return Math.round((this.split?.ratio ?? 0.6) * 100);
+    }
+
+    get separatorLabel() {
+        return `Resize panes, ${this.ratioPercent} / ${100 - this.ratioPercent}`;
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.#teardown();
+    }
+
+    // ── The pane instance ─────────────────────────────────────────────────
+
+    @action async bootPane(element) {
+        this.#element = element;
+        this.isBooting = true;
+        this.bootError = null;
+
+        try {
+            const boot = this.args.boot ?? bootSplitPane;
+            const instance = await boot(getOwner(this), element, this.split.url);
+            if (this.isDestroying || this.isDestroyed) {
+                destroySplitPane(instance);
+                return;
+            }
+
+            this.instance = instance;
+            this.#router = instance.lookup('service:router');
+            this.#router.on('routeDidChange', this, this.paneRouteDidChange);
+            this.paneRouteDidChange();
+        } catch (error) {
+            /* istanbul ignore else -- a pane torn down mid-boot */
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.bootError = error?.message ?? String(error);
+            }
+        } finally {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.isBooting = false;
+            }
+        }
+    }
+
+    /** The pane moved: the split keeps its URL now, and its title once the page has drawn its crumbs. */
+    paneRouteDidChange() {
+        const url = this.#router?.currentURL;
+        if (typeof url === 'string' && url.startsWith('/')) {
+            this.workspace?.updateSplit({ url });
+        }
+
+        schedule('afterRender', this, this.#saveTitle);
+    }
+
+    /** The split was pointed somewhere else (a swap, another split opened): take the pane there. */
+    @action followUrl() {
+        const url = this.split?.url;
+        if (!this.#router || !url || this.#router.currentURL === url) {
+            return;
+        }
+
+        this.#router.transitionTo(url);
+    }
+
+    #saveTitle() {
+        if (this.isDestroying || this.isDestroyed || !this.split) {
+            return;
+        }
+
+        const title = this.title;
+        if (title && title !== this.split.title && title !== this.split.url) {
+            this.workspace?.updateSplit({ title });
+        }
+    }
+
+    #teardown() {
+        this.#router?.off('routeDidChange', this, this.paneRouteDidChange);
+        this.#router = null;
+        destroySplitPane(this.instance);
+        this.instance = null;
+        this.#element?.replaceChildren();
+        this.#element = null;
+    }
+
+    // ── Pane controls ─────────────────────────────────────────────────────
+
+    @action focusPane() {
+        if (this.split && !this.isFocused) {
+            this.workspace?.updateSplit({ focus: 'split' });
+        }
+    }
+
+    @action openAsTab() {
+        this.workspace?.openSplitAsTab();
+    }
+
+    @action close() {
+        this.workspace?.closeSplit();
+    }
+
+    // ── The divider ───────────────────────────────────────────────────────
+
+    #setRatio(ratio) {
+        this.workspace?.updateSplit({ ratio: clamp(ratio) });
+    }
+
+    @action onSeparatorKeydown(event) {
+        const ratio = this.split?.ratio ?? 0.6;
+        const moves = {
+            ArrowLeft: ratio - SPLIT_KEY_STEP,
+            ArrowRight: ratio + SPLIT_KEY_STEP,
+            Home: SPLIT_LIMITS.min,
+            End: SPLIT_LIMITS.max,
+        };
+
+        if (!(event.key in moves)) {
+            return;
+        }
+
+        event.preventDefault();
+        this.#setRatio(moves[event.key]);
+    }
+
+    @action startDrag(event) {
+        const separator = event.currentTarget;
+        const stage = separator.parentElement?.querySelector(':scope > .fb-canvas-stage');
+        const pane = separator.nextElementSibling;
+        if (!stage || !pane) {
+            return;
+        }
+
+        event.preventDefault();
+        const left = stage.getBoundingClientRect().left;
+        const right = pane.getBoundingClientRect().right;
+        this.#drag = { left, width: right - left - SPLIT_GAP };
+        try {
+            separator.setPointerCapture?.(event.pointerId);
+        } catch {
+            // A pointer the browser no longer tracks: the drag still follows moves over the divider.
+        }
+        separator.classList.add('is-dragging');
+    }
+
+    @action drag(event) {
+        if (!this.#drag || this.#drag.width <= 0) {
+            return;
+        }
+
+        this.#setRatio((event.clientX - this.#drag.left - SPLIT_GAP / 2) / this.#drag.width);
+    }
+
+    @action endDrag(event) {
+        if (!this.#drag) {
+            return;
+        }
+
+        this.#drag = null;
+        try {
+            event.currentTarget.releasePointerCapture?.(event.pointerId);
+        } catch {
+            // Not captured.
+        }
+        event.currentTarget.classList.remove('is-dragging');
+    }
+}

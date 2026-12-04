@@ -2,6 +2,9 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { getOwner } from '@ember/application';
+import { htmlSafe } from '@ember/template';
+import { isSplitPane } from '../../utils/split-pane';
 
 /** The inset from the screen edge plus the gap kept between top-row bars. */
 export const TOP_ROW_GAPS = 24;
@@ -26,11 +29,20 @@ export const TOP_ROW_MIN_SIDE = 280;
  * running under it. When the row is too narrow for all three, the canvas gets
  * `has-stacked-center`: the centred item drops to a row of its own and the
  * content inset grows to match.
+ *
+ * The page (backdrop and content) is in the stage. While the active workspace
+ * tab has a split view (C2, `workspace.activeTab.split`), the stage becomes the
+ * left pane, with a header to swap the panes or maximize this one, and
+ * `Layout::Canvas::Split` renders the divider and the right pane, a second app
+ * instance. `@splitBoot` replaces how that instance boots (tests).
  */
 export default class LayoutCanvasComponent extends Component {
     @service shell;
     @tracked centerWidth = 0;
     @tracked isCenterStacked = false;
+
+    /** The tab whose split pane is hidden, its own page taking the canvas (the split is kept). */
+    @tracked maximizedTabId = null;
 
     resizeObserver = null;
 
@@ -44,6 +56,68 @@ export default class LayoutCanvasComponent extends Component {
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         this.shell.canvasWillUnmount();
+    }
+
+    /** The taskbar workspace, when ember-core provides one. */
+    get workspace() {
+        return getOwner(this)?.lookup('service:workspace') ?? null;
+    }
+
+    /**
+     * The active tab's split view (C2), `{ url, title, ratio, focus }`, or null.
+     * A canvas inside a split pane never splits again.
+     */
+    get split() {
+        if (isSplitPane(getOwner(this))) {
+            return null;
+        }
+
+        return this.workspace?.activeTab?.split ?? null;
+    }
+
+    get isSplit() {
+        return this.split !== null;
+    }
+
+    /** The split is kept, and its pane stays alive, but the tab's own page has the canvas. */
+    get isMaximized() {
+        return this.isSplit && this.maximizedTabId !== null && this.maximizedTabId === this.workspace?.activeTab?.id;
+    }
+
+    /** The main pane's share of the width, for the stage's CSS. */
+    get splitStyle() {
+        if (!this.isSplit) {
+            return null;
+        }
+
+        return htmlSafe(`--fb-split-ratio: ${this.split.ratio};`);
+    }
+
+    get mainTitle() {
+        return this.workspace?.activeTab?.title ?? '';
+    }
+
+    get mainColor() {
+        const color = this.workspace?.activeTab?.color;
+        return color ? htmlSafe(`background-color: ${color};`) : null;
+    }
+
+    get isMainFocused() {
+        return this.split?.focus !== 'split';
+    }
+
+    @action focusMain() {
+        if (this.split && this.split.focus !== 'main') {
+            this.workspace.updateSplit({ focus: 'main' });
+        }
+    }
+
+    @action swapSplit() {
+        this.workspace?.swapSplit();
+    }
+
+    @action toggleMaximized() {
+        this.maximizedTabId = this.isMaximized ? null : (this.workspace?.activeTab?.id ?? null);
     }
 
     get centerWidthPx() {

@@ -3,6 +3,7 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, findAll, find, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
+import { setupWorkspaceStub } from '../../../helpers/workspace-stub';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 
 function crumbTexts() {
@@ -161,6 +162,71 @@ module('Integration | Component | layout/context-bar', function (hooks) {
                 assert.strictEqual(getComputedStyle(bar).borderTopLeftRadius, '14px', 'the chrome radius token');
                 assert.notStrictEqual(getComputedStyle(bar).backgroundColor, 'rgba(0, 0, 0, 0)', 'the chrome surface token');
             });
+        });
+    });
+
+    module('in a split view (C2)', function (hooks) {
+        setupShellStubs(hooks, { contextBar: true });
+        setupWorkspaceStub(hooks);
+
+        hooks.beforeEach(function () {
+            this.contextBar = this.owner.lookup('service:context-bar');
+            this.contextBar.setCrumbs([{ label: 'Fleet-Ops', route: 'console.fleet-ops' }, { label: 'Map' }]);
+            this.workspace.setSplit({ url: '/fleet-ops/scheduler', title: 'Scheduler', ratio: 0.6, focus: 'main' });
+        });
+
+        test('the split page ends the trail after a ⧉, and a chip names the ratio', async function (assert) {
+            await render(hbs`<Layout::ContextBar />`);
+
+            assert.deepEqual(crumbTexts(), ['Fleet-Ops', '› Map', '⧉ Scheduler']);
+            assert.dom('.fb-crumb.is-split').hasClass('is-current');
+            assert.dom('.fb-chip.is-menu').hasText('Split 60 / 40');
+
+            this.workspace.setSplit({ url: '/fleet-ops/scheduler', title: null, ratio: 0.7, focus: 'main' });
+            await settled();
+            assert.deepEqual(crumbTexts(), ['Fleet-Ops', '› Map', '⧉ /fleet-ops/scheduler'], 'an untitled split shows its URL');
+            assert.dom('.fb-chip.is-menu').hasText('Split 70 / 30');
+        });
+
+        test('the chip menu sets the ratio, swaps, moves the split page to a tab and closes it', async function (assert) {
+            await render(hbs`<Layout::ContextBar />`);
+            await click('.fb-chip.is-menu');
+
+            const items = () => findAll('.fb-chrome-menu-item');
+            assert.deepEqual(
+                items().map((item) => item.textContent.trim()),
+                ['50 / 50', '60 / 40', '70 / 30', 'Swap panes', 'Open split page as its own tab', 'Close split']
+            );
+            assert.deepEqual(
+                items()
+                    .slice(0, 3)
+                    .map((item) => item.getAttribute('aria-checked')),
+                ['false', 'true', 'false'],
+                'the current ratio is checked'
+            );
+
+            await click(items()[0]);
+            assert.deepEqual(this.workspace.calls.slice(-1), [['updateSplit', { ratio: 0.5 }]]);
+
+            for (const [index, call] of [
+                [3, 'swapSplit'],
+                [4, 'openSplitAsTab'],
+                [5, 'closeSplit'],
+            ]) {
+                this.workspace.setSplit({ url: '/fleet-ops/scheduler', title: 'Scheduler', ratio: 0.6, focus: 'main' });
+                await settled();
+                await click('.fb-chip.is-menu');
+                await click(items()[index]);
+                assert.deepEqual(this.workspace.calls.slice(-1), [[call]]);
+            }
+        });
+
+        test('crumbs and chips passed in are left as they are', async function (assert) {
+            this.crumbs = [{ label: 'Given' }];
+            this.chips = [{ label: 'chip', tone: 'ok' }];
+            await render(hbs`<Layout::ContextBar @crumbs={{this.crumbs}} @chips={{this.chips}} />`);
+            assert.deepEqual(crumbTexts(), ['Given']);
+            assert.dom('.fb-chip').exists({ count: 1 });
         });
     });
 });

@@ -1,4 +1,6 @@
 import Component from '@glimmer/component';
+import { getOwner } from '@ember/application';
+import { renderRootOf } from '../../../utils/split-pane';
 
 /**
  * `Layout::Canvas::CenterSlot` — renders its block in the canvas' centred top-row
@@ -13,6 +15,7 @@ export default class LayoutCanvasCenterSlotComponent extends Component {
         if (this.args.slot !== undefined) {
             return this.args.slot;
         }
-        return document.querySelector('.fb-canvas-center-slot');
+        // The canvas of this page's own application instance: a split pane has its own.
+        return renderRootOf(getOwner(this)).querySelector('.fb-canvas-center-slot');
     }
 }

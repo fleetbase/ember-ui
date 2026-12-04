@@ -443,9 +443,7 @@ module('Integration | Component | command-palette', function (hooks) {
             await search('o');
             await click(findAll('[role="option"]')[0]);
 
-            assert.deepEqual(this.workspace.calls, [
-                ['openTab', { route: 'console.fleet-ops.orders', models: [], query: { view: 'table' }, title: 'Orders', module: 'fleet-ops', color: '#3b82f6' }],
-            ]);
+            assert.deepEqual(this.workspace.calls, [['openTab', 'console.fleet-ops.orders', { models: [], query: { view: 'table' }, title: 'Orders' }]]);
             assert.deepEqual(this.router.transitions, [], 'the current tab stays where it is');
             assert.strictEqual(this.palette.mode, null, 'closing leaves new-tab mode');
 
@@ -478,6 +476,92 @@ module('Integration | Component | command-palette', function (hooks) {
             await click(findAll('[role="option"]')[0]);
 
             assert.deepEqual(this.router.transitions, [['console.fleet-ops.orders', { queryParams: { view: 'table' } }]]);
+        });
+    });
+
+    module('split mode (C2)', function (hooks) {
+        hooks.beforeEach(function () {
+            this.owner.register('service:workspace', WorkspaceStub);
+            this.workspace = this.owner.lookup('service:workspace');
+            this.splitProvider = {
+                id: 'pages',
+                label: 'Pages',
+                search: () => [
+                    { id: 'scheduler', title: 'Scheduler', route: 'console.fleet-ops.scheduler', query: { view: 'week' } },
+                    { id: 'driver', title: 'Amara', route: 'console.fleet-ops.drivers', models: [{ id: 'd1' }] },
+                    { id: 'broken', title: 'Broken', route: 'console.broken' },
+                    { id: 'run', title: 'Run', action: () => this.actions.push('run') },
+                ],
+            };
+        });
+
+        test('openInSplit labels the dialog and a chosen page opens beside the current one', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.openInSplit();
+            await settled();
+
+            assert.true(this.palette.isSplitMode);
+            assert.dom('[role="dialog"]').hasAttribute('aria-label', 'Open beside this page');
+            assert.dom(INPUT).hasAttribute('placeholder', 'Open beside this page…');
+            assert.dom('[data-test-palette-beside-hint]').doesNotExist('split mode needs no Shift+Enter hint');
+            await search('s');
+            await click(findAll('[role="option"]')[0]);
+
+            assert.deepEqual(this.workspace.calls, [['openSplit', '/fleet-ops/scheduler?view=week', { title: 'Scheduler' }]]);
+            assert.deepEqual(this.router.transitions, [], 'the current page stays');
+            assert.false(this.palette.isSplitMode, 'closing leaves split mode');
+        });
+
+        test('Shift+Enter opens the highlighted page beside the current one', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.open();
+            await settled();
+            assert.dom('[data-test-palette-beside-hint]').hasText('⇧⏎ open beside');
+            await search('a');
+            await triggerKeyEvent(INPUT, 'keydown', 'ArrowDown');
+            await triggerKeyEvent(INPUT, 'keydown', 'Enter', { shiftKey: true });
+
+            assert.deepEqual(this.workspace.calls, [['openSplit', '/fleet-ops/drivers/d1', { title: 'Amara' }]]);
+        });
+
+        test('a page the router cannot name, and an action, run as usual', async function (assert) {
+            this.actions = [];
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            for (const index of [2, 3]) {
+                this.palette.openInSplit();
+                await settled();
+                await search('r');
+                await click(findAll('[role="option"]')[index]);
+            }
+
+            assert.deepEqual(this.workspace.calls, []);
+            assert.deepEqual(this.router.transitions, [['console.broken', { queryParams: {} }]]);
+            assert.deepEqual(this.actions, ['run']);
+        });
+
+        test('without a workspace that splits, Shift+Enter just opens', async function (assert) {
+            this.owner.unregister('service:workspace');
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.open();
+            await settled();
+            assert.dom('[data-test-palette-beside-hint]').doesNotExist();
+            await search('s');
+            await triggerKeyEvent(INPUT, 'keydown', 'Enter', { shiftKey: true });
+
+            assert.deepEqual(this.router.transitions, [['console.fleet-ops.scheduler', { queryParams: { view: 'week' } }]]);
+        });
+
+        test('Cmd+\\ opens the palette in split mode, only when the workspace can split', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            await triggerKeyEvent(document, 'keydown', '\\', { metaKey: true });
+            assert.true(this.palette.isOpen);
+            assert.true(this.palette.isSplitMode);
+            this.palette.close();
+            await settled();
+
+            this.owner.unregister('service:workspace');
+            await triggerKeyEvent(document, 'keydown', '\\', { ctrlKey: true });
+            assert.false(this.palette.isOpen, 'nothing to split with');
         });
     });
 });

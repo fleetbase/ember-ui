@@ -59,6 +59,12 @@
     /* Shadows */
     --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
     --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
+    --fb-shadow-pane: 0 10px 30px rgba(15, 23, 42, 0.12);
+
+    /* Split view (C2): the divider grip and the focused pane's ring */
+    --fb-split-grip: #cbd5e1;
+    --fb-focus-ring-soft: rgba(37, 99, 235, 0.2);
+    --fb-split-label: #2563eb;
 
     /* Pinned table columns (F6): the shadow on the edge of each pinned block */
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(15, 23, 42, 0.18);
@@ -112,6 +118,11 @@
 
     --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
     --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
+    --fb-shadow-pane: 0 10px 30px rgba(0, 0, 0, 0.4);
+
+    --fb-split-grip: #3a4a68;
+    --fb-focus-ring-soft: rgba(59, 130, 246, 0.25);
+    --fb-split-label: #93c5fd;
 
     --fb-sticky-shadow-left: 8px 0 14px -6px rgba(0, 0, 0, 0.6);
     --fb-sticky-shadow-right: -8px 0 14px -6px rgba(0, 0, 0, 0.6);

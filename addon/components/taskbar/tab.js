@@ -31,6 +31,12 @@ export default class TaskbarTabComponent extends Component {
         return this.args.tab.title || 'Untitled';
     }
 
+    /** The name of the page shown beside this tab's own in a split view, if any. */
+    get splitTitle() {
+        const split = this.args.tab?.split;
+        return split ? split.title || split.url : null;
+    }
+
     get badge() {
         const { badge } = this.args.tab;
         return badge === undefined || badge === null || badge === '' ? null : String(badge);

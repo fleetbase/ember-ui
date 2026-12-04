@@ -33,8 +33,22 @@ export default class LayoutContextBarComponent extends Component {
         return optionalService(getOwner(this), 'context-bar');
     }
 
+    get workspace() {
+        return optionalService(getOwner(this), 'workspace');
+    }
+
+    /** The active tab's split view (C2), if any. */
+    get split() {
+        return this.workspace?.activeTab?.split ?? null;
+    }
+
     get crumbs() {
-        const crumbs = this.args.crumbs || (this.contextBar && this.contextBar.crumbs) || [];
+        let crumbs = this.args.crumbs || (this.contextBar && this.contextBar.crumbs) || [];
+        if (this.split && !this.args.crumbs) {
+            // "Fleet-Ops › Map ⧉ Scheduler": the split page's name, after a ⧉, ends the trail.
+            crumbs = [...crumbs, { label: this.split.title || this.split.url, split: true }];
+        }
+
         return crumbs.map((crumb, index) => ({
             ...crumb,
             isFirst: index === 0,
@@ -45,11 +59,40 @@ export default class LayoutContextBarComponent extends Component {
     }
 
     get chips() {
-        const chips = this.args.chips || (this.contextBar && this.contextBar.chips) || [];
+        let chips = this.args.chips || (this.contextBar && this.contextBar.chips) || [];
+        if (this.split && !this.args.chips) {
+            chips = [...chips, this.splitChip];
+        }
+
         return chips.map((chip) => {
             const tone = normalizeTone(chip.tone);
             return { ...chip, tone, isMenu: tone === 'menu' };
         });
+    }
+
+    /** "Split 60 / 40 ▾": the ratios, swap, the split page's own tab, and close. */
+    get splitChip() {
+        const workspace = this.workspace;
+        const percent = Math.round(this.split.ratio * 100);
+        const ratio = (value) => ({
+            label: `${Math.round(value * 100)} / ${Math.round((1 - value) * 100)}`,
+            checked: Math.abs(this.split.ratio - value) < 0.005,
+            action: () => workspace.updateSplit({ ratio: value }),
+        });
+
+        return {
+            label: `Split ${percent} / ${100 - percent}`,
+            tone: 'menu',
+            menu: [
+                ratio(0.5),
+                ratio(0.6),
+                ratio(0.7),
+                { separator: true },
+                { label: 'Swap panes', action: () => workspace.swapSplit() },
+                { label: 'Open split page as its own tab', action: () => workspace.openSplitAsTab() },
+                { label: 'Close split', action: () => workspace.closeSplit() },
+            ],
+        };
     }
 
     @action navigate(crumb) {

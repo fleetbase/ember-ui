@@ -1,0 +1,34 @@
+<div
+    class="fb-split-separator"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label={{this.separatorLabel}}
+    aria-valuenow={{this.ratioPercent}}
+    aria-valuemin="25"
+    aria-valuemax="75"
+    tabindex="0"
+    data-test-split-separator
+    {{on "keydown" this.onSeparatorKeydown}}
+    {{on "pointerdown" this.startDrag}}
+    {{on "pointermove" this.drag}}
+    {{on "pointerup" this.endDrag}}
+    {{on "pointercancel" this.endDrag}}
+>
+    <span class="fb-split-separator-grip" aria-hidden="true"></span>
+</div>
+<section
+    class="fb-split-pane {{if this.isFocused 'is-focused'}}"
+    aria-label="Right pane: {{this.title}}{{if this.isFocused ' (focused)'}}"
+    data-test-split-pane
+    {{on "pointerdown" this.focusPane}}
+    {{on "focusin" this.focusPane}}
+>
+    <Layout::Canvas::PaneHeader @title={{this.title}} @subtitle={{this.subtitle}} data-test-split-pane-header>
+        <button type="button" class="fb-pane-header-button" aria-label="Open as its own tab" data-test-split-own-tab {{on "click" this.openAsTab}}>↗ Own tab</button>
+        <button type="button" class="fb-pane-header-icon" aria-label="Close pane" title="Close pane" data-test-split-close {{on "click" this.close}}>×</button>
+    </Layout::Canvas::PaneHeader>
+    {{#if this.bootError}}
+        <div class="fb-split-pane-error" role="alert" data-test-split-pane-error>This page could not open here: {{this.bootError}}</div>
+    {{/if}}
+    <div class="fb-split-pane-body" data-test-split-pane-body {{did-insert this.bootPane}} {{did-update this.followUrl @split.url}}></div>
+</section>

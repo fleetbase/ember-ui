@@ -25,12 +25,19 @@
         aria-selected={{if @isActive "true" "false"}}
         aria-describedby={{if this.statusText this.statusId}}
         tabindex={{if @isFocusable "0" "-1"}}
-        title={{this.title}}
+        title={{if this.splitTitle (concat this.title " ⧉ " this.splitTitle) this.title}}
         {{on "click" this.activate}}
         {{on "keydown" this.onKeydown}}
     >
         <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
         <span class="fb-taskbar-tab-title">{{this.title}}</span>
+        {{#if this.splitTitle}}
+            {{! A split view (C2): the second page's name after the tab's own. }}
+            <span class="fb-taskbar-tab-split" aria-hidden="true">⧉</span>
+            <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+            <span class="fb-taskbar-tab-title" data-test-taskbar-tab-split>{{this.splitTitle}}</span>
+            <span class="fb-sr-only">, split with {{this.splitTitle}}</span>
+        {{/if}}
         {{#if this.isLive}}
             <span class="fb-taskbar-tab-live" aria-hidden="true"></span>
         {{/if}}

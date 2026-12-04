@@ -64,6 +64,15 @@ export default class CommandPaletteService extends Service {
         return this.mode === 'new-tab';
     }
 
+    /** Opens the palette to pick a page to show beside the current one (a split view, C2). */
+    openInSplit(scope = null) {
+        this.open(scope, { mode: 'split' });
+    }
+
+    get isSplitMode() {
+        return this.mode === 'split';
+    }
+
     close() {
         this.isOpen = false;
         this.mode = null;

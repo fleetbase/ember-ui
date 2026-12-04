@@ -10,7 +10,8 @@ import { tracked } from '@glimmer/tracking';
  * Contract: tracked `workspaces`, `activeWorkspace`, `tabs`, `activeTab`;
  * `openTab`, `closeTab`, `focusTab`, `moveTab`, `pinTab`, `focusNext`,
  * `focusPrev`, `switchWorkspace`, `createWorkspace`, `renameWorkspace`,
- * `deleteWorkspace`, `parkPanel`, `unparkPanel`. Every call is recorded in
+ * `deleteWorkspace`, `parkPanel`, `unparkPanel`, and the split view's
+ * `openSplit`, `updateSplit`, `closeSplit`, `swapSplit`, `openSplitAsTab`. Every call is recorded in
  * `calls` as `[method, ...args]`.
  */
 export const WORKSPACE_TABS = [
@@ -41,9 +42,10 @@ export class WorkspaceStub extends Service {
         return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
     }
 
-    openTab(tab) {
-        this.calls.push(['openTab', tab]);
-        const opened = { id: `new-${this.nextId++}`, pinned: false, parked: [], status: null, badge: null, ...tab };
+    /** ember-core's signature: a route name or URL, then `{ models, query, title, background, leaveAt }`. */
+    openTab(route, options = {}) {
+        this.calls.push(['openTab', route, options]);
+        const opened = { id: `new-${this.nextId++}`, pinned: false, parked: [], status: null, badge: null, route, title: options.title ?? route };
         this.tabs = [...this.tabs, opened];
         this.activeTabId = opened.id;
         return opened;
@@ -116,6 +118,44 @@ export class WorkspaceStub extends Service {
         this.calls.push(['deleteWorkspace', id]);
         this.workspaces = this.workspaces.filter((workspace) => workspace.id !== id);
         this.activeWorkspaceId = this.workspaces[0].id;
+    }
+
+    /** Shows `url` beside the active tab's page (C2), as ember-core does. */
+    openSplit(url, { title, ratio } = {}) {
+        this.calls.push(['openSplit', url, { title }]);
+        const split = { url, title: title ?? null, ratio: ratio ?? this.activeTab?.split?.ratio ?? 0.6, focus: 'split' };
+        this.setSplit(split);
+        return split;
+    }
+
+    updateSplit(changes = {}) {
+        this.calls.push(['updateSplit', changes]);
+        const split = this.activeTab?.split;
+        if (!split) return null;
+        const next = { ...split, ...changes };
+        this.setSplit(next);
+        return next;
+    }
+
+    closeSplit() {
+        this.calls.push(['closeSplit']);
+        const had = Boolean(this.activeTab?.split);
+        this.setSplit(null);
+        return had;
+    }
+
+    swapSplit() {
+        this.calls.push(['swapSplit']);
+        return this.activeTab?.split ?? null;
+    }
+
+    openSplitAsTab() {
+        this.calls.push(['openSplitAsTab']);
+        return null;
+    }
+
+    setSplit(split) {
+        this.tabs = this.tabs.map((tab) => (tab.id === this.activeTabId ? { ...tab, split } : tab));
     }
 
     /** Parks a panel (`{ id, title, ... }`) on the active tab, as ember-core does. */
