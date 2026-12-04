@@ -210,6 +210,18 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).isFocused();
         });
 
+        test('a module button survives the route change it starts, keeping focus and becoming current', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+            const button = find(ITEM('fleet-ops'));
+
+            await click(button);
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await settled();
+
+            assert.strictEqual(find(ITEM('fleet-ops')), button, 'the same element, not a re-rendered one');
+            assert.dom(button).hasClass('is-active').hasClass('is-expanded').isFocused();
+        });
+
         test('choosing a module navigates to it and opens its flyout', async function (assert) {
             await render(hbs`<Layout::Dock />`);
             assert.dom('#fb-dock-flyout').exists().hasAttribute('hidden');

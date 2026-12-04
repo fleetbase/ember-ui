@@ -1,6 +1,6 @@
 <nav class={{this.dockClass}} aria-label="Modules" ...attributes>
     <ul class="fb-dock-items" {{on "keydown" this.onKeydown}}>
-        {{#each this.entries as |entry|}}
+        {{#each this.entries key="id" as |entry|}}
             <li class="fb-dock-slot">
                 <Layout::Dock::Item
                     @entry={{entry}}
