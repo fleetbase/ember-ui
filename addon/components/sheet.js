@@ -50,7 +50,11 @@ const FOCUSABLE = [
  *   `@maxWidth` (960) clamp it and `@onResize(px)` reports the new width
  * - `@onClose` shows × and is called by it and by Escape (when `@closeOnEscape`
  *   is not false); `@showClose={{false}}` hides × when the header has its own
- * - `@onPark` shows the park button and is called by it
+ * - `@onPark` shows the park button (▁) and is called by it; `@onOpenAsTab`
+ *   likewise shows ↗ (open as a tab of its own)
+ * - `@stack` the B3 stack bar for the top sheet: `{ entries: [{ id, title,
+ *   isCurrent }], previous, position, max, back(), activate(id), close(),
+ *   park()?, openAsTab()? }`
  * - `@stackIndex` / `@stackSize` position this sheet in a stack (0 = bottom).
  *   Sheets behind the top one are pushed in by a spine each; clicking a spine
  *   calls `@onActivate`. Their content stays mounted but is `inert`; sheets more
@@ -163,6 +167,15 @@ export default class SheetComponent extends Component {
         return typeof this.args.onPark === 'function';
     }
 
+    get showOpenAsTab() {
+        return typeof this.args.onOpenAsTab === 'function';
+    }
+
+    /** `@stack`, the B3 stack bar, shows on the top sheet only. */
+    get stackBar() {
+        return this.isTop && this.args.stack ? this.args.stack : null;
+    }
+
     get isResizable() {
         return Boolean(this.args.resizable) && this.isTop;
     }
@@ -217,6 +230,19 @@ export default class SheetComponent extends Component {
         if (typeof this.args.onPark === 'function') {
             this.args.onPark();
         }
+    }
+
+    @action openAsTab() {
+        if (typeof this.args.onOpenAsTab === 'function') {
+            this.args.onOpenAsTab();
+        }
+    }
+
+    /** ⇔ on the stack bar: the next of S, M and L, wrapping round. */
+    @action cycleWidth() {
+        const current = this.widthValue;
+        const steps = [SHEET_WIDTHS.sm, SHEET_WIDTHS.md, SHEET_WIDTHS.lg];
+        this.setWidth(steps.find((width) => width > current) ?? steps[0]);
     }
 
     @action activate() {

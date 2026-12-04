@@ -22,6 +22,49 @@
     {{/if}}
 
     <div class="fb-sheet-panel" inert={{this.panelInert}}>
+        {{#if this.stackBar}}
+            {{#let this.stackBar as |stack|}}
+                <div class="fb-sheet-stackbar" data-test-sheet-stackbar>
+                    <button type="button" class="fb-sheet-stackbar-button" aria-label="Back to {{stack.previous.title}}" title="Back" data-test-sheet-stack-back {{on "click" stack.back}}>
+                        <FaIcon @icon="chevron-left" @size="sm" aria-hidden="true" />
+                    </button>
+                    <nav class="fb-sheet-stackbar-crumbs" aria-label="Panel stack">
+                        {{#each stack.entries key="id" as |entry index|}}
+                            {{#if index}}<span class="fb-sheet-stackbar-separator" aria-hidden="true">›</span>{{/if}}
+                            {{#if entry.isCurrent}}
+                                <strong aria-current="true" data-test-sheet-stack-crumb={{entry.id}}>{{entry.title}}</strong>
+                            {{else}}
+                                <button
+                                    type="button"
+                                    class="fb-sheet-stackbar-crumb"
+                                    data-test-sheet-stack-crumb={{entry.id}}
+                                    {{on "click" (fn stack.activate entry.id)}}
+                                >{{entry.title}}</button>
+                            {{/if}}
+                        {{/each}}
+                    </nav>
+                    <span class="fb-sheet-stackbar-count" data-test-sheet-stack-count>{{stack.position}} / {{stack.max}}</span>
+                    {{#if this.isResizable}}
+                        <button type="button" class="fb-sheet-stackbar-button" aria-label="Widen panel" title="S · M · L" data-test-sheet-stack-widen {{on "click" this.cycleWidth}}>
+                            <FaIcon @icon="arrows-left-right" @size="sm" aria-hidden="true" />
+                        </button>
+                    {{/if}}
+                    {{#if stack.park}}
+                        <button type="button" class="fb-sheet-stackbar-button" aria-label="Park stack in taskbar" title="Park" data-test-sheet-stack-park {{on "click" stack.park}}>
+                            <FaIcon @icon="window-minimize" @size="sm" aria-hidden="true" />
+                        </button>
+                    {{/if}}
+                    {{#if stack.openAsTab}}
+                        <button type="button" class="fb-sheet-stackbar-button" aria-label="Open as tab" title="Open as tab" data-test-sheet-stack-tab {{on "click" stack.openAsTab}}>
+                            <FaIcon @icon="up-right-from-square" @size="sm" aria-hidden="true" />
+                        </button>
+                    {{/if}}
+                    <button type="button" class="fb-sheet-stackbar-button" aria-label="Close stack" title="Close stack" data-test-sheet-stack-close {{on "click" stack.close}}>
+                        <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
+                    </button>
+                </div>
+            {{/let}}
+        {{/if}}
         <header class="fb-sheet-header">
             <div class="fb-sheet-header-main">
                 {{#if (has-block "header")}}
@@ -30,10 +73,15 @@
                     <h2 id={{this.titleId}} class="fb-sheet-title">{{@title}}</h2>
                 {{/if}}
             </div>
-            {{#if (or this.showPark this.showClose)}}
+            {{#if (or this.showOpenAsTab this.showPark this.showClose)}}
                 <div class="fb-sheet-controls">
+                    {{#if this.showOpenAsTab}}
+                        <button type="button" class="fb-sheet-control fb-sheet-open-tab" aria-label="Open {{this.label}} as tab" title="Open as tab" {{on "click" this.openAsTab}}>
+                            <FaIcon @icon="up-right-from-square" @size="sm" aria-hidden="true" />
+                        </button>
+                    {{/if}}
                     {{#if this.showPark}}
-                        <button type="button" class="fb-sheet-control fb-sheet-park" aria-label="Park {{this.label}}" title="Park" {{on "click" this.park}}>
+                        <button type="button" class="fb-sheet-control fb-sheet-park" aria-label="Park {{this.label}}" title="Park in taskbar" {{on "click" this.park}}>
                             <FaIcon @icon="window-minimize" @size="sm" aria-hidden="true" />
                         </button>
                     {{/if}}

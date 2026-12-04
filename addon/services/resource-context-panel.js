@@ -3,6 +3,16 @@ import Evented from '@ember/object/evented';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
+import { getOwner } from '@ember/application';
+import { shellState } from './shell';
+import isModel from '@fleetbase/ember-core/utils/is-model';
+
+/**
+ * How many sheets a canvas stack holds (B3). Opening one more drops the
+ * oldest overlay.
+ * @type {Number}
+ */
+export const MAX_SHEETS = 4;
 
 /**
  * Service for managing the state and interactions of resource context panels.
@@ -50,6 +60,25 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
     @tracked parkingEnabled = false;
 
     /**
+     * The record sheet that is a page of its own (a details route in the canvas
+     * layout). It sits at the bottom of the sheet stack, under the overlays,
+     * until its spine brings it forward. `Layout::Resource::Panel` registers it:
+     * `{ id, title, close(), park()?, openAsTab()? }`.
+     * @type {Object|null}
+     * @tracked
+     */
+    @tracked base = null;
+
+    /**
+     * Whether the base sheet was brought in front of the overlays.
+     * @type {Boolean}
+     * @tracked
+     */
+    @tracked baseOnTop = false;
+
+    #urlResolvers = [];
+
+    /**
      * @private
      * Tracks registered route change listeners for overlays that should close on transition.
      * @type {Map<string, Function>}
@@ -92,8 +121,15 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
             };
         }
 
+        // A canvas stack holds MAX_SHEETS: the oldest overlays make room.
+        if (shellState.isCanvas) {
+            const room = MAX_SHEETS - 1 - (this.base ? 1 : 0);
+            this.overlays.slice(0, Math.max(0, this.overlays.length - room)).forEach((overlay) => this.close(overlay.id));
+        }
+
         // Add to overlay stack
         this.overlays = [...this.overlays, definition];
+        this.baseOnTop = false;
 
         // Sync with route if enabled
         if (definition.routeSync) {
@@ -474,10 +510,17 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
      * @param {String} id - The overlay ID
      */
     @action bringToFront(id) {
+        if (this.base && id === this.base.id) {
+            this.baseOnTop = true;
+            return;
+        }
+
         const overlayIndex = this.overlays.findIndex((overlay) => overlay.id === id);
         if (overlayIndex === -1) {
             throw new Error(`Overlay with ID ${id} not found`);
         }
+
+        this.baseOnTop = false;
 
         if (overlayIndex === this.overlays.length - 1) {
             return; // Already at the front
@@ -485,6 +528,240 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
 
         const overlay = this.overlays[overlayIndex];
         this.overlays = [...this.overlays.slice(0, overlayIndex), ...this.overlays.slice(overlayIndex + 1), overlay];
+    }
+
+    // ── The canvas sheet stack (B3) ─────────────────────────────────────
+
+    /**
+     * Register the page's own record sheet as the base of the stack.
+     *
+     * @method setBase
+     * @param {Object} entry `{ id, title, close(), park()?, openAsTab()? }`
+     */
+    @action setBase(entry) {
+        this.base = entry;
+        this.baseOnTop = false;
+    }
+
+    /**
+     * Unregister the base sheet, if it is still `entry`.
+     *
+     * @method clearBase
+     * @param {Object} entry
+     */
+    @action clearBase(entry) {
+        if (this.base === entry) {
+            this.base = null;
+            this.baseOnTop = false;
+        }
+    }
+
+    /**
+     * Every sheet in the stack, bottom first: `{ id, title, isBase }`.
+     * @type {Array<Object>}
+     */
+    get sheets() {
+        const overlays = this.overlays.map((overlay) => ({ id: overlay.id, title: overlayTitle(overlay), isBase: false }));
+        if (!this.base) {
+            return overlays;
+        }
+
+        const base = { id: this.base.id, title: this.base.title ?? null, isBase: true };
+        return this.baseOnTop ? [...overlays, base] : [base, ...overlays];
+    }
+
+    /**
+     * A sheet's position in the stack (0 = bottom), or -1.
+     *
+     * @method sheetIndex
+     * @param {String} id
+     * @returns {Number}
+     */
+    sheetIndex(id) {
+        return this.sheets.findIndex((sheet) => sheet.id === id);
+    }
+
+    /**
+     * Back: close the top sheet, showing the one under it.
+     *
+     * @method closeTopSheet
+     */
+    @action closeTopSheet() {
+        const top = this.sheets[this.sheets.length - 1];
+        if (top) {
+            this.closeSheet(top.id);
+        }
+    }
+
+    /**
+     * Close one sheet of the stack, the base included.
+     *
+     * @method closeSheet
+     * @param {String} id
+     */
+    @action closeSheet(id) {
+        if (this.base && id === this.base.id) {
+            return this.base.close?.();
+        }
+        return this.close(id);
+    }
+
+    /**
+     * Close the whole stack.
+     *
+     * @method closeSheets
+     */
+    @action closeSheets() {
+        [...this.overlays].reverse().forEach((overlay) => this.close(overlay.id));
+        this.base?.close?.();
+    }
+
+    get workspace() {
+        return getOwner(this)?.lookup('service:workspace') ?? null;
+    }
+
+    /**
+     * Whether a sheet of the stack can be parked.
+     *
+     * @method canParkSheet
+     * @param {String} id
+     * @returns {Boolean}
+     */
+    canParkSheet(id) {
+        if (this.base && id === this.base.id) {
+            return typeof this.base.park === 'function';
+        }
+        return this.canPark(this.getById(id));
+    }
+
+    /**
+     * Park one sheet: an overlay goes on the workspace tab (or, without
+     * workspaces, to `parked`); the base parks as its page.
+     *
+     * @method parkSheet
+     * @param {String} id
+     */
+    @action parkSheet(id) {
+        if (!this.canParkSheet(id)) {
+            return null;
+        }
+        if (this.base && id === this.base.id) {
+            return this.base.park();
+        }
+
+        const workspace = this.workspace;
+        if (typeof workspace?.parkPanel === 'function') {
+            // Named for its chip, and with its page's URL when there is one, so
+            // the chip still opens the record after a reload.
+            const overlay = this.getById(id);
+            const url = this.urlFor(overlay);
+            const descriptor = workspace.parkPanel({ ...overlay, title: overlayTitle(overlay), resource: overlayResource(overlay), ...(url ? { url } : {}) });
+            if (descriptor) {
+                return descriptor;
+            }
+        }
+        return this.park(id);
+    }
+
+    /**
+     * Park ▁ on the stack bar: every sheet that can be parked, top first.
+     *
+     * @method parkSheets
+     */
+    @action parkSheets() {
+        [...this.sheets].reverse().forEach((sheet) => this.parkSheet(sheet.id));
+    }
+
+    /**
+     * Engines say where an overlay's record lives as a page, so ↗ can open it
+     * in a tab: `resolver(overlay, resource)` returns a URL, or null for
+     * records it does not know. Returns a function that removes it.
+     *
+     * @method addUrlResolver
+     * @param {Function} resolver
+     * @returns {Function}
+     */
+    addUrlResolver(resolver) {
+        if (typeof resolver !== 'function') {
+            return () => {};
+        }
+        this.#urlResolvers = [...this.#urlResolvers, resolver];
+        return () => {
+            this.#urlResolvers = this.#urlResolvers.filter((registered) => registered !== resolver);
+        };
+    }
+
+    /**
+     * The URL of an overlay's record page: its `url` (a string, or a function
+     * of the resource), else the first answer of the registered resolvers.
+     *
+     * @method urlFor
+     * @param {OverlayDefinition} overlay
+     * @returns {String|null}
+     */
+    urlFor(overlay) {
+        if (!overlay) {
+            return null;
+        }
+
+        const resource = overlayResource(overlay);
+        const candidates = [typeof overlay.url === 'function' ? () => overlay.url(resource) : () => overlay.url, ...this.#urlResolvers.map((resolver) => () => resolver(overlay, resource))];
+        for (const candidate of candidates) {
+            let url = null;
+            try {
+                url = candidate();
+            } catch (_) {
+                url = null;
+            }
+            if (typeof url === 'string' && url.startsWith('/')) {
+                return url;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether ↗ can open a sheet in a tab of its own.
+     *
+     * @method canOpenSheetAsTab
+     * @param {String} id
+     * @returns {Boolean}
+     */
+    canOpenSheetAsTab(id) {
+        if (this.base && id === this.base.id) {
+            return typeof this.base.openAsTab === 'function';
+        }
+        return typeof this.workspace?.openTab === 'function' && Boolean(this.urlFor(this.getById(id)));
+    }
+
+    /**
+     * ↗: move a sheet into a workspace tab of its own.
+     *
+     * @method openSheetAsTab
+     * @param {String} id
+     */
+    @action openSheetAsTab(id) {
+        if (!this.canOpenSheetAsTab(id)) {
+            return null;
+        }
+        if (this.base && id === this.base.id) {
+            return this.base.openAsTab();
+        }
+
+        // Closed first: the tab being left would otherwise keep it, to bring back.
+        const overlay = this.getById(id);
+        const url = this.urlFor(overlay);
+        const title = overlayTitle(overlay);
+        this.overlays = this.overlays.filter((open) => open !== overlay);
+
+        const tab = this.workspace.openTab(url, title ? { title } : {});
+        this.overlays = [...this.overlays, overlay];
+        if (!tab) {
+            return null;
+        }
+        // Back only to close it properly: its onClose hook and route listener.
+        this.close(id);
+        return tab;
     }
 
     /**
@@ -606,4 +883,33 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
             },
         });
     }
+}
+
+/**
+ * The title an overlay shows: its own, else its record's name.
+ *
+ * @param {OverlayDefinition} overlay
+ * @returns {String|null}
+ */
+export function overlayTitle(overlay) {
+    const resource = overlayResource(overlay);
+    return overlay?.title ?? resource?.name ?? resource?.displayName ?? resource?.public_id ?? null;
+}
+
+/**
+ * An overlay's record: its `resource` or `model`, else the first record among
+ * its other keys (`panel.view` definitions keep it under e.g. `driver`).
+ *
+ * @param {OverlayDefinition} overlay
+ * @returns {Object|null}
+ */
+export function overlayResource(overlay) {
+    if (!overlay || typeof overlay !== 'object') {
+        return null;
+    }
+    if (isModel(overlay.resource)) return overlay.resource;
+    if (isModel(overlay.model)) return overlay.model;
+
+    const found = Object.values(overlay).find((value) => isModel(value));
+    return found ?? overlay.resource ?? overlay.model ?? null;
 }

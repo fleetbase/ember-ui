@@ -3,10 +3,13 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { getOwner } from '@ember/application';
+import { guidFor } from '@ember/object/internals';
+import { schedule } from '@ember/runloop';
 import contextComponentCallback from '@fleetbase/ember-core/utils/context-component-callback';
 import applyContextComponentArguments from '@fleetbase/ember-core/utils/apply-context-component-arguments';
 import { shellState } from '../../../services/shell';
 import lookupResourceView, { mergeHeaderButtons } from '../../../utils/resource-view';
+import { MAX_SHEETS } from '../../../services/resource-context-panel';
 
 export default class LayoutResourcePanelComponent extends Component {
     @service store;
@@ -16,6 +19,7 @@ export default class LayoutResourcePanelComponent extends Component {
     @service notifications;
     @service hostRouter;
     @service contextPanel;
+    @service resourceContextPanel;
     @tracked overlayContext;
 
     /**
@@ -87,6 +91,162 @@ export default class LayoutResourcePanelComponent extends Component {
     constructor() {
         super(...arguments);
         applyContextComponentArguments(this);
+
+        if (this.isBaseSheet) {
+            this.baseEntry = this.#createBaseEntry();
+            schedule('afterRender', () => {
+                if (!this.isDestroying && !this.isDestroyed) {
+                    this.resourceContextPanel.setBase(this.baseEntry);
+                }
+            });
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        const entry = this.baseEntry;
+        if (entry) {
+            const panels = this.resourceContextPanel;
+            // Not during teardown's render: the stack was read in it.
+            schedule('afterRender', () => {
+                if (!panels.isDestroying && !panels.isDestroyed) {
+                    panels.clearBase(entry);
+                }
+            });
+        }
+    }
+
+    // ── The sheet stack (B3) ────────────────────────────────────────────
+
+    /**
+     * A canvas panel that the resource-context-panel stack did not render is
+     * the page's own record sheet (a details route): the base of the stack.
+     */
+    get isBaseSheet() {
+        return this.isCanvas && this.args.stackId === undefined && this.args.stackIndex === undefined;
+    }
+
+    /** This sheet's id in the stack. */
+    get stackId() {
+        return this.args.stackId ?? this.baseEntry?.id ?? null;
+    }
+
+    get stackPosition() {
+        return this.stackId ? this.resourceContextPanel.sheetIndex(this.stackId) : -1;
+    }
+
+    get stackIndex() {
+        const position = this.stackPosition;
+        return position === -1 ? this.args.stackIndex : position;
+    }
+
+    get stackSize() {
+        return this.stackPosition === -1 ? this.args.stackSize : this.resourceContextPanel.sheets.length;
+    }
+
+    get router() {
+        return this.hostRouter ?? getOwner(this).lookup('service:router');
+    }
+
+    get workspace() {
+        return getOwner(this).lookup('service:workspace') ?? null;
+    }
+
+    /**
+     * The B2 header's ↗ and ▁, or null when this sheet can do neither.
+     * `{ openAsTab?, park? }`.
+     */
+    get sheetControls() {
+        if (!this.isCanvas || !this.stackId) {
+            return null;
+        }
+
+        const panels = this.resourceContextPanel;
+        const id = this.stackId;
+        const controls = {};
+        if (panels.canOpenSheetAsTab(id)) {
+            controls.openAsTab = () => panels.openSheetAsTab(id);
+        }
+        if (panels.canParkSheet(id)) {
+            controls.park = () => panels.parkSheet(id);
+        }
+        return controls.openAsTab || controls.park ? controls : null;
+    }
+
+    /**
+     * The B3 stack bar, on the top sheet of a stack of two or more.
+     */
+    get stackBar() {
+        if (!this.isCanvas || !this.stackId) {
+            return null;
+        }
+
+        const panels = this.resourceContextPanel;
+        const sheets = panels.sheets;
+        const id = this.stackId;
+        if (sheets.length < 2 || sheets[sheets.length - 1].id !== id) {
+            return null;
+        }
+
+        const previous = sheets[sheets.length - 2];
+        return {
+            entries: sheets.map((sheet) => ({ ...sheet, isCurrent: sheet.id === id })),
+            previous,
+            position: sheets.length,
+            max: MAX_SHEETS,
+            back: panels.closeTopSheet,
+            activate: panels.bringToFront,
+            close: panels.closeSheets,
+            park: sheets.some((sheet) => panels.canParkSheet(sheet.id)) ? panels.parkSheets : null,
+            openAsTab: panels.canOpenSheetAsTab(id) ? () => panels.openSheetAsTab(id) : null,
+        };
+    }
+
+    /**
+     * Where this page's sheet sits in the stack, and what its ↗ and ▁ do:
+     * ▁ parks the page (its URL) on the workspace tab and closes the sheet;
+     * ↗ moves the page into a tab of its own and leaves this tab on the list.
+     */
+    #createBaseEntry() {
+        const component = this;
+        return {
+            id: `sheet-${guidFor(this)}`,
+            get title() {
+                return component.sheetTitle ?? null;
+            },
+            close: () => this.onPressCancel(),
+            get park() {
+                return typeof component.workspace?.parkPanel === 'function' ? component.parkPage : null;
+            },
+            get openAsTab() {
+                return typeof component.workspace?.openTab === 'function' ? component.openPageAsTab : null;
+            },
+        };
+    }
+
+    @action parkPage() {
+        const url = this.router?.currentURL;
+        if (!url) {
+            return null;
+        }
+
+        const descriptor = this.workspace.parkPanel({ id: `sheet:${url}`, title: this.sheetTitle, url });
+        this.onPressCancel();
+        return descriptor;
+    }
+
+    @action openPageAsTab() {
+        const url = this.router?.currentURL;
+        if (!url) {
+            return null;
+        }
+
+        const options = { title: this.sheetTitle };
+        const leaveAt = listUrlOf(this.router);
+        if (leaveAt) {
+            options.leaveAt = leaveAt;
+        }
+        return this.workspace.openTab(url, options);
     }
 
     @action setOverlayContext(overlayContext) {
@@ -121,5 +281,31 @@ export default class LayoutResourcePanelComponent extends Component {
 
     @action onClose() {
         return contextComponentCallback(this, 'onClose', { resource: this.resource, panel: this.context });
+    }
+}
+
+/**
+ * The URL of the list a record page opened from: the parent of the nearest
+ * route, from the leaf up, that takes a dynamic segment (the details route),
+ * with its query params. Null when there is none.
+ *
+ * @param {RouterService} router
+ * @returns {String|null}
+ */
+export function listUrlOf(router) {
+    let details = router?.currentRoute ?? null;
+    while (details && !details.paramNames?.length) {
+        details = details.parent;
+    }
+
+    const list = details?.parent;
+    if (!list) {
+        return null;
+    }
+
+    try {
+        return router.urlFor(list.name, { queryParams: { ...(list.queryParams ?? {}) } });
+    } catch (_) {
+        return null;
     }
 }

@@ -316,3 +316,90 @@
         animation: none;
     }
 }
+
+/* A record panel's own ↗ ▁ × replace the × its header draws. */
+.resource-panel-sheet .fb-sheet-header-main .next-content-overlay-panel-cancel-button {
+    display: none;
+}
+
+/* B3 stack bar: the top sheet of a stack names the sheets under it. */
+.fb-sheet-stackbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+}
+
+.fb-sheet-stackbar-button {
+    display: inline-flex;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-stackbar-button:first-child {
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-button:hover {
+    background-color: var(--fb-raised, var(--fb-surface));
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-crumbs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.fb-sheet-stackbar-crumbs strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.fb-sheet-stackbar-crumb {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.fb-sheet-stackbar-crumb:hover {
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-separator {
+    flex: none;
+    color: var(--fb-muted);
+    opacity: 0.6;
+}
+
+.fb-sheet-stackbar-count {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-size: 11px;
+}

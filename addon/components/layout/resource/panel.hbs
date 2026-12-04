@@ -7,11 +7,12 @@
         @minWidth={{this.sheetMinWidth}}
         @maxWidth={{this.sheetMaxWidth}}
         @onClose={{this.onPressCancel}}
-        @showClose={{false}}
-        @onPark={{@onPark}}
-        @onActivate={{@onActivate}}
-        @stackIndex={{@stackIndex}}
-        @stackSize={{@stackSize}}
+        @onPark={{or this.sheetControls.park @onPark}}
+        @onOpenAsTab={{this.sheetControls.openAsTab}}
+        @onActivate={{or @onActivate (fn this.resourceContextPanel.bringToFront this.stackId)}}
+        @stackIndex={{this.stackIndex}}
+        @stackSize={{this.stackSize}}
+        @stack={{this.stackBar}}
         @onOpen={{this.setSheetContext}}
         class="resource-panel-sheet"
         ...attributes

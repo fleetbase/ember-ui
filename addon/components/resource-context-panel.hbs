@@ -3,6 +3,7 @@
 {{#each this.computedOverlays key=this.eachKey as |overlay index|}}
     <Layout::Resource::Panel
         @layout={{this.layout}}
+        @stackId={{overlay.id}}
         @stackIndex={{index}}
         @stackSize={{this.computedOverlays.length}}
         @sheetWidth={{overlay.computedSheetWidth}}

@@ -120,6 +120,26 @@ module('Integration | Component | sheet', function (hooks) {
             assert.dom('.fb-sheet-park').exists();
         });
 
+        test('@onOpenAsTab shows ↗ before park and close', async function (assert) {
+            this.onOpenAsTab = () => this.calls.push('tab');
+            await render(hbs`<Sheet @title="CEN-01" @onOpenAsTab={{this.onOpenAsTab}} @onPark={{this.onPark}} @onClose={{this.onClose}} />`);
+
+            assert.deepEqual(
+                [...find('.fb-sheet-controls').querySelectorAll('button')].map((button) => button.getAttribute('title')),
+                ['Open as tab', 'Park in taskbar', 'Close']
+            );
+            assert.dom('.fb-sheet-open-tab').hasAttribute('aria-label', 'Open CEN-01 as tab');
+            await click('.fb-sheet-open-tab');
+            assert.deepEqual(this.calls, ['tab']);
+        });
+
+        test('↗ alone still draws the controls', async function (assert) {
+            this.onOpenAsTab = () => {};
+            await render(hbs`<Sheet @title="CEN-01" @onOpenAsTab={{this.onOpenAsTab}} />`);
+            assert.dom('.fb-sheet-controls .fb-sheet-open-tab').exists();
+            assert.dom('.fb-sheet-park').doesNotExist();
+        });
+
         test('@onOpen receives the sheet once it is mounted', async function (assert) {
             this.onOpen = (sheet) => (this.opened = sheet);
             await render(hbs`<Sheet @title="A" @onOpen={{this.onOpen}} @onClose={{this.onClose}} />`);
@@ -448,6 +468,74 @@ module('Integration | Component | sheet', function (hooks) {
             assert.strictEqual(cssVar('.fb-sheet', '--fb-sheet-width'), `${Math.min(rendered + RESIZE_STEP, 960)}px`);
             await triggerKeyEvent('.fb-sheet-resize', 'keydown', 'ArrowLeft');
             assert.strictEqual(cssVar('.fb-sheet', '--fb-sheet-width'), `${Math.min(rendered + RESIZE_STEP, 960) - RESIZE_STEP}px`);
+        });
+    });
+    module('the stack bar (B3)', function (hooks) {
+        hooks.beforeEach(function () {
+            const calls = this.calls;
+            this.stack = {
+                entries: [
+                    { id: 'v', title: 'CEN-01', isCurrent: false },
+                    { id: 'd', title: 'Amara Chen', isCurrent: false },
+                    { id: 'o', title: 'FLE988', isCurrent: true },
+                ],
+                previous: { id: 'd', title: 'Amara Chen' },
+                position: 3,
+                max: 4,
+                back: () => calls.push('back'),
+                activate: (id) => calls.push(['activate', id]),
+                close: () => calls.push('close stack'),
+                park: () => calls.push('park stack'),
+                openAsTab: () => calls.push('tab'),
+            };
+        });
+
+        test('the top sheet shows the stack: back, crumbs, position and its controls', async function (assert) {
+            await render(hbs`<Sheet @title="FLE988" @stack={{this.stack}} @resizable={{true}} />`);
+
+            assert.dom('[data-test-sheet-stackbar]').exists();
+            assert.dom('[data-test-sheet-stack-back]').hasAttribute('aria-label', 'Back to Amara Chen');
+            assert.dom('.fb-sheet-stackbar-crumbs').hasText('CEN-01 › Amara Chen › FLE988');
+            assert.dom('[data-test-sheet-stack-crumb="o"]').hasTagName('strong').hasAttribute('aria-current', 'true');
+            assert.dom('[data-test-sheet-stack-count]').hasText('3 / 4');
+
+            await click('[data-test-sheet-stack-back]');
+            await click('[data-test-sheet-stack-crumb="v"]');
+            await click('[data-test-sheet-stack-park]');
+            await click('[data-test-sheet-stack-tab]');
+            await click('[data-test-sheet-stack-close]');
+            assert.deepEqual(this.calls, ['back', ['activate', 'v'], 'park stack', 'tab', 'close stack']);
+        });
+
+        test('⇔ steps the width through S, M and L, wrapping round', async function (assert) {
+            await render(hbs`<Sheet @title="FLE988" @stack={{this.stack}} @resizable={{true}} @width="sm" @onResize={{this.onResize}} />`);
+
+            await click('[data-test-sheet-stack-widen]');
+            assert.strictEqual(cssVar('.fb-sheet', '--fb-sheet-width'), `${SHEET_WIDTHS.md}px`);
+            await click('[data-test-sheet-stack-widen]');
+            assert.strictEqual(cssVar('.fb-sheet', '--fb-sheet-width'), `${SHEET_WIDTHS.lg}px`);
+            await click('[data-test-sheet-stack-widen]');
+            assert.strictEqual(cssVar('.fb-sheet', '--fb-sheet-width'), `${SHEET_WIDTHS.sm}px`);
+            assert.deepEqual(this.calls, [
+                ['resize', SHEET_WIDTHS.md],
+                ['resize', SHEET_WIDTHS.lg],
+                ['resize', SHEET_WIDTHS.sm],
+            ]);
+        });
+
+        test('without park, ↗ or resizing those buttons are left out', async function (assert) {
+            this.set('stack', { ...this.stack, park: null, openAsTab: null });
+            await render(hbs`<Sheet @title="FLE988" @stack={{this.stack}} />`);
+
+            assert.dom('[data-test-sheet-stack-park]').doesNotExist();
+            assert.dom('[data-test-sheet-stack-tab]').doesNotExist();
+            assert.dom('[data-test-sheet-stack-widen]').doesNotExist();
+            assert.dom('[data-test-sheet-stack-close]').exists();
+        });
+
+        test('a sheet behind the top one shows no stack bar', async function (assert) {
+            await render(hbs`<Sheet @title="CEN-01" @stack={{this.stack}} @stackIndex={{0}} @stackSize={{2}} />`);
+            assert.dom('[data-test-sheet-stackbar]').doesNotExist();
         });
     });
 });

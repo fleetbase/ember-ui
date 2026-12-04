@@ -1,6 +1,8 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import Service from '@ember/service';
+import ObjectProxy from '@ember/object/proxy';
+import { MAX_SHEETS, overlayTitle, overlayResource } from '@fleetbase/ember-ui/services/resource-context-panel';
 
 function contentOverlay(overrides = {}) {
     return { content: 'my-panel', ...overrides };
@@ -995,6 +997,236 @@ module('Unit | Service | resource-context-panel', function (hooks) {
             this.service.open(contentOverlay({ id: 'a' }));
             this.service.park('a');
             assert.strictEqual(this.service.unpark('a').id, 'a');
+        });
+    });
+    module('canvas sheet stack', function (hooks) {
+        hooks.beforeEach(function () {
+            const calls = (this.calls = []);
+            this.registerWorkspace = (overrides = {}) => {
+                this.owner.register(
+                    'service:workspace',
+                    class WorkspaceStub extends Service {
+                        parkPanel(def) {
+                            calls.push(['parkPanel', def]);
+                            return 'parkResult' in overrides ? overrides.parkResult : { id: def.id };
+                        }
+                        openTab(url, options) {
+                            calls.push(['openTab', url, options]);
+                            return 'tabResult' in overrides ? overrides.tabResult : { id: 'tab' };
+                        }
+                    }
+                );
+            };
+            this.base = (extra = {}) => {
+                const base = { id: 'base', title: 'CEN-01', close: () => calls.push(['base.close']), ...extra };
+                this.service.setBase(base);
+                return base;
+            };
+            this.ids = () => this.service.sheets.map((sheet) => sheet.id);
+        });
+
+        test('MAX_SHEETS is four', function (assert) {
+            assert.strictEqual(MAX_SHEETS, 4);
+        });
+
+        test('the base sits under the overlays until it is brought forward', function (assert) {
+            this.service.open(contentOverlay({ id: 'a', title: 'Amara' }));
+            assert.deepEqual(this.service.sheets, [{ id: 'a', title: 'Amara', isBase: false }]);
+
+            const base = this.base();
+            assert.deepEqual(this.service.sheets, [
+                { id: 'base', title: 'CEN-01', isBase: true },
+                { id: 'a', title: 'Amara', isBase: false },
+            ]);
+            assert.strictEqual(this.service.sheetIndex('a'), 1);
+            assert.strictEqual(this.service.sheetIndex('missing'), -1);
+
+            this.service.bringToFront('base');
+            assert.deepEqual(this.ids(), ['a', 'base']);
+
+            this.service.open(contentOverlay({ id: 'b' }));
+            assert.deepEqual(this.ids(), ['base', 'a', 'b'], 'a new overlay goes on top');
+
+            this.service.bringToFront('base');
+            this.service.bringToFront('a');
+            assert.deepEqual(this.ids(), ['base', 'b', 'a'], 'bringing an overlay forward puts the base back under');
+
+            this.service.clearBase({ id: 'base' });
+            assert.strictEqual(this.service.base, base, 'only the registered entry clears it');
+            this.service.clearBase(base);
+            assert.deepEqual(this.ids(), ['b', 'a']);
+            assert.false(this.service.baseOnTop);
+        });
+
+        test('a base without a title still lists', function (assert) {
+            this.service.setBase({ id: 'base' });
+            assert.deepEqual(this.service.sheets, [{ id: 'base', title: null, isBase: true }]);
+        });
+
+        test('in the canvas layout, opening past four drops the oldest overlays', function (assert) {
+            this.owner.lookup('service:shell').setLayout('canvas');
+            this.base();
+            ['a', 'b', 'c', 'd'].forEach((id) => this.service.open(contentOverlay({ id })));
+            assert.deepEqual(this.ids(), ['base', 'b', 'c', 'd'], 'the base stays, the oldest overlay goes');
+
+            this.service.clearBase(this.service.base);
+            this.service.open(contentOverlay({ id: 'e' }));
+            this.service.open(contentOverlay({ id: 'f' }));
+            assert.deepEqual(this.ids(), ['c', 'd', 'e', 'f']);
+        });
+
+        test('the classic layout keeps every overlay', function (assert) {
+            ['a', 'b', 'c', 'd', 'e'].forEach((id) => this.service.open(contentOverlay({ id })));
+            assert.strictEqual(this.service.overlays.length, 5);
+        });
+
+        test('back closes the top sheet, the base included; closing the stack closes all', async function (assert) {
+            this.service.closeTopSheet();
+            assert.deepEqual(this.calls, [], 'nothing to close');
+
+            this.base();
+            this.service.open(contentOverlay({ id: 'a' }));
+            this.service.open(contentOverlay({ id: 'b' }));
+
+            this.service.closeTopSheet();
+            assert.deepEqual(this.ids(), ['base', 'a']);
+
+            this.service.bringToFront('base');
+            this.service.closeTopSheet();
+            assert.deepEqual(this.calls, [['base.close']]);
+
+            this.service.open(contentOverlay({ id: 'c' }));
+            this.service.closeSheets();
+            assert.deepEqual(this.service.overlays, []);
+            assert.deepEqual(this.calls, [['base.close'], ['base.close']]);
+
+            this.service.setBase({ id: 'mute' });
+            this.service.closeSheet('mute');
+            this.service.closeSheets();
+            assert.strictEqual(this.calls.length, 2, 'a base without close() is left alone');
+        });
+
+        test('parking: the base parks itself, overlays go to the workspace with their title, record and URL', function (assert) {
+            this.registerWorkspace();
+            const resource = { name: 'Amara Chen' };
+            this.service.enableParking();
+            this.service.addUrlResolver((overlay) => (overlay.id === 'a' ? '/fleet-ops/drivers/a' : null));
+            this.service.open(contentOverlay({ id: 'a', resource }));
+            this.service.open(contentOverlay({ id: 'b', title: 'No page' }));
+
+            assert.false(this.service.canParkSheet('base'), 'no base yet');
+            this.base();
+            assert.false(this.service.canParkSheet('base'), 'a base without park()');
+            assert.strictEqual(this.service.parkSheet('base'), null);
+            this.base({ park: () => this.calls.push(['base.park']) && 'parked' });
+            assert.true(this.service.canParkSheet('base'));
+
+            this.service.parkSheets();
+            assert.deepEqual(
+                this.calls.map((call) => (call[0] === 'parkPanel' ? [call[0], call[1].id, call[1].title, call[1].resource, call[1].url] : call)),
+                [['parkPanel', 'b', 'No page', null, undefined], ['parkPanel', 'a', 'Amara Chen', resource, '/fleet-ops/drivers/a'], ['base.park']],
+                'top first'
+            );
+        });
+
+        test('parking falls back to the panel stack without a workspace, or when it parks nothing', function (assert) {
+            this.service.enableParking();
+            this.owner.register('service:workspace', class extends Service {});
+            this.service.open(contentOverlay({ id: 'a' }));
+            assert.strictEqual(this.service.parkSheet('a').id, 'a');
+            assert.true(this.service.isParked('a'));
+            assert.strictEqual(this.service.parkSheet('missing'), null);
+        });
+
+        test('parking falls back to the panel stack when the workspace has no tab', function (assert) {
+            this.registerWorkspace({ parkResult: null });
+            this.service.enableParking();
+            this.service.open(contentOverlay({ id: 'a' }));
+            assert.strictEqual(this.service.parkSheet('a').id, 'a');
+            assert.true(this.service.isParked('a'));
+        });
+
+        test('urlFor: the overlay url, then each resolver, paths only', function (assert) {
+            const resource = { name: 'x' };
+            assert.strictEqual(this.service.urlFor(null), null);
+            assert.strictEqual(this.service.urlFor({ url: '/a' }), '/a');
+            assert.strictEqual(this.service.urlFor({ resource, url: (r) => (r === resource ? '/b' : null) }), '/b');
+            assert.strictEqual(this.service.urlFor({ url: 'https://elsewhere.test/' }), null, 'not a path');
+
+            assert.strictEqual(typeof this.service.addUrlResolver('nope'), 'function', 'junk gets a no-op remover');
+            const remove = this.service.addUrlResolver(() => {
+                throw new Error('boom');
+            });
+            this.service.addUrlResolver((overlay, record) => (record === resource ? '/from-resolver' : null));
+            assert.strictEqual(this.service.urlFor({ resource }), '/from-resolver', 'a throwing resolver is skipped');
+            assert.strictEqual(
+                this.service.urlFor({
+                    resource,
+                    url: () => {
+                        throw new Error('x');
+                    },
+                }),
+                '/from-resolver'
+            );
+            assert.strictEqual(this.service.urlFor({ resource: {} }), null);
+            remove();
+            assert.strictEqual(this.service.urlFor({ resource }), '/from-resolver');
+        });
+
+        test('open as tab: the base opens itself; an overlay closes and opens its page in a tab', function (assert) {
+            this.registerWorkspace();
+            const closed = [];
+            this.service.open(contentOverlay({ id: 'a', title: 'Amara', url: '/drivers/a', onClose: () => closed.push('a') }));
+            this.service.open(contentOverlay({ id: 'b', url: '/vehicles/b' }));
+            this.service.open(contentOverlay({ id: 'c' }));
+
+            assert.false(this.service.canOpenSheetAsTab('base'));
+            this.base({ openAsTab: () => 'base tab' });
+            assert.true(this.service.canOpenSheetAsTab('base'));
+            assert.strictEqual(this.service.openSheetAsTab('base'), 'base tab');
+
+            assert.false(this.service.canOpenSheetAsTab('c'), 'no page to open');
+            assert.strictEqual(this.service.openSheetAsTab('c'), null);
+
+            assert.deepEqual(this.service.openSheetAsTab('a'), { id: 'tab' });
+            assert.deepEqual(this.calls, [['openTab', '/drivers/a', { title: 'Amara' }]]);
+            assert.deepEqual(closed, ['a'], 'closed through close(), hooks and all');
+            assert.deepEqual(this.ids(), ['base', 'b', 'c']);
+
+            this.service.openSheetAsTab('b');
+            assert.deepEqual(this.calls[1], ['openTab', '/vehicles/b', {}], 'no title, no title option');
+        });
+
+        test('open as tab keeps the overlay when no tab opens', function (assert) {
+            this.registerWorkspace({ tabResult: null });
+            this.service.open(contentOverlay({ id: 'a', url: '/drivers/a' }));
+            assert.strictEqual(this.service.openSheetAsTab('a'), null);
+            assert.true(this.service.isOpen('a'));
+        });
+
+        test('open as tab needs a workspace', function (assert) {
+            this.owner.register('service:workspace', class extends Service {});
+            this.service.open(contentOverlay({ id: 'a', url: '/drivers/a' }));
+            assert.false(this.service.canOpenSheetAsTab('a'));
+        });
+
+        test('overlayTitle and overlayResource', function (assert) {
+            const proxy = ObjectProxy.create({ content: {} });
+            assert.strictEqual(overlayResource(null), null);
+            assert.strictEqual(overlayResource('x'), null);
+            assert.strictEqual(overlayResource({ resource: proxy }), proxy);
+            assert.strictEqual(overlayResource({ model: proxy }), proxy);
+            assert.strictEqual(overlayResource({ driver: proxy, size: 'sm' }), proxy, 'a record under any key');
+            const plain = { name: 'Plain' };
+            assert.strictEqual(overlayResource({ model: plain }), plain);
+            assert.strictEqual(overlayResource({}), null);
+
+            assert.strictEqual(overlayTitle({ title: 'T', resource: plain }), 'T');
+            assert.strictEqual(overlayTitle({ resource: plain }), 'Plain');
+            assert.strictEqual(overlayTitle({ resource: { displayName: 'D' } }), 'D');
+            assert.strictEqual(overlayTitle({ resource: { public_id: 'P' } }), 'P');
+            assert.strictEqual(overlayTitle({}), null);
+            assert.strictEqual(overlayTitle(null), null);
         });
     });
 });

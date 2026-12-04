@@ -187,14 +187,15 @@ export default class ResourceContextPanelComponent extends Component {
     }
 
     /**
-     * Parks an overlay (see the service's `park()`).
+     * Parks an overlay: on the workspace tab when there are workspaces, else
+     * in the service's `parked` (see the service's `parkSheet()`).
      *
      * @method parkOverlay
      * @param {String} id - The overlay ID
      * @action
      */
     @action parkOverlay(id) {
-        this.resourceContextPanel.park(id);
+        this.resourceContextPanel.parkSheet(id);
     }
 
     /**
