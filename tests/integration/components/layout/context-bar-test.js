@@ -188,6 +188,13 @@ module('Integration | Component | layout/context-bar', function (hooks) {
             assert.dom('.fb-chip.is-menu').hasText('Split 70 / 30');
         });
 
+        test('the crumbs between the module and the page make room for the split page', async function (assert) {
+            this.contextBar.setCrumbs([{ label: 'Fleet-Ops', route: 'console.fleet-ops' }, { label: 'Orders', route: 'console.fleet-ops.orders' }, { label: 'Map' }]);
+            await render(hbs`<Layout::ContextBar />`);
+            assert.deepEqual(crumbTexts(), ['Fleet-Ops', '› Map', '⧉ Scheduler']);
+            assert.dom('.fb-crumb:nth-child(2) .fb-crumb-label').hasText('Map', 'the page is no longer the current crumb, and is not a link either');
+        });
+
         test('the chip menu sets the ratio, swaps, moves the split page to a tab and closes it', async function (assert) {
             await render(hbs`<Layout::ContextBar />`);
             await click('.fb-chip.is-menu');

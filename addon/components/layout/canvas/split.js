@@ -40,7 +40,6 @@ export default class LayoutCanvasSplitComponent extends Component {
     @tracked isBooting = false;
     @tracked bootError = null;
 
-    #element = null;
     #router = null;
     #drag = null;
 
@@ -88,7 +87,6 @@ export default class LayoutCanvasSplitComponent extends Component {
     // ── The pane instance ─────────────────────────────────────────────────
 
     @action async bootPane(element) {
-        this.#element = element;
         this.isBooting = true;
         this.bootError = null;
 
@@ -150,10 +148,10 @@ export default class LayoutCanvasSplitComponent extends Component {
     #teardown() {
         this.#router?.off('routeDidChange', this, this.paneRouteDidChange);
         this.#router = null;
+        // The instance removes what it rendered as it is destroyed (later in the run loop);
+        // clearing the element here first would make that teardown fail halfway.
         destroySplitPane(this.instance);
         this.instance = null;
-        this.#element?.replaceChildren();
-        this.#element = null;
     }
 
     // ── Pane controls ─────────────────────────────────────────────────────

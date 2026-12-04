@@ -277,7 +277,7 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             this.set('show', false);
             await settled();
             assert.strictEqual(this.destroyed, 1, 'the pane instance is destroyed');
-            assert.strictEqual(body.childElementCount, 0, 'and its page removed');
+            assert.strictEqual(body.childElementCount, 1, 'its page is left for the instance to remove as it goes');
         });
 
         test('a pane closed while it boots destroys the instance it gets', async function (assert) {

@@ -45,8 +45,10 @@ export default class LayoutContextBarComponent extends Component {
     get crumbs() {
         let crumbs = this.args.crumbs || (this.contextBar && this.contextBar.crumbs) || [];
         if (this.split && !this.args.crumbs) {
-            // "Fleet-Ops › Map ⧉ Scheduler": the split page's name, after a ⧉, ends the trail.
-            crumbs = [...crumbs, { label: this.split.title || this.split.url, split: true }];
+            // "Fleet-Ops › Map ⧉ Scheduler": the module and the page, then the split page's
+            // name after a ⧉. The crumbs between them make room for it.
+            const kept = crumbs.length > 2 ? [crumbs[0], crumbs[crumbs.length - 1]] : crumbs;
+            crumbs = [...kept, { label: this.split.title || this.split.url, split: true }];
         }
 
         return crumbs.map((crumb, index) => ({
