@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { next } from '@ember/runloop';
 
 /**
  * Glimmer component for handling OTP (One-Time Password) input.
@@ -36,6 +37,31 @@ export default class OtpInputComponent extends Component {
     @tracked placeholder;
 
     /**
+     * Whether the boxes field has focus; the box the next digit goes in is highlighted only then.
+     * @type {Boolean}
+     */
+    @tracked isFocused = false;
+
+    /**
+     * `@variant="boxes"` draws one box per digit (B5) instead of a single wide field.
+     * @type {Boolean}
+     */
+    get isBoxes() {
+        return this.args.variant === 'boxes';
+    }
+
+    /**
+     * The boxes: each its digit, and whether it is where the next digit goes. When the code
+     * is complete the last box stays highlighted.
+     * @type {Array<{char: String, isActive: Boolean}>}
+     */
+    get cells() {
+        const chars = String(this.value ?? '').split('');
+        const active = Math.min(chars.length, this.size - 1);
+        return Array.from({ length: this.size }, (_, index) => ({ char: chars[index] ?? '', isActive: this.isFocused && index === active }));
+    }
+
+    /**
      * Component constructor that initializes the component with specified properties.
      * Allows setting the initial `size` and `value` of the OTP input upon component instantiation.
      *
@@ -60,8 +86,21 @@ export default class OtpInputComponent extends Component {
      * @method focus
      * @param {HTMLElement} el The element to be focused.
      */
+    @action markFocused() {
+        this.isFocused = true;
+    }
+
+    @action markBlurred() {
+        this.isFocused = false;
+    }
+
     @action setup(inputEl) {
         inputEl.focus();
+        // The focus listener is not attached yet when the field focuses on insert, so
+        // read the focus once rendering is done (tracked state cannot change mid-render).
+        next(() => {
+            this.isFocused = document.activeElement === inputEl;
+        });
     }
 
     /**

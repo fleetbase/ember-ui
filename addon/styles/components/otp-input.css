@@ -20,7 +20,7 @@
     line-height: 1.5rem;
     letter-spacing: 1.1rem;
     color: #6b7280;
-    opacity: 0.5; 
+    opacity: 0.5;
     text-align: center;
     font-family: monospace;
     pointer-events: none;
@@ -34,7 +34,7 @@
     overflow: hidden;
 }
 
-body[data-theme="dark"] > input.otp-input,
+body[data-theme='dark'] > input.otp-input,
 .otp-input-container > input.otp-input,
 .otp-input-container > input {
     text-align: center;
@@ -47,7 +47,7 @@ body[data-theme="dark"] > input.otp-input,
     transition: all 0.3s ease;
 }
 
-body[data-theme="dark"] > input.otp-input::placeholder,
+body[data-theme='dark'] > input.otp-input::placeholder,
 .otp-input-container > input.otp-input::placeholder,
 .otp-input-container > input::placeholder {
     color: rgba(107, 114, 128, 0.5);
@@ -61,4 +61,50 @@ body[data-theme="dark"] > input.otp-input::placeholder,
 
 .otp-input-container input:hover {
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+/* B5: one box per digit (`@variant="boxes"`). */
+.otp-boxes {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--otp-size, 6), minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.otp-boxes > .otp-boxes-input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 1px;
+    opacity: 0;
+    cursor: text;
+}
+
+.otp-boxes > .otp-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    border: 1px solid var(--fb-auth-field-border);
+    border-radius: 12px;
+    background: var(--fb-auth-field-bg);
+    color: var(--fb-text);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.otp-boxes > .otp-box.is-active {
+    border: 2px solid var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
 }

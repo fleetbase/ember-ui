@@ -76,6 +76,22 @@
     --fb-toast-critical-fg: #fecaca;
     --fb-scrim: rgba(15, 23, 42, 0.4);
 
+    /* Sign-in shell (B5) */
+    --fb-map-park: #dcebdc;
+    --fb-map-major: #f3e3b8;
+    --fb-auth-bg: #e9edf3;
+    --fb-auth-veil: rgba(241, 245, 249, 0.45);
+    --fb-auth-card: rgba(255, 255, 255, 0.96);
+    --fb-auth-card-border: rgba(15, 23, 42, 0.1);
+    --fb-auth-card-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    --fb-auth-field-border: #cbd5e1;
+    --fb-auth-field-bg: #ffffff;
+    --fb-auth-divider: #e2e8f0;
+    --fb-auth-link: #2563eb;
+    --fb-auth-link-hover: #1d4ed8;
+    --fb-auth-check: #334155;
+    --fb-auth-primary: #2563eb;
+
     /* Split view (C2): the divider grip and the focused pane's ring */
     --fb-split-grip: #cbd5e1;
     --fb-focus-ring-soft: rgba(37, 99, 235, 0.2);
@@ -153,6 +169,21 @@
     --fb-toast-critical-bg: #450a0a;
     --fb-toast-critical-fg: #fecaca;
     --fb-scrim: rgba(2, 6, 15, 0.6);
+
+    --fb-map-park: #1c2e28;
+    --fb-map-major: #4a4231;
+    --fb-auth-bg: #0a101c;
+    --fb-auth-veil: rgba(7, 11, 20, 0.45);
+    --fb-auth-card: rgba(15, 23, 38, 0.96);
+    --fb-auth-card-border: rgba(148, 163, 184, 0.25);
+    --fb-auth-card-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    --fb-auth-field-border: #2a3852;
+    --fb-auth-field-bg: rgba(255, 255, 255, 0.04);
+    --fb-auth-divider: #24314a;
+    --fb-auth-link: #93c5fd;
+    --fb-auth-link-hover: #bfdbfe;
+    --fb-auth-check: #c5cfdf;
+    --fb-auth-primary: #2563eb;
 
     --fb-split-grip: #3a4a68;
     --fb-focus-ring-soft: rgba(59, 130, 246, 0.25);

@@ -1,12 +1,36 @@
-<div class="otp-input-container">
-    <Input
-        @value={{this.value}}
-        @type="tel"
-        class="form-input form-input-lg otp-input"
-        autocomplete="off"
-        {{did-insert this.setup}}
-        placeholder={{this.placeholder}}
-        {{on "input" this.validate}}
-        ...attributes
-    />
-</div>
+{{#if this.isBoxes}}
+    {{! B5: one box per digit. A single transparent field covers the boxes, so typing, pasting
+        and the platform's one-time-code autofill all work as on a plain input. }}
+    <div class="otp-boxes" data-test-otp-boxes {{set-css-var "--otp-size" this.size}}>
+        <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            class="otp-boxes-input"
+            maxlength={{this.size}}
+            value={{this.value}}
+            aria-label={{or @ariaLabel "Verification code"}}
+            {{on "focus" this.markFocused}}
+            {{on "blur" this.markBlurred}}
+            {{on "input" this.validate}}
+            {{did-insert this.setup}}
+            ...attributes
+        />
+        {{#each this.cells as |cell|}}
+            <span class="otp-box {{if cell.isActive 'is-active'}} {{if cell.char 'is-filled'}}" aria-hidden="true">{{cell.char}}</span>
+        {{/each}}
+    </div>
+{{else}}
+    <div class="otp-input-container">
+        <Input
+            @value={{this.value}}
+            @type="tel"
+            class="form-input form-input-lg otp-input"
+            autocomplete="off"
+            {{did-insert this.setup}}
+            placeholder={{this.placeholder}}
+            {{on "input" this.validate}}
+            ...attributes
+        />
+    </div>
+{{/if}}

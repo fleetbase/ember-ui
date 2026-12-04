@@ -38,6 +38,13 @@ const THEMED = {
     'toast-fg': ['#ffffff', '#f1f5f9'],
     'toast-critical-bg': ['#450a0a', '#450a0a'],
     scrim: ['rgba(15, 23, 42, 0.4)', 'rgba(2, 6, 15, 0.6)'],
+    'map-park': ['#dcebdc', '#1c2e28'],
+    'map-major': ['#f3e3b8', '#4a4231'],
+    'auth-bg': ['#e9edf3', '#0a101c'],
+    'auth-card': ['rgba(255, 255, 255, 0.96)', 'rgba(15, 23, 38, 0.96)'],
+    'auth-field-border': ['#cbd5e1', '#2a3852'],
+    'auth-link': ['#2563eb', '#93c5fd'],
+    'auth-primary': ['#2563eb', '#2563eb'],
 };
 
 // Geometry is shared by both themes.
