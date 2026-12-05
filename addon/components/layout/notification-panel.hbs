@@ -78,7 +78,20 @@
                         {{/each}}
                     </section>
                 {{else}}
-                    <p class="fb-notif-empty">{{if (eq this.filter "all") "You’re all caught up." "Nothing here."}}</p>
+                    {{#if (eq this.filter "all")}}
+                        <EmptyState
+                            class="fb-notif-empty"
+                            @compact={{true}}
+                            @tone="ok"
+                            @icon="check"
+                            @title="You’re all caught up"
+                            @description="Nothing new. Alerts still come through as they happen."
+                        >
+                            <Button @size="sm" @text="Notification settings" @onClick={{fn this.openSettings menu}} data-test-notif-empty-settings />
+                        </EmptyState>
+                    {{else}}
+                        <EmptyState class="fb-notif-empty" @compact={{true}} @tone="neutral" @icon="filter" @title="Nothing here" @description="No notifications of this kind." />
+                    {{/if}}
                 {{/each}}
             </div>
             <footer class="fb-notif-footer">

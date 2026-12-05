@@ -66,6 +66,7 @@
 @import 'components/view-switch.css';
 @import 'components/taskbar.css';
 @import 'components/filter-bar.css';
+@import 'components/empty-state.css';
 @import 'components/card-grid.css';
 @import 'components/report-builder.css';
 @import 'components/query-builder.css';
@@ -75,6 +76,7 @@
 @import 'components/fleetbase-attribution.css';
 @import 'components/signature-pad.css';
 @import 'components/skeleton.css';
+@import 'components/activity-feed.css';
 
 .fleetbase-docs-panel-body {
     position: relative;

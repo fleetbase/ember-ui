@@ -147,6 +147,9 @@
                             data-account-link="shortcuts"
                             {{on "click" (fn this.menuAction menu "showKeyboardShortcuts")}}
                         >Keyboard shortcuts <span class="fb-account-link-hint">?</span></button></li>
+                    <li role="none"><button type="button" role="menuitem" class="fb-account-link" data-account-link="focus" {{on "click" (fn this.menuAction menu "enterFocusMode")}}>Focus
+                            mode
+                            <span class="fb-account-link-hint">{{this.focusShortcut}}</span></button></li>
                     <li role="none"><button type="button" role="menuitem" class="fb-account-link" data-account-link="docs" {{on "click" (fn this.openDocs menu)}}>Help &amp; docs
                             <span class="fb-account-link-hint" aria-hidden="true">↗</span></button></li>
                     <li role="none"><button
@@ -172,4 +175,8 @@
             </div>
         </:panel>
     </Layout::ChromeMenu>
+    <Layout::ShortcutsSheet @isOpen={{this.shortcutsOpen}} @onClose={{this.closeShortcuts}} />
+    <Layout::WhatsNew @isOpen={{this.whatsNewOpen}} @onClose={{this.closeWhatsNew}} />
+    <Layout::NoAccess />
+    <Layout::ConnectionBanner />
 </div>

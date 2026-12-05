@@ -26,8 +26,8 @@ export const THEMES = Object.freeze([
  *   `@environmentTone` is `ok` (default), `warn` or `info`.
  * - `@onAction(name, ...params)` — the same callback the classic header's menus
  *   use, called with `switchOrganization`, `createOrJoinOrg`,
- *   `showKeyboardShortcuts`, `viewChangelog`, `changeTimezone` and
- *   `invalidateSession`.
+ *   `changeTimezone` and `invalidateSession`. (`showKeyboardShortcuts` and
+ *   `viewChangelog` open the shortcut sheet and "What's new" here.)
  * - `@onClickNotification(notification)` — called when a notification is chosen.
  * - `@timezones` — the time zones offered (defaults to the browser's list).
  * - `@accountLinks` — extra account menu links, listed above Sign out:
@@ -90,14 +90,25 @@ export default class LayoutTopBarComponent extends Component {
     @service language;
     @service theme;
     @service docsPanel;
+    @service shell;
 
     /** The submenu open beside the account menu: `language`, `timezone` or null. */
     @tracked picker = null;
+
+    /** Whether the keyboard shortcut sheet (K7) was opened from the account menu. */
+    @tracked shortcutsOpen = false;
+
+    /** Whether the "What's new" dialog (K7) is open. */
+    @tracked whatsNewOpen = false;
 
     id = guidFor(this);
 
     get searchShortcut() {
         return `${modifierKeyLabel()}K`;
+    }
+
+    get focusShortcut() {
+        return `⇧${modifierKeyLabel().trim()}F`;
     }
 
     get environmentTone() {
@@ -189,9 +200,35 @@ export default class LayoutTopBarComponent extends Component {
     }
 
     runAction(name, ...params) {
+        // The shortcut sheet (K7) lives here, beside the "?" it answers to.
+        if (name === 'showKeyboardShortcuts') {
+            this.shortcutsOpen = true;
+            return;
+        }
+
+        // Focus mode (E4) is the canvas shell's own.
+        if (name === 'enterFocusMode') {
+            this.shell.enterFocusMode();
+            return;
+        }
+
+        // So is the "What's new" dialog that takes the changelog's place.
+        if (name === 'viewChangelog') {
+            this.whatsNewOpen = true;
+            return;
+        }
+
         if (typeof this.args.onAction === 'function') {
             return this.args.onAction(name, ...params);
         }
+    }
+
+    @action closeShortcuts() {
+        this.shortcutsOpen = false;
+    }
+
+    @action closeWhatsNew() {
+        this.whatsNewOpen = false;
     }
 
     @action openSearch() {

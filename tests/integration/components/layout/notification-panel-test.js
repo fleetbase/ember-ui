@@ -246,9 +246,11 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         this.stored.splice(0);
         this.handlers['notifications.all_read']();
         await settled();
-        assert.dom('.fb-notif-empty').hasText('Nothing here.');
+        assert.dom('.fb-notif-empty [data-test-empty-state-title]').hasText('Nothing here');
+        assert.dom('.fb-notif-empty').hasClass('is-neutral');
         await click('[data-notif-filter="all"]');
-        assert.dom('.fb-notif-empty').hasText('You’re all caught up.');
+        assert.dom('.fb-notif-empty [data-test-empty-state-title]').hasText('You’re all caught up');
+        assert.dom('.fb-notif-empty').hasClass('is-ok');
         assert.dom('.fb-notif-footer').containsText('All read');
         assert.dom('[data-test-notif-mark-all]').isDisabled();
         assert.dom(`${TRIGGER} .fb-top-bar-badge`).doesNotExist();

@@ -361,8 +361,6 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     height: 38px;
     padding-top: 0;
     padding-bottom: 0;
-    background-color: var(--fb-subtle);
-    color: var(--fb-muted);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.05em;
@@ -376,6 +374,17 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     font-size: 13px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
+}
+
+/* Colours only: `body` outranks next.css's `body[data-theme='dark'] .next-table-wrapper …`,
+   and sizes stay at the rules above so row density can still change them. */
+body .fb-canvas .next-table-wrapper > table > thead > tr > th {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+body .fb-canvas .next-table-wrapper > table > tbody > tr > td {
+    color: var(--fb-text);
 }
 
 /* The pager floats as chrome in the bottom row, where the taskbar sits (CmpShell). */
@@ -415,6 +424,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 .fb-canvas .next-view-section-subheader-title {
     font-size: 16px;
     font-weight: 700;
+}
+
+/* The title and what sits beside it (a saved-views menu, F5) are 10px apart. */
+.fb-canvas .next-view-section-subheader-left-inner-wrapper {
+    gap: 10px;
 }
 
 /* ── Boards on the canvas (J1_Kanban) ────────────────────────────────────

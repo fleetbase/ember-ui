@@ -292,12 +292,38 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
             const docs = this.owner.lookup('service:docs-panel');
 
-            for (const link of ['shortcuts', 'changelog', 'sign-out']) {
+            await click(ACCOUNT);
+            await click('[data-account-link="sign-out"]');
+            assert.deepEqual(this.actions, [['invalidateSession']]);
+            assert.dom('.fb-account-menu').doesNotExist('it closes the menu');
+
+            await click(ACCOUNT);
+            await click('[data-account-link="shortcuts"]');
+            assert.dom('[data-test-shortcuts-sheet]', document.body).exists('Keyboard shortcuts opens the sheet here (K7)');
+            assert.strictEqual(this.actions.length, 1, 'and is not passed on');
+            await click(document.body.querySelector('[data-test-shortcuts-close]'));
+            assert.dom('[data-test-shortcuts-sheet]', document.body).doesNotExist();
+
+            await click(ACCOUNT);
+            assert.dom('[data-account-link="focus"] .fb-account-link-hint').hasText(/^⇧(⌘|Ctrl)F$/);
+            await click('[data-account-link="focus"]');
+            assert.true(this.owner.lookup('service:shell').isFocusMode, 'Focus mode turns it on here (E4)');
+            assert.strictEqual(this.actions.length, 1, 'and is not passed on');
+            this.owner.lookup('service:shell').exitFocusMode();
+
+            const realFetch = window.fetch;
+            window.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve([{ tag_name: 'v1.2.3', body: '> v1.2.3 ~ "Tabs"' }]) });
+            try {
                 await click(ACCOUNT);
-                await click(`[data-account-link="${link}"]`);
+                await click('[data-account-link="changelog"]');
+                assert.dom('[data-test-whats-new]', document.body).exists('What’s new opens the dialog here (K7)');
+                assert.dom('[data-test-whats-new-title]', document.body).hasText('Tabs');
+                assert.strictEqual(this.actions.length, 1, 'and is not passed on');
+                await click(document.body.querySelector('[data-test-whats-new-done]'));
+                assert.dom('[data-test-whats-new]', document.body).doesNotExist();
+            } finally {
+                window.fetch = realFetch;
             }
-            assert.deepEqual(this.actions, [['showKeyboardShortcuts'], ['viewChangelog'], ['invalidateSession']]);
-            assert.dom('.fb-account-menu').doesNotExist('each closes the menu');
 
             await click(ACCOUNT);
             await click('[data-account-link="docs"]');
@@ -394,10 +420,10 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         await render(hbs`<Layout::TopBar @onAction={{this.onAction}} @accountLinks={{this.links}} />`);
 
         await click(ACCOUNT);
-        await click('[data-account-link="shortcuts"]');
+        await click('[data-account-link="sign-out"]');
         await click(ACCOUNT);
         await click('[data-account-link="single"]');
-        assert.deepEqual(this.actions, [['showKeyboardShortcuts'], ['singleAction', 'one']]);
+        assert.deepEqual(this.actions, [['invalidateSession'], ['singleAction', 'one']]);
     });
 
     module('the account menu’s pickers', function (hooks) {
