@@ -407,6 +407,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     padding: 0 14px 0 18px;
 }
 
+/* next.css sizes the header as a flex item (`flex: 0 0 57px`), which wins over the height above. */
+.fb-canvas:not(.is-settings-page) .next-view-section-subheader {
+    flex-basis: 52px;
+}
+
 .fb-canvas .next-view-section-subheader-title {
     font-size: 16px;
     font-weight: 700;
