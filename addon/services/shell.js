@@ -16,6 +16,8 @@ class ShellState {
     // first, so they would never execute. The constructor sets the starting values instead.
     @tracked explicitLayout;
     @tracked mountedCanvases;
+    /** Focus mode (E4): the canvas hides the dock, tabs, top bar and chat. */
+    @tracked isFocusMode;
 
     constructor() {
         this.reset();
@@ -32,6 +34,7 @@ class ShellState {
     reset() {
         this.explicitLayout = 'classic';
         this.mountedCanvases = 0;
+        this.isFocusMode = false;
     }
 }
 
@@ -81,6 +84,27 @@ export default class ShellService extends Service {
      */
     setLayout(layout) {
         shellState.explicitLayout = LAYOUTS.includes(layout) ? layout : 'classic';
+    }
+
+    get isFocusMode() {
+        return shellState.isFocusMode;
+    }
+
+    /**
+     * Focus mode (E4): on the canvas, the dock, the tabs, the top bar and the
+     * chat step aside so the page has the screen; a small bar offers the way
+     * out (Esc). It is not remembered across visits.
+     */
+    enterFocusMode() {
+        shellState.isFocusMode = true;
+    }
+
+    exitFocusMode() {
+        shellState.isFocusMode = false;
+    }
+
+    toggleFocusMode() {
+        shellState.isFocusMode = !shellState.isFocusMode;
     }
 
     /**

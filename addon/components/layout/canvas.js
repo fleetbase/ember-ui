@@ -61,6 +61,11 @@ export default class LayoutCanvasComponent extends Component {
     }
 
     /** The taskbar workspace, when ember-core provides one. */
+    /** Focus mode (E4, `Layout::Canvas::FocusMode`): the chrome steps aside. */
+    get isFocusMode() {
+        return this.shell.isFocusMode;
+    }
+
     /**
      * A settings page (B1): the page sits beside the module's settings rail as a
      * column of cards, and `Layout::Canvas::SettingsBar` tracks its changes.

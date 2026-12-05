@@ -3,7 +3,8 @@
         {{if this.isCenterStacked 'has-stacked-center'}}
         {{if this.isSplit 'is-split'}}
         {{if this.isMaximized 'is-split-maximized'}}
-        {{if this.isSettingsPage 'is-settings-page'}}"
+        {{if this.isSettingsPage 'is-settings-page'}}
+        {{if this.isFocusMode 'is-focus-mode'}}"
     data-theme={{@theme}}
     style={{this.splitStyle}}
     {{set-css-var "--fb-center-slot-width" this.centerWidthPx}}
@@ -54,6 +55,7 @@
     {{#if (has-block "chrome")}}
         <div class="fb-canvas-chrome" data-canvas-layer="chrome">
             {{yield to="chrome"}}
+            <Layout::Canvas::FocusMode />
         </div>
     {{/if}}
 </div>
