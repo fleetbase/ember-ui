@@ -1,0 +1,72 @@
+<section class="fb-activity-feed" aria-label={{or @label "Activity"}} data-test-activity-feed ...attributes>
+    <header class="fb-activity-feed-toolbar">
+        <div class="fb-segmented" role="radiogroup" aria-label="Show">
+            {{#each this.filters as |filter|}}
+                <button
+                    type="button"
+                    role="radio"
+                    aria-checked={{if filter.isSelected "true" "false"}}
+                    data-test-activity-filter={{filter.id}}
+                    {{on "click" (fn this.setFilter filter.id)}}
+                >{{filter.label}}</button>
+            {{/each}}
+        </div>
+    </header>
+
+    <div class="fb-activity-feed-list" role="feed" aria-busy={{if this.loadComments.isRunning "true" "false"}} data-test-activity-list>
+        {{#if this.loadFailed}}
+            <p class="fb-activity-feed-note" role="alert" data-test-activity-error>Comments couldn’t load.
+                <button type="button" class="fb-activity-link" data-test-activity-retry {{on "click" (perform this.loadComments)}}>Try again</button>
+            </p>
+        {{/if}}
+        {{#each this.items as |item|}}
+            {{#if (eq item.kind "change")}}
+                <div class="fb-activity-change" data-test-activity-change>
+                    <span class="fb-activity-change-dot" aria-hidden="true"></span>
+                    <span class="fb-activity-change-text">
+                        <strong>{{item.change.title}}</strong>
+                        {{#if item.change.detail}}<span class="fb-activity-muted">· {{item.change.detail}}</span>{{/if}}
+                    </span>
+                    <time class="fb-activity-time">{{item.time}}</time>
+                </div>
+            {{else}}
+                <ActivityFeed::Comment @comment={{item.comment}} @onReply={{if this.showsComposer this.reply}} @onDelete={{perform this.remove}} />
+            {{/if}}
+        {{else}}
+            {{#unless this.loadComments.isRunning}}
+                <p class="fb-activity-feed-note" data-test-activity-empty>{{this.emptyText}}</p>
+            {{/unless}}
+        {{/each}}
+    </div>
+
+    {{#if this.showsComposer}}
+        <footer class="fb-activity-composer" data-test-activity-composer>
+            {{#if this.replyTo}}
+                <div class="fb-activity-replying" data-test-activity-replying>
+                    <span>Replying to <strong>{{this.replyToName}}</strong></span>
+                    <button type="button" class="fb-activity-link" aria-label="Cancel reply" data-test-activity-cancel-reply {{on "click" this.cancelReply}}>
+                        <FaIcon @icon="xmark" @size="xs" aria-hidden="true" />
+                    </button>
+                </div>
+            {{/if}}
+            <textarea
+                class="fb-activity-input"
+                rows="2"
+                aria-label={{if this.replyTo "Reply" "Comment"}}
+                placeholder={{if this.replyTo "Write a reply…" "Write a comment…"}}
+                value={{this.input}}
+                disabled={{this.send.isRunning}}
+                data-test-activity-input
+                {{did-insert this.registerInput}}
+                {{on "input" this.updateInput}}
+                {{on "keydown" this.onKeydown}}
+            ></textarea>
+            <div class="fb-activity-composer-actions">
+                <span class="fb-activity-muted">{{this.sendHint}}</span>
+                <button type="button" class="fb-activity-send" disabled={{not this.canSend}} data-test-activity-send {{on "click" (perform this.send)}}>
+                    {{if this.send.isRunning "Sending…" "Send"}}
+                </button>
+            </div>
+        </footer>
+    {{/if}}
+</section>
