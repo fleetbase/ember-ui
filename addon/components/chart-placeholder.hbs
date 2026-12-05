@@ -1,0 +1,14 @@
+{{! K10: a widget with no data yet keeps its size and shows a ghost of its chart, so the layout doesn't jump when data arrives. }}
+<div class="fb-chart-placeholder" data-test-chart-placeholder ...attributes>
+    {{#if @title}}
+        <strong class="fb-chart-placeholder-title">{{@title}}</strong>
+    {{/if}}
+    <div class="fb-chart-placeholder-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p class="fb-chart-placeholder-message" data-test-chart-placeholder-message>
+        {{@message}}
+        {{#if @onAction}}
+            <button type="button" class="fb-chart-placeholder-action" data-test-chart-placeholder-action {{on "click" @onAction}}>{{@actionText}}</button>
+        {{/if}}
+    </p>
+</div>

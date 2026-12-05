@@ -1,0 +1,14 @@
+<div class="fb-empty-state is-{{this.tone}} {{if @compact 'is-compact'}}" data-test-empty-state ...attributes>
+    <div class="fb-empty-state-icon" aria-hidden="true">
+        <FaIcon @icon={{this.icon}} @prefix={{@iconPrefix}} />
+    </div>
+    <h3 class="fb-empty-state-title" data-test-empty-state-title>{{@title}}</h3>
+    {{#if (has-block "description")}}
+        <p class="fb-empty-state-description" data-test-empty-state-description>{{yield to="description"}}</p>
+    {{else if @description}}
+        <p class="fb-empty-state-description" data-test-empty-state-description>{{@description}}</p>
+    {{/if}}
+    {{#if (has-block)}}
+        <div class="fb-empty-state-actions">{{yield}}</div>
+    {{/if}}
+</div>

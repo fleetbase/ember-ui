@@ -1,0 +1,330 @@
+/* ---------------------------------------------------------------------------
+ * Empty states (K10): a tinted icon tile, a title, a line on what to do, and
+ * the actions to do it. `EmptyState`, and the table's first-run and
+ * no-results states in the canvas.
+ * ------------------------------------------------------------------------- */
+.fb-empty-state {
+    --fb-empty-tint: var(--fb-info-subtle);
+    --fb-empty-ink: var(--fb-info);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 22px;
+    text-align: center;
+    color: var(--fb-text);
+}
+
+.fb-empty-state.is-ok {
+    --fb-empty-tint: var(--fb-ok-subtle);
+    --fb-empty-ink: var(--fb-ok);
+}
+
+.fb-empty-state.is-warn {
+    --fb-empty-tint: var(--fb-warn-subtle);
+    --fb-empty-ink: var(--fb-warn);
+}
+
+.fb-empty-state.is-critical {
+    --fb-empty-tint: var(--fb-critical-subtle);
+    --fb-empty-ink: var(--fb-critical);
+}
+
+.fb-empty-state.is-neutral {
+    --fb-empty-tint: var(--fb-subtle);
+    --fb-empty-ink: var(--fb-muted);
+}
+
+.fb-empty-state-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background-color: var(--fb-empty-tint);
+    color: var(--fb-empty-ink);
+    font-size: 22px;
+}
+
+.fb-empty-state-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--fb-text);
+}
+
+.fb-empty-state-description {
+    max-width: 320px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fb-muted);
+}
+
+.fb-empty-state-description strong {
+    font-weight: 600;
+    color: var(--fb-text);
+}
+
+.fb-empty-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.fb-empty-state.is-compact {
+    gap: 8px;
+    padding: 18px 16px;
+}
+
+.fb-empty-state.is-compact .fb-empty-state-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 18px;
+}
+
+.fb-empty-state.is-compact .fb-empty-state-title {
+    font-size: 14px;
+}
+
+/* The table's first-run and no-results states take the same look in the canvas. */
+.fb-canvas .next-table-empty-state {
+    gap: 10px;
+    max-width: 30rem;
+    padding: 22px;
+}
+
+.fb-canvas .next-table-empty-state-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0;
+    border: 0;
+    border-radius: 16px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 22px;
+}
+
+.fb-canvas .next-table-empty-state-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.fb-canvas .next-table-empty-state-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--fb-text);
+}
+
+.fb-canvas .next-table-empty-state-description,
+.fb-canvas .next-table-empty-state-note {
+    max-width: 320px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fb-muted);
+}
+
+.fb-canvas .next-table-empty-state-actions,
+.fb-canvas .next-table-no-results .next-table-empty-state-actions {
+    gap: 8px;
+    margin: 0;
+}
+
+.fb-canvas .next-table-empty-state-docs {
+    margin: 0;
+}
+
+.fb-canvas .next-table-empty-state-docs-action {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fb-accent);
+}
+
+.fb-canvas .next-table-empty-state-docs-action:hover {
+    border: 0;
+    background: none;
+    text-decoration: underline;
+}
+
+.fb-canvas .next-table-error-state .next-table-empty-state-icon {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-canvas .next-table-no-results-filters {
+    margin: 0;
+}
+
+/* The "no access" card (K10), over a scrim. */
+.fb-no-access {
+    width: min(420px, 100% - 32px);
+    padding: 12px;
+    border-radius: var(--fb-radius-dock);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    outline: none;
+}
+
+/* A widget's ghost chart while it has no data (K10). */
+.fb-chart-placeholder {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 14px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 12px;
+    text-align: left;
+}
+
+.fb-chart-placeholder-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fb-text);
+}
+
+.fb-chart-placeholder-bars {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    gap: 6px;
+    min-height: 40px;
+}
+
+.fb-chart-placeholder-bars span {
+    flex: 1;
+    height: 20%;
+    border-radius: 3px;
+    background-color: var(--fb-subtle);
+}
+
+.fb-chart-placeholder-message {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--fb-muted);
+}
+
+.fb-chart-placeholder-action {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--fb-accent);
+    cursor: pointer;
+}
+
+.fb-chart-placeholder-action:hover {
+    text-decoration: underline;
+}
+
+.fb-chart-placeholder-bars span:nth-child(2) {
+    height: 35%;
+}
+
+.fb-chart-placeholder-bars span:nth-child(3) {
+    height: 28%;
+}
+
+.fb-chart-placeholder-bars span:nth-child(4) {
+    height: 50%;
+}
+
+.fb-chart-placeholder-bars span:nth-child(5) {
+    height: 42%;
+}
+
+/* An empty map keeps the map and floats one chip with the next action (K10). */
+.fb-map-chip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 450;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid rgb(148 163 184 / 25%);
+    border-radius: 10px;
+    background-color: rgb(15 23 38 / 92%);
+    color: #e7ecf4;
+    font-size: 13px;
+    white-space: nowrap;
+    box-shadow: var(--fb-shadow-sheet);
+    transform: translate(-50%, -50%);
+}
+
+.fb-map-chip-text {
+    color: #9aa7bd;
+}
+
+.fb-map-chip-action {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid #2a3852;
+    border-radius: 8px;
+    background: transparent;
+    color: #e7ecf4;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fb-map-chip-action:hover {
+    background-color: rgb(255 255 255 / 6%);
+}
+
+/* A route that failed to load (J5): the state, centered where the page would be. */
+.fb-error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 320px;
+    height: 100%;
+    padding: 24px;
+}
+
+.fb-error-state .fb-empty-state-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    font-size: 26px;
+}
+
+.fb-error-state .fb-empty-state-title {
+    font-size: 18px;
+}
+
+.fb-error-state .fb-empty-state-description {
+    max-width: 380px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.fb-error-state-id {
+    margin: 0;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    color: var(--fb-muted);
+}
