@@ -39,9 +39,6 @@ export default class LayoutResourceTabularComponent extends Component {
     /** Columns, pins, widths, order and density. (Canvas layout.) */
     @tracked tableState = emptyTableState();
 
-    /** Whether the filter bar was opened with no filter set. */
-    @tracked filterBarOpen = false;
-
     /** Bumped on every route change, so filters read from the URL are read again. */
     @tracked urlRevision = 0;
 
@@ -155,6 +152,28 @@ export default class LayoutResourceTabularComponent extends Component {
         return shellState.isCanvas && taskbarState.hasPagerHost && this.args.pagination !== false && this.args.paginationInCard !== true;
     }
 
+    /**
+     * The canvas header's column chips (F6): what is pinned on each side, and
+     * how many columns are hidden. Null when nothing is pinned or hidden.
+     */
+    get columnSummary() {
+        if (!this.isCanvas) return null;
+
+        const columns = this.columns.filter((column) => column?.label);
+        const visible = columns.filter((column) => !column.hidden);
+        const left = visible.filter((column) => column.sticky === 'left' || column.sticky === true).length;
+        const right = visible.filter((column) => column.sticky === 'right').length;
+        const hidden = columns.length - visible.length;
+
+        if (!left && !right && !hidden) return null;
+
+        const pinned = [left && `${left} pinned left`, right && `${right} pinned right`].filter(Boolean).join(' · ');
+        return {
+            pinned: pinned || null,
+            columns: hidden ? `${columns.length} columns · ${hidden} hidden` : null,
+        };
+    }
+
     get checkboxSticky() {
         if (!isNone(this.args.checkboxSticky)) return this.args.checkboxSticky;
 
@@ -227,15 +246,6 @@ export default class LayoutResourceTabularComponent extends Component {
         });
     }
 
-    /** Shows the filter bar while there are filters, or when the "Filters" button opened it. */
-    get showFilterBar() {
-        return this.filterBarOpen || this.tableFilters.isActive;
-    }
-
-    @action toggleFilterBar() {
-        this.filterBarOpen = !this.showFilterBar;
-    }
-
     /** What the table's no-results state needs (K10). */
     get noResultsFilters() {
         return {
@@ -243,6 +253,14 @@ export default class LayoutResourceTabularComponent extends Component {
             onRemove: this.removeFilter,
             onClear: this.clearFilters,
         };
+    }
+
+    /** "No orders match these filters", from `@recordsName` or the title (K10). */
+    get noResultsTitle() {
+        if (this.args.noResultsTitle) return this.args.noResultsTitle;
+
+        const records = this.args.recordsName ?? this.args.title?.toLowerCase();
+        return records ? `No ${records} match these filters` : null;
     }
 
     @action removeFilter(id) {

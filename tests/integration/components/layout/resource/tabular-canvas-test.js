@@ -57,16 +57,15 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
         />
     `;
 
-    test('the classic header has the filter picker; canvas swaps in the filter toggle and density', async function (assert) {
+    test('the classic header has the filter picker; canvas shows the filter bar and density', async function (assert) {
         await render(hbs`<Layout::Resource::Tabular @layout="classic" @title="Orders" @data={{this.rows}} @columns={{this.columns}} />`);
-        assert.dom('.fb-filter-toggle').doesNotExist();
+        assert.dom('.fb-filter-bar').doesNotExist();
         assert.dom('.next-table-column-menu-trigger').doesNotExist();
 
         await render(CANVAS);
-        assert.dom('.fb-filter-toggle').hasText('Filters');
-        assert.dom('.fb-filter-toggle').hasAttribute('aria-expanded', 'false');
+        assert.dom('.fb-filter-bar').exists('the bar is always there on the canvas (F5)');
+        assert.dom('.fb-filter-bar .fb-filter-chip').doesNotExist();
         assert.dom('.fb-density-toggle').hasAttribute('aria-label', 'Row density: comfortable');
-        assert.dom('.fb-filter-bar').doesNotExist();
         assert.dom('.fb-table-views').doesNotExist('no views without a key');
         assert.dom('.next-table-column-menu-trigger').exists();
         assert.dom('.next-table-wrapper').hasClass('fb-table-density-comfortable');
@@ -90,13 +89,10 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
         assert.dom('tbody input[type="checkbox"]').isNotChecked();
     });
 
-    test('the Filters button opens the bar; filters write to the controller and go back to page one', async function (assert) {
+    test('filters write to the controller and go back to page one', async function (assert) {
         const events = this.owner.lookup('service:events');
         await render(CANVAS);
 
-        await click('.fb-filter-toggle');
-        assert.dom('.fb-filter-bar').exists();
-        assert.dom('.fb-filter-toggle').hasAttribute('aria-expanded', 'true');
         assert.dom('.fb-filter-bar [role="status"]').hasText('1 record');
 
         await click('.fb-filter-add');
@@ -107,15 +103,11 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
         assert.strictEqual(this.controller.status, 'late');
         assert.strictEqual(this.controller.page, 1);
         assert.strictEqual(events.calls.at(-1).args[0], 'ui.filter.applied');
-        assert.dom('.fb-filter-toggle').hasText('Filters · 1').hasClass('is-active');
         assert.deepEqual(chipText(), ['Status is late']);
-
-        await click('.fb-filter-toggle');
-        assert.dom('.fb-filter-bar').exists('the bar stays while there are filters');
 
         await click('.fb-filter-clear');
         assert.strictEqual(this.controller.status, null);
-        assert.dom('.fb-filter-bar').doesNotExist('with none left and the toggle off, it closes');
+        assert.deepEqual(chipText(), [], 'with none left the bar stays, empty');
     });
 
     test('only declared params are written, and page only when declared', async function (assert) {
@@ -168,6 +160,22 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
         assert.strictEqual(this.controller.name, null);
     });
 
+    test('the no-results title names the records', async function (assert) {
+        this.set('controller', { ...this.controller, status: 'gone' });
+        this.set('rows', paginated([]));
+        await render(CANVAS);
+        assert.dom('.next-table-no-results .next-table-empty-state-title').hasText('No orders match these filters', 'from the title');
+
+        this.set('recordsName', 'jobs');
+        assert.dom('.next-table-no-results .next-table-empty-state-title').hasText('No jobs match these filters', 'from @recordsName');
+
+        await render(hbs`<Layout::Resource::Tabular @layout="canvas" @controller={{this.controller}} @data={{this.rows}} @columns={{this.columns}} @noResultsTitle="Nothing to see" />`);
+        assert.dom('.next-table-no-results .next-table-empty-state-title').hasText('Nothing to see', '@noResultsTitle wins');
+
+        await render(hbs`<Layout::Resource::Tabular @layout="canvas" @controller={{this.controller}} @data={{this.rows}} @columns={{this.columns}} />`);
+        assert.dom('.next-table-no-results .next-table-empty-state-title').hasText('No records match these filters', 'the table’s default without either');
+    });
+
     test('removing a filter from the no-results chips removes that one', async function (assert) {
         this.set('controller', { ...this.controller, status: 'gone', name: 'Zed' });
         this.set('rows', paginated([]));
@@ -204,7 +212,7 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
             window.location.href = 'https://example.test/orders';
             router.trigger('routeDidChange');
             await settled();
-            assert.dom('.fb-filter-bar').doesNotExist('a route change reads the URL again');
+            assert.deepEqual(chipText(), [], 'a route change reads the URL again');
         });
 
         test('outside an engine it uses the router, and works without the events service', async function (assert) {
@@ -221,7 +229,6 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
 
             try {
                 await render(CANVAS);
-                await click('.fb-filter-toggle');
                 await click('.fb-filter-add');
                 await click(findAll('.fb-filter-popover [role="option"]')[0]);
                 await fillIn('.fb-filter-popover .fb-filter-editor-control input', 'x');
@@ -240,7 +247,6 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
             this.set('controller', undefined);
             await render(CANVAS);
 
-            await click('.fb-filter-toggle');
             await click('.fb-filter-add');
             await click(findAll('.fb-filter-popover [role="option"]')[0]);
             await fillIn('.fb-filter-popover .fb-filter-editor-control input', 'x');
@@ -293,6 +299,33 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
 
             await click('.fb-density-toggle');
             assert.dom('.next-table-wrapper').hasClass('fb-table-density-comfortable');
+        });
+
+        test('chips beside the title say what is pinned and hidden (F6)', async function (assert) {
+            this.set('registry', 'orders');
+            await render(CANVAS);
+            assert.dom('[data-test-column-summary]').doesNotExist('nothing pinned or hidden');
+
+            await click('[aria-label="Options for the Status column"]');
+            await click('[data-command="pin-right"]');
+            assert.dom('[data-test-column-summary="pinned"]').hasText('1 pinned right');
+            assert.dom('[data-test-column-summary="columns"]').doesNotExist();
+
+            await click('[aria-label="Options for the Name column"]');
+            await click('[data-command="pin-left"]');
+            assert.dom('[data-test-column-summary="pinned"]').hasText('1 pinned left · 1 pinned right');
+
+            await click('[aria-label="Options for the Notes column"]');
+            await click('[data-command="hide"]');
+            assert.dom('[data-test-column-summary="columns"]').hasText('3 columns · 1 hidden');
+
+            this.set('columns', [{ label: 'Name', valuePath: 'name', sticky: true }, { valuePath: 'raw' }]);
+            this.set('registry', 'other');
+            await render(CANVAS);
+            assert.dom('[data-test-column-summary="pinned"]').hasText('1 pinned left', 'sticky: true pins left; unlabelled columns are not counted');
+
+            await render(hbs`<Layout::Resource::Tabular @layout="classic" @title="Orders" @data={{this.rows}} @columns={{this.columns}} />`);
+            assert.dom('[data-test-column-summary]').doesNotExist('only on the canvas');
         });
 
         test('the column picker sets hidden in the state', async function (assert) {

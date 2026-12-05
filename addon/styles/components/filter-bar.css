@@ -8,7 +8,6 @@
 
 /* Header controls ---------------------------------------------------------- */
 
-.fb-filter-toggle,
 .fb-density-toggle,
 .fb-table-views-trigger {
     display: inline-flex;
@@ -27,18 +26,12 @@
     cursor: pointer;
 }
 
-.fb-filter-toggle.is-active {
-    border-color: var(--fb-accent);
-    color: var(--fb-info);
-}
-
 .fb-density-toggle {
     width: 30px;
     justify-content: center;
     padding: 0;
 }
 
-.fb-filter-toggle:focus-visible,
 .fb-density-toggle:focus-visible,
 .fb-table-views-trigger:focus-visible,
 .fb-filter-bar button:focus-visible,
@@ -318,6 +311,22 @@
     cursor: pointer;
 }
 
+/* What is pinned and hidden, beside the title (F6). */
+.fb-table-column-chip {
+    padding: 3px 9px;
+    border-radius: 7px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.fb-table-column-chip.is-pinned {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
 /* Popovers ------------------------------------------------------------------- */
 
 .ember-basic-dropdown-content.fb-popover {
@@ -328,6 +337,11 @@
     box-shadow: var(--fb-shadow-sheet);
     color: var(--fb-text);
     font-size: 13px;
+}
+
+/* basic-dropdown.css clears every dropdown's background inside the console. */
+body.fleetbase-console .ember-basic-dropdown-content.fb-popover {
+    background-color: var(--fb-surface);
 }
 
 .fb-filter-editor {
