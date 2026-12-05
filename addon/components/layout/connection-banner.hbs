@@ -1,0 +1,14 @@
+{{! In the body, so the top bar's glass (a backdrop-filter) can't contain the fixed banner. }}
+{{#in-element this.destination insertBefore=null}}
+    {{#if this.isOffline}}
+        <div class="fb-connection-banner is-offline" role="status" data-test-connection-banner="offline">
+            <span class="fb-connection-banner-dot" aria-hidden="true"></span>
+            <span>You’re offline · live updates are paused. What you change is sent when you’re back.</span>
+        </div>
+    {{else if this.isBack}}
+        <div class="fb-connection-banner is-back" role="status" data-test-connection-banner="back">
+            <FaIcon @icon="check" aria-hidden="true" />
+            <span>Back online</span>
+        </div>
+    {{/if}}
+{{/in-element}}
