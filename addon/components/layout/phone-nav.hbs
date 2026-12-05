@@ -1,0 +1,132 @@
+<div class="fb-phone-nav" data-test-phone-nav ...attributes>
+    {{#if this.sheet}}
+        <button type="button" class="fb-phone-scrim" aria-label="Close" tabindex="-1" data-test-phone-scrim {{on "click" this.closeSheet}}></button>
+    {{/if}}
+
+    {{#if (eq this.sheet "goto")}}
+        <section class="fb-phone-sheet is-goto" role="dialog" aria-label="Go to" data-test-phone-goto {{on "keydown" this.onSheetKeydown}}>
+            <span class="fb-phone-grabber" aria-hidden="true"></span>
+            <label class="fb-phone-search">
+                <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+                {{! template-lint-disable no-autofocus-attribute }}
+                <input type="search" placeholder="Search or go to…" aria-label="Search or go to" value={{this.query}} autofocus data-test-phone-goto-search {{on "input" this.updateQuery}} />
+            </label>
+            <div class="fb-phone-modules" role="group" aria-label="Modules">
+                {{#each this.moduleCards key="entry.id" as |card|}}
+                    <button
+                        type="button"
+                        class="fb-phone-module {{if card.isCurrent 'is-current'}}"
+                        aria-pressed={{if card.isCurrent "true" "false"}}
+                        data-test-phone-module={{card.entry.id}}
+                        {{set-css-var "--fb-module-color" card.entry.color}}
+                        {{on "click" (fn this.chooseModule card.entry)}}
+                    >
+                        <span class="fb-phone-module-tile" aria-hidden="true"><FaIcon @icon={{card.entry.icon}} @prefix={{card.entry.iconPrefix}} /></span>
+                        <span class="fb-phone-module-name">{{card.entry.title}}</span>
+                    </button>
+                {{/each}}
+            </div>
+            {{#if this.browsingEntry}}
+                <div class="fb-phone-pages" data-test-phone-pages>
+                    <button type="button" class="fb-phone-pages-heading" data-test-phone-open-module {{on "click" this.openModule}}>
+                        {{this.browsingEntry.title}}
+                        <FaIcon @icon="arrow-right" aria-hidden="true" />
+                    </button>
+                    {{#each this.pageGroups as |group|}}
+                        {{#if group.title}}
+                            <span class="fb-phone-pages-group">{{group.title}}</span>
+                        {{/if}}
+                        {{#each group.pages as |page|}}
+                            <button
+                                type="button"
+                                class="fb-phone-page {{if page.isCurrent 'is-current'}}"
+                                aria-current={{if page.isCurrent "page"}}
+                                data-test-phone-page
+                                {{on "click" (fn this.choosePage page)}}
+                            >
+                                <span>{{page.title}}</span>
+                                {{#if page.badge}}<span class="fb-phone-page-count">{{page.badge}}</span>{{/if}}
+                            </button>
+                        {{/each}}
+                    {{/each}}
+                </div>
+            {{/if}}
+        </section>
+    {{else if (eq this.sheet "tabs")}}
+        <section class="fb-phone-sheet is-tabs" role="dialog" aria-label="Tabs" data-test-phone-tabs {{on "keydown" this.onSheetKeydown}}>
+            <span class="fb-phone-grabber" aria-hidden="true"></span>
+            <div class="fb-phone-tabs-header">
+                <strong>{{this.tabs.length}} {{if (eq this.tabs.length 1) "tab" "tabs"}}</strong>
+                {{#if this.workspaceName}}
+                    <span class="fb-phone-tabs-workspace">{{this.workspaceName}}</span>
+                {{/if}}
+            </div>
+            <div class="fb-phone-tab-grid">
+                {{#each this.tabs key="id" as |entry|}}
+                    <div class="fb-phone-tab-card {{if entry.isActive 'is-active'}}" data-test-phone-tab={{entry.id}} {{set-css-var "--fb-module-color" entry.tab.color}}>
+                        <button type="button" class="fb-phone-tab-open" aria-current={{if entry.isActive "true"}} {{on "click" (fn this.activateTab entry)}}>
+                            <span class="fb-phone-tab-title"><span class="fb-phone-tab-dot" aria-hidden="true"></span>{{entry.title}}</span>
+                            <span class="fb-phone-tab-snap" aria-hidden="true"></span>
+                            <span class="fb-phone-tab-status {{if entry.isWarn 'is-warn'}} {{if entry.isLive 'is-live'}}">
+                                {{if entry.isLive "● live" (if entry.isWarn "▲ needs attention" (if entry.isActive "current" ""))}}
+                            </span>
+                        </button>
+                        {{#if entry.canClose}}
+                            <button type="button" class="fb-phone-tab-close" aria-label="Close {{entry.title}}" data-test-phone-tab-close {{on "click" (fn this.closeTab entry)}}>×</button>
+                        {{/if}}
+                    </div>
+                {{/each}}
+                <button type="button" class="fb-phone-tab-card is-new" data-test-phone-new-tab {{on "click" this.newTab}}>
+                    <span class="fb-phone-tab-title">+ New tab</span>
+                    <span class="fb-phone-tab-snap" aria-hidden="true"></span>
+                    <span class="fb-phone-tab-status">Open from search</span>
+                </button>
+            </div>
+        </section>
+    {{/if}}
+
+    <nav class="fb-phone-tabbar" aria-label="App" data-test-phone-tabbar>
+        <button
+            type="button"
+            class="fb-phone-tab {{if this.isModuleCurrent 'is-current'}}"
+            aria-haspopup="dialog"
+            aria-expanded={{if (eq this.sheet "goto") "true" "false"}}
+            data-test-phone-tab-module
+            {{on "click" this.openGoto}}
+        >
+            {{#if this.activeEntry}}
+                <FaIcon @icon={{this.activeEntry.icon}} @prefix={{this.activeEntry.iconPrefix}} aria-hidden="true" />
+            {{else}}
+                <FaIcon @icon="grip" aria-hidden="true" />
+            {{/if}}
+            <span class="fb-phone-tab-label">{{this.moduleLabel}}</span>
+        </button>
+        <button type="button" class="fb-phone-tab" data-test-phone-tab-search {{on "click" this.search}}>
+            <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+            <span class="fb-phone-tab-label">Search</span>
+        </button>
+        <button
+            type="button"
+            class="fb-phone-tab {{if (eq this.sheet 'tabs') 'is-current'}}"
+            aria-haspopup="dialog"
+            aria-expanded={{if (eq this.sheet "tabs") "true" "false"}}
+            aria-label="Tabs, {{this.tabs.length}} open"
+            data-test-phone-tab-tabs
+            {{on "click" this.openTabs}}
+        >
+            <FaIcon @icon="clone" aria-hidden="true" />
+            <span class="fb-phone-tab-label">Tabs</span>
+            {{#if this.tabs.length}}
+                <span class="fb-phone-tab-badge" aria-hidden="true">{{this.tabs.length}}</span>
+            {{/if}}
+        </button>
+        <button type="button" class="fb-phone-tab" data-test-phone-tab-chat {{on "click" this.openChat}}>
+            <FaIcon @icon="message" aria-hidden="true" />
+            <span class="fb-phone-tab-label">Chat</span>
+        </button>
+        <button type="button" class="fb-phone-tab {{if this.isAccountCurrent 'is-current'}}" data-test-phone-tab-me {{on "click" this.openAccount}}>
+            <FaIcon @icon="circle-user" aria-hidden="true" />
+            <span class="fb-phone-tab-label">Me</span>
+        </button>
+    </nav>
+</div>
