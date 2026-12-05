@@ -22,7 +22,7 @@ export default class FullCalendarComponent extends Component {
      * Default events to trigger for
      * @var {Array}
      */
-    @tracked events = ['dateClick', 'drop', 'eventReceive', 'eventClick', 'eventDragStop', 'eventDrop', 'eventAdd', 'eventChange', 'eventRemove'];
+    @tracked events = ['dateClick', 'drop', 'eventReceive', 'eventClick', 'eventDragStop', 'eventDrop', 'eventAdd', 'eventChange', 'eventRemove', 'datesSet'];
 
     /**
      * Tracked calendar event listeners
@@ -43,16 +43,20 @@ export default class FullCalendarComponent extends Component {
         let events = this.args.events || [];
 
         // initialize calendar
+        // `@initialView`, `@headerToolbar` (false to drive the calendar from your own
+        // controls through `@onInit`'s API) and `@height` override the defaults.
         this.calendar = new Calendar(calendarEl, {
             events,
             plugins: [dayGridPlugin, interactionPlugin],
-            initialView: 'dayGridMonth',
-            editable: true,
-            headerToolbar: {
+            initialView: this.args.initialView ?? 'dayGridMonth',
+            editable: this.args.editable ?? true,
+            headerToolbar: this.args.headerToolbar ?? {
                 left: 'prev,next today',
                 center: 'title',
                 right: '',
             },
+            ...(this.args.height ? { height: this.args.height } : {}),
+            ...(this.args.firstDay !== undefined ? { firstDay: this.args.firstDay } : {}),
         });
 
         // trigger callback on initialize

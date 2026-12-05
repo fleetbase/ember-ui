@@ -42,6 +42,27 @@ module('Integration | Component | full-calendar', function (hooks) {
         assert.strictEqual(calendar.view.type, 'dayGridMonth', 'the month grid is the initial view');
     });
 
+    test('the view, the toolbar, the height and the first day can be set (H3)', async function (assert) {
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @initialView="dayGridWeek" @headerToolbar={{false}} @height="auto" @firstDay={{1}} @editable={{false}} />`);
+
+        assert.strictEqual(calendar.view.type, 'dayGridWeek');
+        assert.dom(`${CALENDAR} .fc-header-toolbar`).doesNotExist('no toolbar of its own');
+        assert.strictEqual(calendar.getOption('height'), 'auto');
+        assert.strictEqual(calendar.getOption('firstDay'), 1);
+        assert.false(calendar.getOption('editable'));
+    });
+
+    test('@onDatesSet hears the visible range change', async function (assert) {
+        const ranges = [];
+        this.set('onDatesSet', (info) => ranges.push(info.view.type));
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @onDatesSet={{this.onDatesSet}} />`);
+
+        calendar.changeView('dayGridWeek');
+        await settled();
+
+        assert.strictEqual(ranges.at(-1), 'dayGridWeek');
+    });
+
     test('it renders the prev, next and today controls', async function (assert) {
         await render(hbs`<FullCalendar @onInit={{this.onInit}} />`);
 
