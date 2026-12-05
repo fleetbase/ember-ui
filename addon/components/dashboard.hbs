@@ -142,6 +142,15 @@
         @period={{this.dashboard.period}}
         @metricPeriod={{this.dashboard.metricPeriod}}
     />
+    {{#if (and this.isCanvas this.dashboard.isEditingDashboard (not this.isSystemDashboard))}}
+        {{! F2: while editing on the canvas, a bar at the bottom says so and holds the way out. }}
+        <div class="fb-dashboard-edit-bar fb-chrome-surface" role="toolbar" aria-label="Editing dashboard" data-test-dashboard-edit-bar>
+            <strong class="fb-dashboard-edit-bar-title">Editing · {{this.dashboard.currentDashboard.name}}</strong>
+            <span class="fb-dashboard-edit-bar-hint">Drag to move · drag a corner to resize</span>
+            <button type="button" class="fb-dashboard-edit-bar-button" data-test-dashboard-edit-add {{on "click" this.addWidget}}>+ {{t "component.dashboard.widget"}}</button>
+            <button type="button" class="fb-dashboard-edit-bar-button is-primary" data-test-dashboard-edit-save {{on "click" this.customize}}>Save layout</button>
+        </div>
+    {{/if}}
     {{#if this.dashboard.isAddingWidget}}
         <EmberWormhole @to="application-root-wormhole">
             <Dashboard::WidgetPanel

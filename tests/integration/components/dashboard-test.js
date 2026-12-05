@@ -413,12 +413,23 @@ module('Integration | Component | dashboard', function (hooks) {
             await click('[data-test-dashboard-customize]');
             assert.deepEqual(calls(this.dashboardService, 'onChangeEdit'), [[true], [false]]);
             assert.dom('[data-test-dashboard-customize]').hasAttribute('aria-pressed', 'false');
+            assert.dom('[data-test-dashboard-edit-bar]').doesNotExist('no edit bar outside editing');
+
+            await click('[data-test-dashboard-customize]');
+            assert.dom('[data-test-dashboard-edit-bar]').hasAttribute('role', 'toolbar').includesText('Editing · Operations');
+            await click('[data-test-dashboard-edit-save]');
+            assert.deepEqual(calls(this.dashboardService, 'onChangeEdit'), [[true], [false], [true], [false]], 'Save layout leaves editing');
+            assert.dom('[data-test-dashboard-edit-bar]').doesNotExist();
 
             this.dashboardService.onAddingWidget = function (state) {
                 this.calls.push({ method: 'onAddingWidget', args: [state] });
             };
             await click('[data-test-dashboard-add-widget]');
             assert.deepEqual(calls(this.dashboardService, 'onAddingWidget'), [[true]]);
+
+            await click('[data-test-dashboard-customize]');
+            await click('[data-test-dashboard-edit-add]');
+            assert.deepEqual(calls(this.dashboardService, 'onAddingWidget'), [[true], [true]], 'the edit bar adds widgets too');
         });
 
         test('on the system dashboard, Customize and + Widget offer a dashboard of your own', async function (assert) {

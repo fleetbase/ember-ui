@@ -1,4 +1,4 @@
-<div class="fleetbase-dashboard-grid" ...attributes {{did-insert this.setElement}} {{did-update this.onEditChange @isEdit}}>
+<div class="fleetbase-dashboard-grid {{if @isEdit 'is-editing'}}" ...attributes {{did-insert this.setElement}} {{did-update this.onEditChange @isEdit}}>
     {{!
         Keyed iteration over a single-element [dashboardId] array. When the
         active dashboard changes the iteration key changes, ember destroys the
@@ -20,9 +20,21 @@
                             </LazyEngineComponent>
 
                             {{#if @isEdit}}
-                                <div class="absolute top-2 right-2">
-                                    <Button @type="default" @icon="trash" @helpText="Remove widget from the dashboard" @onClick={{fn this.removeWidget widget}} />
-                                </div>
+                                {{#if @isCanvas}}
+                                    {{! F2: a grip to drag by and a small × to remove, over the widget. }}
+                                    <span class="fb-dashboard-grip" aria-hidden="true"><FaIcon @icon="grip-lines" /></span>
+                                    <button
+                                        type="button"
+                                        class="fb-dashboard-remove"
+                                        aria-label="Remove widget"
+                                        data-test-dashboard-remove-widget
+                                        {{on "click" (fn this.removeWidget widget)}}
+                                    ><FaIcon @icon="xmark" /></button>
+                                {{else}}
+                                    <div class="absolute top-2 right-2">
+                                        <Button @type="default" @icon="trash" @helpText="Remove widget from the dashboard" @onClick={{fn this.removeWidget widget}} />
+                                    </div>
+                                {{/if}}
                             {{/if}}
                         </GridStackItem>
                     {{/if}}

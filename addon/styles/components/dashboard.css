@@ -408,3 +408,108 @@ body[data-theme='dark'] .pulse-accent-amber .fleet-ops-pulse-value {
     justify-content: center;
     padding: 0;
 }
+
+/* ── Editing the dashboard on the canvas (F2) ──────────────────────────── */
+
+.fb-dashboard-canvas .fleetbase-dashboard-grid.is-editing .grid-stack-item-content {
+    /* So the remove button can sit on the corner. */
+    overflow: visible;
+    outline: 1px dashed color-mix(in srgb, var(--fb-accent) 55%, transparent);
+    outline-offset: 3px;
+    cursor: grab;
+}
+
+.fb-dashboard-canvas .fleetbase-dashboard-grid.is-editing .grid-stack-item-content:has(.fb-widget-bare) {
+    border-radius: 16px;
+}
+
+.fb-dashboard-grip,
+.fb-dashboard-remove {
+    position: absolute;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* On the top edge, clear of the widget's own title. */
+.fb-dashboard-grip {
+    top: 0;
+    left: 50%;
+    width: 28px;
+    height: 12px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+/* On the corner, clear of the widget's own controls. */
+.fb-dashboard-remove {
+    top: -6px;
+    right: -6px;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--fb-border);
+    border-radius: 50%;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 11px;
+    box-shadow: var(--fb-shadow-chrome);
+    cursor: pointer;
+}
+
+.fb-dashboard-remove:hover {
+    border-color: var(--fb-critical);
+    background-color: var(--fb-critical);
+    color: #fff;
+}
+
+.fb-dashboard-canvas .fleetbase-dashboard-grid.is-editing .ui-resizable-se {
+    color: var(--fb-accent);
+}
+
+.fb-dashboard-edit-bar {
+    position: fixed;
+    bottom: 76px;
+    left: 50%;
+    z-index: var(--fb-z-overlay);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 8px 0 16px;
+    border-radius: 14px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.fb-dashboard-edit-bar-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fb-text);
+}
+
+.fb-dashboard-edit-bar-hint {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-dashboard-edit-bar-button {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-dashboard-edit-bar-button.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: #fff;
+    font-weight: 600;
+}
