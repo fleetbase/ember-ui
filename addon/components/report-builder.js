@@ -6,6 +6,7 @@ import { inject as service } from '@ember/service';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import removeNullish from '../utils/remove-nullish';
+import { hasCommandModifier, modifierKeyLabel } from '../utils/shell';
 
 export default class ReportBuilderComponent extends Component {
     @service fetch;
@@ -51,6 +52,17 @@ export default class ReportBuilderComponent extends Component {
             this.tables = isArray(this.schema.tables) ? this.schema.tables : [];
         } catch (e) {
             this.notifications.error('Failed to load data sources');
+        }
+    }
+
+    /** "⌘⏎" on a Mac, "Ctrl ⏎" elsewhere: the shortcut that runs the report (F1). */
+    runShortcut = `${modifierKeyLabel()}⏎`;
+
+    /** ⌘⏎ / Ctrl+⏎ anywhere in the builder runs the report. */
+    @action onKeydown(event) {
+        if (event.key === 'Enter' && hasCommandModifier(event)) {
+            event.preventDefault();
+            this.execute.perform();
         }
     }
 
