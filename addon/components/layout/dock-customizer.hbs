@@ -1,4 +1,4 @@
-<div class="fb-dock-customizer-backdrop">
+<div class="fb-dock-customizer-backdrop is-dock-{{or @position 'left'}}">
     <section
         class="fb-dock-customizer fb-chrome-surface"
         role="dialog"
@@ -59,7 +59,13 @@
                                 <button type="button" class="fb-dock-customizer-move" aria-label="Move {{row.item.title}} up" disabled={{row.isFirst}} {{on "click" (fn this.moveUp row.id)}}>
                                     <FaIcon @icon="arrow-up" @size="xs" aria-hidden="true" />
                                 </button>
-                                <button type="button" class="fb-dock-customizer-move" aria-label="Move {{row.item.title}} down" disabled={{row.isLast}} {{on "click" (fn this.moveDown row.id)}}>
+                                <button
+                                    type="button"
+                                    class="fb-dock-customizer-move"
+                                    aria-label="Move {{row.item.title}} down"
+                                    disabled={{row.isLast}}
+                                    {{on "click" (fn this.moveDown row.id)}}
+                                >
                                     <FaIcon @icon="arrow-down" @size="xs" aria-hidden="true" />
                                 </button>
                                 {{#if this.isRoleMode}}
@@ -106,28 +112,65 @@
             </div>
             <div class="fb-dock-customizer-behaviour" role="group" aria-labelledby="{{this.id}}-behaviour">
                 <h3 id="{{this.id}}-behaviour" class="fb-dock-customizer-heading">Behaviour</h3>
-                <button type="button" class="fb-switch" role="switch" data-preference="showBadges" aria-checked={{if this.dockPreferences.showBadges "true" "false"}} {{on "click" (fn this.togglePreference "showBadges")}}>
+                <button
+                    type="button"
+                    class="fb-switch"
+                    role="switch"
+                    data-preference="showBadges"
+                    aria-checked={{if this.dockPreferences.showBadges "true" "false"}}
+                    {{on "click" (fn this.togglePreference "showBadges")}}
+                >
                     <span class="fb-switch-track" aria-hidden="true"></span>Show badges and status dots
                 </button>
-                <button type="button" class="fb-switch" role="switch" data-preference="openOnHover" aria-checked={{if this.dockPreferences.openOnHover "true" "false"}} {{on "click" (fn this.togglePreference "openOnHover")}}>
+                <button
+                    type="button"
+                    class="fb-switch"
+                    role="switch"
+                    data-preference="openOnHover"
+                    aria-checked={{if this.dockPreferences.openOnHover "true" "false"}}
+                    {{on "click" (fn this.togglePreference "openOnHover")}}
+                >
                     <span class="fb-switch-track" aria-hidden="true"></span>Open flyout on hover
                 </button>
-                <button type="button" class="fb-switch" role="switch" data-preference="pinRail" aria-checked={{if this.dockPreferences.pinRail "true" "false"}} {{on "click" (fn this.togglePreference "pinRail")}}>
+                <button
+                    type="button"
+                    class="fb-switch"
+                    role="switch"
+                    data-preference="pinRail"
+                    aria-checked={{if this.dockPreferences.pinRail "true" "false"}}
+                    {{on "click" (fn this.togglePreference "pinRail")}}
+                >
                     <span class="fb-switch-track" aria-hidden="true"></span>Keep module pages pinned as a rail
                 </button>
-                <div class="fb-segmented" role="radiogroup" aria-label="Position">
-                    <span class="fb-segmented-label" aria-hidden="true">Position</span>
-                    {{#each (array (hash value="left" label="Left") (hash value="right" label="Right") (hash value="auto-hide" label="Auto-hide")) as |choice|}}
-                        <button type="button" role="radio" aria-checked={{if (eq this.dockPreferences.position choice.value) "true" "false"}} {{on "click" (fn this.setPreference "position" choice.value)}}>{{choice.label}}</button>
-                    {{/each}}
+                <div class="fb-dock-customizer-field">
+                    <span class="fb-dock-customizer-field-label" aria-hidden="true">Position</span>
+                    <div class="fb-segmented is-fill" role="radiogroup" aria-label="Position">
+                        {{#each (array (hash value="left" label="Left") (hash value="right" label="Right") (hash value="auto-hide" label="Auto-hide")) as |choice|}}
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={{if (eq this.dockPreferences.position choice.value) "true" "false"}}
+                                {{on "click" (fn this.setPreference "position" choice.value)}}
+                            >{{choice.label}}</button>
+                        {{/each}}
+                    </div>
                 </div>
-                <div class="fb-segmented" role="radiogroup" aria-label="Size">
-                    <span class="fb-segmented-label" aria-hidden="true">Size</span>
-                    {{#each (array (hash value="compact" label="Compact") (hash value="default" label="Default")) as |choice|}}
-                        <button type="button" role="radio" aria-checked={{if (eq this.dockPreferences.size choice.value) "true" "false"}} {{on "click" (fn this.setPreference "size" choice.value)}}>{{choice.label}}</button>
-                    {{/each}}
+                <div class="fb-dock-customizer-field">
+                    <span class="fb-dock-customizer-field-label" aria-hidden="true">Size</span>
+                    <div class="fb-segmented is-fill" role="radiogroup" aria-label="Size">
+                        {{#each (array (hash value="compact" label="Compact") (hash value="default" label="Default")) as |choice|}}
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={{if (eq this.dockPreferences.size choice.value) "true" "false"}}
+                                {{on "click" (fn this.setPreference "size" choice.value)}}
+                            >{{choice.label}}</button>
+                        {{/each}}
+                    </div>
                 </div>
-                <p class="fb-dock-customizer-hint">Shortcuts follow dock order: the first module is <kbd>{{this.firstShortcut}}</kbd>. “All apps” is always last and opens with <kbd>{{this.allAppsShortcut}}</kbd>.</p>
+                <p class="fb-dock-customizer-hint">Shortcuts follow dock order: the first module is
+                    <kbd>{{this.firstShortcut}}</kbd>. “All apps” is always last and opens with
+                    <kbd>{{this.allAppsShortcut}}</kbd>.</p>
             </div>
         </div>
         <footer class="fb-dock-customizer-footer">

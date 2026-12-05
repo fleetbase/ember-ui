@@ -148,7 +148,7 @@ export default class LayoutDockComponent extends Component {
 
     get dockClass() {
         const { position, size } = this.dockPreferences;
-        return `fb-dock fb-chrome-surface is-${position} is-${size} ${this.dockPreferences.showBadges ? 'shows-badges' : ''}`;
+        return `fb-dock fb-chrome-surface is-${position} is-${size} ${this.dockPreferences.showBadges ? 'shows-badges' : ''} ${this.isCustomizerOpen ? 'is-customizing' : ''}`;
     }
 
     /**

@@ -49,5 +49,5 @@
     @onTogglePin={{this.togglePin}}
 />
 {{#if this.isCustomizerOpen}}
-    <Layout::DockCustomizer @roles={{@roles}} @onClose={{this.closeCustomizer}} />
+    <Layout::DockCustomizer @roles={{@roles}} @position={{this.dockPreferences.position}} @onClose={{this.closeCustomizer}} />
 {{/if}}
