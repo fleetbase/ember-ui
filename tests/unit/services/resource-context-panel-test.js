@@ -3,6 +3,7 @@ import { setupTest } from 'dummy/tests/helpers';
 import Service from '@ember/service';
 import ObjectProxy from '@ember/object/proxy';
 import { MAX_SHEETS, overlayTitle, overlayResource } from '@fleetbase/ember-ui/services/resource-context-panel';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 function contentOverlay(overrides = {}) {
     return { content: 'my-panel', ...overrides };
@@ -1195,6 +1196,35 @@ module('Unit | Service | resource-context-panel', function (hooks) {
 
             this.service.openSheetAsTab('b');
             assert.deepEqual(this.calls[1], ['openTab', '/vehicles/b', {}], 'no title, no title option');
+        });
+
+        test('in a window, ↗ pops an overlay out beside it instead (D)', function (assert) {
+            const calls = this.calls;
+            this.owner.register(
+                'service:workspace',
+                class extends Service {
+                    openTab(url, options) {
+                        calls.push(['openTab', url, options]);
+                    }
+                    openSplit(url, options) {
+                        calls.push(['openSplit', url, options]);
+                        return { url };
+                    }
+                }
+            );
+            const closed = [];
+            this.service.open(contentOverlay({ id: 'a', title: 'Amara', url: '/drivers/a', onClose: () => closed.push('a') }));
+
+            shellState.explicitLayout = 'canvas';
+            shellState.windowClaims = 1;
+            try {
+                assert.deepEqual(this.service.openSheetAsTab('a'), { url: '/drivers/a' });
+            } finally {
+                shellState.reset();
+            }
+            assert.deepEqual(this.calls, [['openSplit', '/drivers/a', { title: 'Amara' }]]);
+            assert.deepEqual(closed, ['a'], 'the sheet closes as its window opens');
+            assert.false(this.service.isOpen('a'));
         });
 
         test('open as tab keeps the overlay when no tab opens', function (assert) {

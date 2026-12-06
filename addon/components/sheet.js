@@ -51,10 +51,11 @@ const FOCUSABLE = [
  * - `@onClose` shows × and is called by it and by Escape (when `@closeOnEscape`
  *   is not false); `@showClose={{false}}` hides × when the header has its own
  * - `@onPark` shows the park button (▁) and is called by it; `@onOpenAsTab`
- *   likewise shows ↗ (open as a tab of its own)
+ *   likewise shows ↗ (open as a tab of its own, or with `@opensBeside`, pop out
+ *   into a window beside this one)
  * - `@stack` the B3 stack bar for the top sheet: `{ entries: [{ id, title,
  *   isCurrent }], previous, position, max, back(), activate(id), close(),
- *   park()?, openAsTab()? }`
+ *   park()?, openAsTab()?, opensBeside? }`
  * - `@stackIndex` / `@stackSize` position this sheet in a stack (0 = bottom).
  *   Sheets behind the top one are pushed in by a spine each; clicking a spine
  *   calls `@onActivate`. Their content stays mounted but is `inert`; sheets more

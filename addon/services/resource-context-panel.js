@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
 import { shellState } from './shell';
+import { canPopOut, popOut } from '../utils/pop-out';
 import isModel from '@fleetbase/ember-core/utils/is-model';
 
 /**
@@ -735,7 +736,8 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
     }
 
     /**
-     * ↗: move a sheet into a workspace tab of its own.
+     * ↗: move a sheet into a workspace tab of its own, or in a window, pop it
+     * out into a window beside it (D).
      *
      * @method openSheetAsTab
      * @param {String} id
@@ -752,6 +754,14 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
         const overlay = this.getById(id);
         const url = this.urlFor(overlay);
         const title = overlayTitle(overlay);
+
+        // In a window (D): the record pops out into a window beside it.
+        const owner = getOwner(this);
+        if (canPopOut(owner)) {
+            this.close(id);
+            return popOut(owner, url, { title });
+        }
+
         this.overlays = this.overlays.filter((open) => open !== overlay);
 
         const tab = this.workspace.openTab(url, title ? { title } : {});

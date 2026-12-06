@@ -6,6 +6,7 @@ import { task } from 'ember-concurrency';
 import EmberObject from '@ember/object';
 import Service from '@ember/service';
 import { listUrlOf } from '@fleetbase/ember-ui/components/layout/resource/panel';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 const OVERLAY = '.next-content-overlay';
 const PANEL = '.next-content-overlay-panel';
@@ -450,6 +451,41 @@ module('Integration | Component | layout/resource/panel', function (hooks) {
             assert.strictEqual(this.cancelled, 0);
         });
 
+        test('in a window, ↗ pops the page out beside it and leaves the window on the list (D)', async function (assert) {
+            const calls = this.calls;
+            this.owner.register(
+                'service:workspace',
+                class extends Service {
+                    parkPanel() {}
+                    openTab(url, options) {
+                        calls.push(['openTab', url, options]);
+                    }
+                    openSplit(url, options) {
+                        calls.push(['openSplit', url, options]);
+                        return { url };
+                    }
+                }
+            );
+            this.router.transitionTo = (url) => calls.push(['transitionTo', url]);
+            shellState.explicitLayout = 'canvas';
+            shellState.windowClaims = 1;
+            try {
+                await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} @onPressCancel={{this.onPressCancel}} />`);
+                assert.dom('.fb-sheet-open-tab').hasAttribute('aria-label', 'Pop out Order 123').hasAttribute('title', 'Pop out beside');
+
+                await click('.fb-sheet-open-tab');
+                assert.deepEqual(this.calls.slice(-2), [
+                    ['openSplit', '/fleet-ops/manage/vehicles/v1', { title: 'Order 123' }],
+                    ['transitionTo', '/fleet-ops/manage/vehicles?page=2'],
+                ]);
+
+                this.router.currentURL = null;
+                assert.strictEqual(this.panels.base.openAsTab(), null, 'nothing to pop out without a URL');
+            } finally {
+                shellState.reset();
+            }
+        });
+
         test('without workspaces a page sheet has neither ↗ nor ▁', async function (assert) {
             this.owner.register('service:workspace', class extends Service {});
             await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} />`);
@@ -483,6 +519,7 @@ module('Integration | Component | layout/resource/panel', function (hooks) {
             await click('.page [data-test-sheet-stack-crumb="a"]');
             assert.dom('.page').hasClass('is-spine');
 
+            assert.dom('.fb-sheet.is-top [data-test-sheet-stack-tab]').hasAttribute('aria-label', 'Open as tab');
             await click('.fb-sheet.is-top [data-test-sheet-stack-tab]');
             assert.deepEqual(this.calls.slice(-1), [['openTab', '/fleet-ops/manage/drivers/a', { title: 'Amara Chen' }]]);
             assert.dom('.fb-sheet').exists({ count: 1 });

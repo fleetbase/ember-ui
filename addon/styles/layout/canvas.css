@@ -156,13 +156,36 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     outline: none;
 }
 
-/* The pane's page: a second app instance rendering its own canvas, without chrome. */
+/* The pane's page: a second app instance rendering its own canvas, without
+   chrome. A containing block, so what the page fixes to the screen (its
+   sheets) stays in the right window. */
 .fb-split-pane-body {
     position: relative;
     isolation: isolate;
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    transform: translateZ(0);
+}
+
+/* A record popped out of the main window (D) is this window's content: its
+   sheet fills the window, flat, over the list it belongs to. */
+.fb-split-pane.is-record .fb-sheet {
+    left: var(--fb-inset-left);
+    width: auto;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+}
+
+.fb-split-pane.is-record .fb-sheet.is-left {
+    right: var(--fb-inset-right);
+}
+
+.fb-split-pane.is-record .fb-sheet-resize {
+    display: none;
 }
 
 /* The right window's page fills it, without insets; a page with a view switch keeps a row for it. */

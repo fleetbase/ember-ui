@@ -17,13 +17,16 @@
     <span class="fb-split-separator-grip" aria-hidden="true"></span>
 </div>
 <section
-    class="fb-split-pane {{if this.isFocused 'is-focused'}}"
+    class="fb-split-pane {{if this.isFocused 'is-focused'}} {{if this.isRecord 'is-record'}}"
     aria-label="Right pane: {{this.title}}{{if this.isFocused ' (focused)'}}"
     data-test-split-pane
     {{on "pointerdown" this.focusPane}}
     {{on "focusin" this.focusPane}}
 >
     <Layout::Canvas::PaneHeader @title={{this.title}} @subtitle={{this.subtitle}} data-test-split-pane-header>
+        {{#if this.isRecord}}
+            <button type="button" class="fb-pane-header-button" aria-label="Dock back: show it over the list" data-test-split-dock {{on "click" this.dockBack}}>↙ Dock back</button>
+        {{/if}}
         <button type="button" class="fb-pane-header-button" aria-label="Open as its own tab" data-test-split-own-tab {{on "click" this.openAsTab}}>↗ Own tab</button>
         <button type="button" class="fb-pane-header-icon" aria-label="Close pane" title="Close pane" data-test-split-close {{on "click" this.close}}>×</button>
     </Layout::Canvas::PaneHeader>

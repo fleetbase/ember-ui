@@ -55,7 +55,14 @@
                         </button>
                     {{/if}}
                     {{#if stack.openAsTab}}
-                        <button type="button" class="fb-sheet-stackbar-button" aria-label="Open as tab" title="Open as tab" data-test-sheet-stack-tab {{on "click" stack.openAsTab}}>
+                        <button
+                            type="button"
+                            class="fb-sheet-stackbar-button"
+                            aria-label={{if stack.opensBeside "Pop out beside" "Open as tab"}}
+                            title={{if stack.opensBeside "Pop out beside" "Open as tab"}}
+                            data-test-sheet-stack-tab
+                            {{on "click" stack.openAsTab}}
+                        >
                             <FaIcon @icon="up-right-from-square" @size="sm" aria-hidden="true" />
                         </button>
                     {{/if}}
@@ -76,7 +83,13 @@
             {{#if (or this.showOpenAsTab this.showPark this.showClose)}}
                 <div class="fb-sheet-controls">
                     {{#if this.showOpenAsTab}}
-                        <button type="button" class="fb-sheet-control fb-sheet-open-tab" aria-label="Open {{this.label}} as tab" title="Open as tab" {{on "click" this.openAsTab}}>
+                        <button
+                            type="button"
+                            class="fb-sheet-control fb-sheet-open-tab"
+                            aria-label={{if @opensBeside (concat "Pop out " this.label) (concat "Open " this.label " as tab")}}
+                            title={{if @opensBeside "Pop out beside" "Open as tab"}}
+                            {{on "click" this.openAsTab}}
+                        >
                             <FaIcon @icon="up-right-from-square" @size="sm" aria-hidden="true" />
                         </button>
                     {{/if}}

@@ -10,6 +10,7 @@ import applyContextComponentArguments from '@fleetbase/ember-core/utils/apply-co
 import { shellState } from '../../../services/shell';
 import lookupResourceView, { mergeHeaderButtons } from '../../../utils/resource-view';
 import { MAX_SHEETS } from '../../../services/resource-context-panel';
+import { canPopOut, popOut } from '../../../utils/pop-out';
 
 export default class LayoutResourcePanelComponent extends Component {
     @service store;
@@ -199,13 +200,15 @@ export default class LayoutResourcePanelComponent extends Component {
             close: panels.closeSheets,
             park: sheets.some((sheet) => panels.canParkSheet(sheet.id)) ? panels.parkSheets : null,
             openAsTab: panels.canOpenSheetAsTab(id) ? () => panels.openSheetAsTab(id) : null,
+            opensBeside: this.opensBeside,
         };
     }
 
     /**
      * Where this page's sheet sits in the stack, and what its ↗ and ▁ do:
      * ▁ parks the page (its URL) on the workspace tab and closes the sheet;
-     * ↗ moves the page into a tab of its own and leaves this tab on the list.
+     * ↗ moves the page into a tab of its own and leaves this tab on the list,
+     * or, in a window, pops it out into a window beside this one (D).
      */
     #createBaseEntry() {
         const component = this;
@@ -219,6 +222,9 @@ export default class LayoutResourcePanelComponent extends Component {
                 return typeof component.workspace?.parkPanel === 'function' ? component.parkPage : null;
             },
             get openAsTab() {
+                if (canPopOut(getOwner(component))) {
+                    return component.popOutPage;
+                }
                 return typeof component.workspace?.openTab === 'function' ? component.openPageAsTab : null;
             },
         };
@@ -247,6 +253,21 @@ export default class LayoutResourcePanelComponent extends Component {
             options.leaveAt = leaveAt;
         }
         return this.workspace.openTab(url, options);
+    }
+
+    /** ↗ in a window: the page opens in a window beside this one, and this one goes back to the list. */
+    @action popOutPage() {
+        const url = this.router?.currentURL;
+        if (!url) {
+            return null;
+        }
+
+        return popOut(getOwner(this), url, { title: this.sheetTitle, leaveAt: listUrlOf(this.router), router: this.router });
+    }
+
+    /** Whether ↗ pops the sheet out beside the window rather than into a tab. */
+    get opensBeside() {
+        return this.isCanvas && canPopOut(getOwner(this));
     }
 
     @action setOverlayContext(overlayContext) {

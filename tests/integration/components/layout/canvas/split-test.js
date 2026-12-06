@@ -313,6 +313,31 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             assert.strictEqual(body.childElementCount, 1, 'its page is left for the instance to remove as it goes');
         });
 
+        test('a record of the main window’s list fills the right window and docks back over it (D)', async function (assert) {
+            const moved = [];
+            this.owner.lookup('service:router').transitionTo = (url) => moved.push(url);
+            this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'orders-map' ? { ...tab, url: '/fleet-ops/manage/drivers' } : tab));
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/manage/drivers/d1', title: 'Mira Driver' });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-pane]').hasClass('is-record');
+            assert.dom('[data-test-split-dock]').hasText('↙ Dock back').hasAttribute('aria-label', 'Dock back: show it over the list');
+            await click('[data-test-split-dock]');
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['closeSplit']]);
+            assert.deepEqual(moved, ['/fleet-ops/manage/drivers/d1'], 'the main window goes to the record, its sheet over the list');
+        });
+
+        test('a page that is no record of the main window’s has no dock back', async function (assert) {
+            this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'orders-map' ? { ...tab, url: '/fleet-ops/manage/drivers' } : tab));
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-pane]').doesNotHaveClass('is-record');
+            assert.dom('[data-test-split-dock]').doesNotExist();
+        });
+
         test('a pane closed while it boots destroys the instance it gets', async function (assert) {
             let resolve;
             this.slowBoot = (...args) => new Promise((done) => (resolve = () => done(this.boot(...args))));

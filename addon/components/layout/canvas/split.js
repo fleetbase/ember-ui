@@ -1,9 +1,11 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { schedule } from '@ember/runloop';
 import { bootSplitPane, destroySplitPane } from '../../../utils/split-pane';
+import { isRecordOf } from '../../../utils/pop-out';
 
 /** How far one arrow key press moves the divider. */
 export const SPLIT_KEY_STEP = 0.05;
@@ -29,6 +31,10 @@ function clamp(ratio) {
  * moves, the split's `url` and `title` follow it, so the taskbar and a reload
  * find it where it was.
  *
+ * A record popped out of the main window (↗ Pop out, D) is a page under the
+ * main window's own: it fills the right window, and ↙ Dock back returns it to
+ * the main window as a sheet over its list.
+ *
  * The divider is a keyboard-operable separator: arrows move it by 5%, Home and
  * End go to the limits, and it can be dragged.
  *
@@ -37,6 +43,8 @@ function clamp(ratio) {
  * @class LayoutCanvasSplitComponent
  */
 export default class LayoutCanvasSplitComponent extends Component {
+    @service router;
+
     @tracked instance = null;
     @tracked isBooting = false;
     @tracked bootError = null;
@@ -70,6 +78,11 @@ export default class LayoutCanvasSplitComponent extends Component {
     get subtitle() {
         if (this.isBooting) return 'loading…';
         return this.isFocused ? 'focused' : null;
+    }
+
+    /** The right window holds a record of the main window's list: popped out, it can dock back. */
+    get isRecord() {
+        return isRecordOf(this.split?.url, this.workspace?.activeTab?.url);
     }
 
     get ratioPercent() {
@@ -169,6 +182,17 @@ export default class LayoutCanvasSplitComponent extends Component {
 
     @action close() {
         this.workspace?.closeSplit();
+    }
+
+    /** ↙ The record goes back to the main window, as a sheet over its list. */
+    @action dockBack() {
+        const url = this.split?.url;
+        if (!url) {
+            return;
+        }
+
+        this.workspace?.closeSplit();
+        return this.router.transitionTo(url);
     }
 
     // ── The divider ───────────────────────────────────────────────────────
