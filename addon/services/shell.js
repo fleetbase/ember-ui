@@ -18,6 +18,8 @@ class ShellState {
     @tracked mountedCanvases;
     /** Focus mode (E4): the canvas hides the dock, tabs, top bar and chat. */
     @tracked isFocusMode;
+    /** How many page layouts asked for a window frame (`window-claim`); the page is a window while above 0. */
+    @tracked windowClaims;
 
     constructor() {
         this.reset();
@@ -31,10 +33,33 @@ class ShellState {
         return this.layout === 'canvas';
     }
 
+    /** Whether the page on the canvas renders in a window (D). */
+    get hasWindow() {
+        return this.windowClaims > 0;
+    }
+
+    /**
+     * A page layout (a table, a settings page) asks for a window frame while it
+     * is rendered. Like the canvas count, the change waits for the runloop's
+     * actions queue so it never lands mid-render.
+     */
+    claimWindow() {
+        schedule('actions', this, this.#adjustClaims, 1);
+    }
+
+    releaseWindow() {
+        schedule('actions', this, this.#adjustClaims, -1);
+    }
+
+    #adjustClaims(step) {
+        this.windowClaims = Math.max(0, this.windowClaims + step);
+    }
+
     reset() {
         this.explicitLayout = 'classic';
         this.mountedCanvases = 0;
         this.isFocusMode = false;
+        this.windowClaims = 0;
     }
 }
 

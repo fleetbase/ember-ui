@@ -196,6 +196,16 @@
     font-weight: 600;
 }
 
+/* A minimized window (D): a dashed outline, its title muted, even while active. */
+.fb-taskbar-tab.is-minimized {
+    box-shadow: none;
+    outline: 1px dashed color-mix(in srgb, var(--fb-muted) 60%, transparent);
+    outline-offset: -1px;
+    background-color: transparent;
+    color: var(--fb-muted);
+    font-weight: 500;
+}
+
 .fb-taskbar-tab-main {
     display: flex;
     align-items: center;

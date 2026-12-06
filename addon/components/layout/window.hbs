@@ -1,0 +1,73 @@
+{{! The page always renders in .fb-window-body, framed or not, so a page claiming the frame is never re-rendered. }}
+<div
+    class="fb-window fb-canvas-passthrough {{if this.isFramed 'is-framed'}} {{if this.isMinimized 'is-minimized'}} {{if this.drag 'is-dragging'}}"
+    data-zone={{if this.isFramed (or this.zone "max")}}
+    aria-hidden={{if this.isMinimized "true"}}
+    data-test-window
+    {{set-css-var "--fb-module-color" this.color}}
+    {{set-css-var "--fb-window-drag" this.dragStyle}}
+    {{did-insert this.registerElement}}
+    ...attributes
+>
+    {{#if this.isFramed}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <header
+            class="fb-window-bar"
+            data-test-window-bar
+            {{on "pointerdown" this.startDrag}}
+            {{on "pointermove" this.moveDrag}}
+            {{on "pointerup" this.endDrag}}
+            {{on "pointercancel" this.cancelDrag}}
+            {{on "dblclick" this.toggleMaximized}}
+        >
+            <span class="fb-window-dot" aria-hidden="true"></span>
+            <strong class="fb-window-title" data-test-window-title>{{this.title}}</strong>
+            {{#if this.module}}
+                <span class="fb-window-sub" data-test-window-module>{{this.module}}</span>
+            {{/if}}
+            <span class="fb-window-spacer"></span>
+            {{#if this.hasControls}}
+                <button type="button" class="fb-window-control" aria-label="Minimize" title="Minimize" data-test-window-minimize {{on "click" this.minimize}}>–</button>
+                <div class="fb-window-snap" {{on "focusout" this.onSnapMenuFocusOut}} {{on "keydown" this.onSnapMenuKeydown}}>
+                    <button
+                        type="button"
+                        class="fb-window-control"
+                        aria-label="Snap"
+                        title="Snap (drag the title bar to an edge, or double-click it)"
+                        aria-haspopup="dialog"
+                        aria-expanded={{if this.isSnapMenuOpen "true" "false"}}
+                        data-test-window-snap
+                        {{on "click" this.toggleSnapMenu}}
+                    >▢</button>
+                    {{#if this.isSnapMenuOpen}}
+                        <section class="fb-window-snap-menu" role="dialog" aria-label="Snap this window" data-test-window-snap-menu>
+                            <strong class="fb-window-snap-heading">Snap this window</strong>
+                            <div class="fb-window-snap-zones">
+                                {{#each this.snapZones as |entry|}}
+                                    <button
+                                        type="button"
+                                        class="fb-window-snap-zone {{if entry.isCurrent 'is-current'}}"
+                                        aria-label={{entry.label}}
+                                        aria-pressed={{if entry.isCurrent "true" "false"}}
+                                        title={{entry.label}}
+                                        data-test-window-zone={{entry.zone}}
+                                        {{on "click" (fn this.snap entry.zone)}}
+                                    >
+                                        <span class="fb-window-snap-diagram" aria-hidden="true"><span class="fb-window-snap-cell" data-zone={{entry.zone}}></span></span>
+                                    </button>
+                                {{/each}}
+                            </div>
+                        </section>
+                    {{/if}}
+                </div>
+                <button type="button" class="fb-window-control is-close" aria-label="Close" title="Close" data-test-window-close {{on "click" this.close}}>×</button>
+            {{/if}}
+        </header>
+    {{/if}}
+    <div class="fb-window-body fb-canvas-passthrough">{{yield}}</div>
+</div>
+{{#if this.dragZone}}
+    <div class="fb-window-preview" data-zone={{this.dragZone}} aria-hidden="true" data-test-window-preview>
+        <span>{{this.dropLabel}}</span>
+    </div>
+{{/if}}

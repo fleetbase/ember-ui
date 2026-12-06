@@ -1,0 +1,288 @@
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
+import { inject as service } from '@ember/service';
+import { getOwner } from '@ember/application';
+import { shellState } from '../../services/shell';
+import { isSplitPane } from '../../utils/split-pane';
+import { hasMethod, optionalService } from '../../utils/shell';
+
+/** The zone that fills the content area. The workspace stores it as no zone. */
+export const MAXIMIZED = 'max';
+
+/** How close to an edge of the content area a dragged title bar must be to snap there, in pixels. */
+export const SNAP_EDGE = 48;
+
+/**
+ * The snap menu's zones, in its 4-column grid: halves and thirds, two thirds
+ * and filling the area, then the quarters.
+ *
+ * @type {Array<{zone: String, label: String}>}
+ */
+export const SNAP_ZONES = [
+    { zone: 'left-half', label: 'Left half' },
+    { zone: 'right-half', label: 'Right half' },
+    { zone: 'left-third', label: 'Left third' },
+    { zone: 'right-third', label: 'Right third' },
+    { zone: 'left-two-thirds', label: 'Left two thirds' },
+    { zone: 'right-two-thirds', label: 'Right two thirds' },
+    { zone: 'center-third', label: 'Centre third' },
+    { zone: MAXIMIZED, label: 'Fill the screen' },
+    { zone: 'top-left', label: 'Top left quarter' },
+    { zone: 'top-right', label: 'Top right quarter' },
+    { zone: 'bottom-left', label: 'Bottom left quarter' },
+    { zone: 'bottom-right', label: 'Bottom right quarter' },
+];
+
+/**
+ * The zone a title bar dragged to `(x, y)` would snap to, or null away from
+ * the edges. Left and right edges snap to halves, their top and bottom ends to
+ * quarters; the top edge fills the area.
+ *
+ * @param {Number} x Pointer x, in the same frame as `rect`
+ * @param {Number} y Pointer y
+ * @param {{left: Number, top: Number, right: Number, bottom: Number}} rect The content area
+ * @param {Number} [edge=SNAP_EDGE]
+ * @returns {String|null}
+ */
+export function zoneAt(x, y, rect, edge = SNAP_EDGE) {
+    const nearTop = y < rect.top + edge * 2;
+    const nearBottom = y > rect.bottom - edge * 2;
+
+    if (x < rect.left + edge) {
+        return nearTop ? 'top-left' : nearBottom ? 'bottom-left' : 'left-half';
+    }
+
+    if (x > rect.right - edge) {
+        return nearTop ? 'top-right' : nearBottom ? 'bottom-right' : 'right-half';
+    }
+
+    return y < rect.top + edge ? MAXIMIZED : null;
+}
+
+/**
+ * `Layout::Window` — the canvas page as a window (D) over the shared backdrop.
+ *
+ * The console wraps its outlet in it. A page whose layout carries
+ * `{{window-claim}}` (tables, settings) gets the frame: a title bar with the
+ * workspace tab's title and module, Minimize (–), Snap (▢, a menu of zones)
+ * and Close (×), and the page in its body. Map pages claim nothing, so the
+ * window stays bare and the backdrop takes the pointer.
+ *
+ * The window is the active workspace tab: its zone and minimized state are
+ * `tab.window`. Dragging the title bar to an edge of the content area snaps
+ * the window there; double-clicking it fills the area or restores the zone.
+ * The page always renders in the same place, so framing it never re-renders it.
+ */
+export default class LayoutWindowComponent extends Component {
+    @service router;
+    @service universe;
+
+    @tracked isSnapMenuOpen = false;
+    /** While the title bar is dragged: the pointer's offset from where the drag started, and the zone under it. */
+    @tracked drag = null;
+
+    /** The zone a double-click fills from, to go back to. */
+    lastZone = null;
+    element = null;
+    dragOrigin = null;
+
+    get workspace() {
+        return optionalService(getOwner(this), 'workspace');
+    }
+
+    get tab() {
+        return this.workspace?.activeTab ?? null;
+    }
+
+    get isFramed() {
+        return shellState.isCanvas && shellState.hasWindow && !isSplitPane(getOwner(this));
+    }
+
+    get hasControls() {
+        return this.tab !== null;
+    }
+
+    get zone() {
+        return this.tab?.window?.zone ?? null;
+    }
+
+    get isMinimized() {
+        return this.isFramed && this.tab?.window?.minimized === true;
+    }
+
+    get title() {
+        return this.tab?.title || '';
+    }
+
+    get module() {
+        return this.tab?.module ?? null;
+    }
+
+    get color() {
+        return this.tab?.color ?? null;
+    }
+
+    get snapZones() {
+        const current = this.zone ?? MAXIMIZED;
+        return SNAP_ZONES.map((entry) => ({ ...entry, isCurrent: entry.zone === current }));
+    }
+
+    get dragStyle() {
+        return this.drag ? `translate(${this.drag.dx}px, ${this.drag.dy}px)` : null;
+    }
+
+    get dragZone() {
+        return this.drag?.zone ?? null;
+    }
+
+    /** What the drop preview says, e.g. "Drop to fill the right half". */
+    get dropLabel() {
+        if (this.dragZone === MAXIMIZED) {
+            return 'Drop to fill the screen';
+        }
+        const label = SNAP_ZONES.find((entry) => entry.zone === this.dragZone)?.label ?? '';
+        return `Drop to fill the ${label.toLowerCase()}`;
+    }
+
+    @action registerElement(element) {
+        this.element = element;
+    }
+
+    @action minimize() {
+        this.isSnapMenuOpen = false;
+        if (this.tab && hasMethod(this.workspace, 'minimizeTab')) {
+            this.workspace.minimizeTab(this.tab.id);
+        }
+    }
+
+    /**
+     * Close the window, which closes its tab. With no tab left to show, go to
+     * the module's own page, the map.
+     */
+    @action close() {
+        const tab = this.tab;
+        if (!tab || !hasMethod(this.workspace, 'closeTab')) {
+            return;
+        }
+
+        const root = this.moduleRoute;
+        this.workspace.closeTab(tab.id);
+        if (!this.workspace.activeTab && root) {
+            return this.router.transitionTo(root);
+        }
+    }
+
+    /** The current module's route, e.g. `console.fleet-ops`: the longest menu route the page is under. */
+    get moduleRoute() {
+        const current = String(this.router.currentRouteName || '');
+        let best = null;
+        for (const item of this.universe?.headerMenuItems ?? []) {
+            const route = item?.route;
+            if (route && !item._isShortcut && (current === route || current.startsWith(`${route}.`)) && (!best || route.length > best.length)) {
+                best = route;
+            }
+        }
+        return best;
+    }
+
+    @action snap(zone) {
+        this.isSnapMenuOpen = false;
+        if (!this.tab || !hasMethod(this.workspace, 'snapTab')) {
+            return;
+        }
+
+        const current = this.zone;
+        if (current) {
+            this.lastZone = current;
+        }
+        this.workspace.snapTab(this.tab.id, zone === MAXIMIZED ? null : zone);
+    }
+
+    /** Fill the area, or go back to the zone the window had before it was filled. */
+    @action toggleMaximized(event) {
+        if (event?.target?.closest?.('button')) {
+            return;
+        }
+
+        this.snap(this.zone ? MAXIMIZED : (this.lastZone ?? MAXIMIZED));
+    }
+
+    @action toggleSnapMenu() {
+        this.isSnapMenuOpen = !this.isSnapMenuOpen;
+    }
+
+    @action closeSnapMenu() {
+        this.isSnapMenuOpen = false;
+    }
+
+    @action onSnapMenuKeydown(event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.isSnapMenuOpen = false;
+            this.element?.querySelector('[data-test-window-snap]')?.focus();
+        }
+    }
+
+    /** Closes the snap menu when the focus or a click leaves it. */
+    @action onSnapMenuFocusOut(event) {
+        const menu = event.currentTarget.closest('.fb-window-snap');
+        if (!menu.contains(event.relatedTarget)) {
+            this.isSnapMenuOpen = false;
+        }
+    }
+
+    // ── Dragging the title bar ─────────────────────────────────────────
+
+    @action startDrag(event) {
+        if (event.button !== 0 || !this.tab || event.target.closest('button')) {
+            return;
+        }
+
+        const area = this.element?.parentElement?.getBoundingClientRect();
+        if (!area) {
+            return;
+        }
+
+        this.isSnapMenuOpen = false;
+        this.dragOrigin = { x: event.clientX, y: event.clientY, area };
+        try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+            // A synthetic pointer (tests) has no capture to take; the drag works without it.
+        }
+    }
+
+    @action moveDrag(event) {
+        const origin = this.dragOrigin;
+        if (!origin) {
+            return;
+        }
+
+        const dx = event.clientX - origin.x;
+        const dy = event.clientY - origin.y;
+        if (!this.drag && Math.hypot(dx, dy) < 4) {
+            return;
+        }
+
+        this.drag = { dx, dy, zone: zoneAt(event.clientX, event.clientY, origin.area) };
+    }
+
+    /** Drops the window: it snaps to the zone under the pointer, else springs back. */
+    @action endDrag(event) {
+        const zone = this.drag?.zone ?? null;
+        this.cancelDrag(event);
+
+        if (zone) {
+            this.snap(zone);
+        }
+    }
+
+    @action cancelDrag(event) {
+        this.dragOrigin = null;
+        this.drag = null;
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+    }
+}

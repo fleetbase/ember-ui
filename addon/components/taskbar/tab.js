@@ -5,8 +5,9 @@ import { guidFor } from '@ember/object/internals';
 /**
  * `Taskbar::Tab` — one workspace tab in `Layout::Taskbar`.
  *
- * `@tab` is a workspace tab: `{ id, title, color, badge, status, pinned }`
- * (status `live`, `warn` or null). The module colour tints the dot and, on the
+ * `@tab` is a workspace tab: `{ id, title, color, badge, status, pinned, window }`
+ * (status `live`, `warn` or null). A tab is a window (D): a minimized one has
+ * a dashed outline. The module colour tints the dot and, on the
  * active tab, the fill and outline. A pinned tab has no close button and
  * cannot be dragged.
  *
@@ -40,6 +41,10 @@ export default class TaskbarTabComponent extends Component {
     get badge() {
         const { badge } = this.args.tab;
         return badge === undefined || badge === null || badge === '' ? null : String(badge);
+    }
+
+    get isMinimized() {
+        return this.args.tab.window?.minimized === true;
     }
 
     get isLive() {

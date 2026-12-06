@@ -197,8 +197,9 @@ export default class LayoutTaskbarComponent extends Component {
 
     // ── Tab actions ─────────────────────────────────────────────────────
 
+    /** Focuses a tab; the active one only when it is minimized, which restores its window. */
     @action activateTab(tab) {
-        if (tab.id === this.activeTabId) {
+        if (tab.id === this.activeTabId && tab.window?.minimized !== true) {
             return;
         }
         if (hasMethod(this.workspace, 'focusTab')) {

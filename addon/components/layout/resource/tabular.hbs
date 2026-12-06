@@ -89,7 +89,7 @@
     </Layout::Section::Header>
 {{/unless}}
 
-<Layout::Section::Body>
+<Layout::Section::Body {{window-claim (and this.isCanvas (not @withoutHeader))}}>
     {{#if (and this.isCanvas (not @withoutHeader))}}
         <FiltersPicker::Bar @filters={{this.tableFilters}} @status={{this.filterStatus}} />
     {{/if}}

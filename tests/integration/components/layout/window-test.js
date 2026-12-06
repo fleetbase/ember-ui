@@ -1,0 +1,288 @@
+import { module, test } from 'qunit';
+import { setupRenderingTest } from 'dummy/tests/helpers';
+import { render, click, doubleClick, find, findAll, settled, triggerEvent, triggerKeyEvent, focus } from '@ember/test-helpers';
+import { hbs } from 'ember-cli-htmlbars';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
+import { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/components/layout/window';
+import { setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
+import { WorkspaceStub } from '../../../helpers/workspace-stub';
+
+/** A page that claims the frame, as a table layout does. */
+const PAGE = hbs`
+    <div class="area" style="position: relative; width: 1000px; height: 600px">
+        <Layout::Window>
+            <div class="page" {{window-claim this.claims}}>Page</div>
+        </Layout::Window>
+    </div>
+`;
+
+async function renderPage(context) {
+    context.set('claims', true);
+    await render(PAGE);
+}
+
+/** Drags the title bar from its middle to `(x, y)` relative to the window's area, then drops it unless `drop` is false. */
+async function dragBar(x, y, { drop = true } = {}) {
+    const bar = find('[data-test-window-bar]');
+    const area = find('.fb-window').parentElement.getBoundingClientRect();
+    const start = bar.getBoundingClientRect();
+    const origin = { clientX: start.left + start.width / 2, clientY: start.top + start.height / 2 };
+    await triggerEvent(bar, 'pointerdown', { button: 0, pointerId: 1, ...origin });
+    await triggerEvent(bar, 'pointermove', { pointerId: 1, clientX: area.left + x, clientY: area.top + y });
+    if (drop) {
+        await triggerEvent(bar, 'pointerup', { pointerId: 1, clientX: area.left + x, clientY: area.top + y });
+    }
+}
+
+module('Integration | Component | layout/window (D)', function (hooks) {
+    setupRenderingTest(hooks);
+    setupShellStubs(hooks);
+
+    hooks.beforeEach(function () {
+        shellState.reset();
+        shellState.explicitLayout = 'canvas';
+        this.owner.register('service:workspace', WorkspaceStub);
+        this.workspace = this.owner.lookup('service:workspace');
+        this.router.currentRouteName = 'console.fleet-ops.management.drivers.index';
+        stubHeaderMenuItems(this.owner, [
+            { title: 'Fleet-Ops', route: 'console.fleet-ops' },
+            { title: 'Shortcut', route: 'console.fleet-ops.management', _isShortcut: true },
+            { title: 'Ledger', route: 'console.ledger' },
+        ]);
+    });
+
+    hooks.afterEach(function () {
+        shellState.reset();
+    });
+
+    test('zoneAt snaps the edges: halves at the sides, quarters at their ends, the top fills', function (assert) {
+        const rect = { left: 0, top: 0, right: 1000, bottom: 600 };
+        assert.strictEqual(SNAP_EDGE, 48);
+        assert.strictEqual(zoneAt(10, 300, rect), 'left-half');
+        assert.strictEqual(zoneAt(990, 300, rect), 'right-half');
+        assert.strictEqual(zoneAt(10, 20, rect), 'top-left');
+        assert.strictEqual(zoneAt(990, 20, rect), 'top-right');
+        assert.strictEqual(zoneAt(10, 590, rect), 'bottom-left');
+        assert.strictEqual(zoneAt(990, 590, rect), 'bottom-right');
+        assert.strictEqual(zoneAt(500, 20, rect), MAXIMIZED);
+        assert.strictEqual(zoneAt(500, 300, rect), null);
+        assert.strictEqual(zoneAt(100, 300, rect, 120), 'left-half', 'the edge is configurable');
+        assert.strictEqual(zoneAt(100, 300, rect), null);
+        assert.strictEqual(SNAP_ZONES.length, 12);
+    });
+
+    test('a page that claims nothing is bare: no bar, no zone, the page in the body', async function (assert) {
+        await render(hbs`<Layout::Window><div class="page">Map page</div></Layout::Window>`);
+
+        assert.dom('.fb-window').doesNotHaveClass('is-framed').doesNotHaveAttribute('data-zone').hasClass('fb-canvas-passthrough');
+        assert.dom('[data-test-window-bar]').doesNotExist();
+        assert.dom('.fb-window-body .page').hasText('Map page');
+        assert.false(shellState.hasWindow);
+    });
+
+    test('a claiming page is framed: the bar names the tab and its module, filling the area', async function (assert) {
+        await renderPage(this);
+
+        assert.true(shellState.hasWindow);
+        assert.dom('.fb-window').hasClass('is-framed').hasAttribute('data-zone', 'max');
+        assert.dom('[data-test-window-title]').hasText('Orders · Map');
+        assert.dom('[data-test-window-module]').hasText('fleet-ops');
+        assert.strictEqual(find('.fb-window').style.getPropertyValue('--fb-module-color'), '#3b82f6');
+        assert.dom('[data-test-window-minimize]').hasAttribute('aria-label', 'Minimize');
+        assert.dom('[data-test-window-snap]').hasAttribute('aria-expanded', 'false');
+        assert.dom('[data-test-window-close]').hasAttribute('aria-label', 'Close');
+        assert.dom('.fb-window-body .page').exists();
+
+        this.set('claims', false);
+        await settled();
+        assert.false(shellState.hasWindow, 'releasing the claim unframes the page');
+        assert.dom('.fb-window').doesNotHaveClass('is-framed');
+        assert.dom('.fb-window-body .page').exists('the page stays where it was');
+    });
+
+    test('the claim only counts inside a window body and on the canvas', async function (assert) {
+        await render(hbs`<div {{window-claim}}>Sheet</div>`);
+
+        assert.false(shellState.hasWindow, 'outside a window');
+
+        shellState.explicitLayout = 'classic';
+        await renderPage(this);
+        assert.true(shellState.hasWindow);
+        assert.dom('.fb-window').doesNotHaveClass('is-framed', 'the classic shell has no windows');
+    });
+
+    test('a split pane does not frame its page', async function (assert) {
+        this.owner.register(SPLIT_PANE, { url: '/iam' }, { instantiate: false });
+        await renderPage(this);
+        assert.dom('.fb-window').doesNotHaveClass('is-framed');
+    });
+
+    test('without a tab the bar has no controls and the title is empty', async function (assert) {
+        this.workspace.activeTabId = null;
+        await renderPage(this);
+
+        assert.dom('[data-test-window-title]').hasText('');
+        assert.dom('[data-test-window-module]').doesNotExist();
+        assert.dom('[data-test-window-minimize]').doesNotExist();
+        assert.dom('[data-test-window-close]').doesNotExist();
+    });
+
+    test('– minimizes the window to the taskbar: hidden, the page kept', async function (assert) {
+        await renderPage(this);
+        await click('[data-test-window-minimize]');
+
+        assert.deepEqual(this.workspace.calls, [['minimizeTab', 'orders-map']]);
+        assert.dom('.fb-window').hasClass('is-minimized').hasAttribute('aria-hidden', 'true');
+        assert.dom('.fb-window-body .page').exists();
+    });
+
+    test('▢ opens the snap menu; a zone snaps the window, the current one is pressed', async function (assert) {
+        await renderPage(this);
+        await click('[data-test-window-snap]');
+
+        assert.dom('[data-test-window-snap]').hasAttribute('aria-expanded', 'true');
+        assert.dom('[data-test-window-snap-menu]').hasAttribute('role', 'dialog').hasAttribute('aria-label', 'Snap this window');
+        assert.deepEqual(
+            findAll('[data-test-window-zone]').map((button) => button.getAttribute('aria-label')),
+            SNAP_ZONES.map((entry) => entry.label)
+        );
+        assert.dom(`[data-test-window-zone="${MAXIMIZED}"]`).hasAttribute('aria-pressed', 'true');
+        assert.dom('[data-test-window-zone="left-third"] .fb-window-snap-cell').hasAttribute('data-zone', 'left-third');
+
+        await click('[data-test-window-zone="left-third"]');
+        assert.deepEqual(this.workspace.calls, [['snapTab', 'orders-map', 'left-third']]);
+        assert.dom('.fb-window').hasAttribute('data-zone', 'left-third');
+        assert.dom('[data-test-window-snap-menu]').doesNotExist('choosing closes the menu');
+
+        await click('[data-test-window-snap]');
+        assert.dom('[data-test-window-zone="left-third"]').hasAttribute('aria-pressed', 'true');
+        await click(`[data-test-window-zone="${MAXIMIZED}"]`);
+        assert.deepEqual(this.workspace.calls.pop(), ['snapTab', 'orders-map', null], 'filling the area stores no zone');
+    });
+
+    test('the snap menu closes on Escape (focus back on ▢), on a second click and when the focus leaves', async function (assert) {
+        await renderPage(this);
+        await click('[data-test-window-snap]');
+        await triggerKeyEvent('[data-test-window-snap-menu]', 'keydown', 'Escape');
+        assert.dom('[data-test-window-snap-menu]').doesNotExist();
+        assert.dom('[data-test-window-snap]').isFocused();
+
+        await click('[data-test-window-snap]');
+        await click('[data-test-window-snap]');
+        assert.dom('[data-test-window-snap-menu]').doesNotExist('the button toggles');
+
+        await click('[data-test-window-snap]');
+        await focus('[data-test-window-zone="right-half"]');
+        assert.dom('[data-test-window-snap-menu]').exists('focus inside keeps it open');
+        await focus('[data-test-window-close]');
+        assert.dom('[data-test-window-snap-menu]').doesNotExist();
+    });
+
+    test('double-clicking the bar fills the area, then goes back to the zone', async function (assert) {
+        await renderPage(this);
+        await doubleClick('[data-test-window-bar]');
+        assert.deepEqual(this.workspace.calls.pop(), ['snapTab', 'orders-map', null], 'nothing to go back to yet');
+
+        await click('[data-test-window-snap]');
+        await click('[data-test-window-zone="right-half"]');
+        await doubleClick('[data-test-window-bar]');
+        assert.deepEqual(this.workspace.calls.pop(), ['snapTab', 'orders-map', null]);
+        await doubleClick('[data-test-window-bar]');
+        assert.deepEqual(this.workspace.calls.pop(), ['snapTab', 'orders-map', 'right-half']);
+
+        this.workspace.calls = [];
+        await doubleClick('[data-test-window-minimize]');
+        assert.false(
+            this.workspace.calls.some((call) => call[0] === 'snapTab'),
+            'a double-click on a button does not snap'
+        );
+    });
+
+    test('dragging the bar to an edge previews the zone and snaps there on drop', async function (assert) {
+        await renderPage(this);
+        await dragBar(10, 200, { drop: false });
+
+        assert.dom('.fb-window').hasClass('is-dragging');
+        assert.ok(find('.fb-window').style.getPropertyValue('--fb-window-drag').startsWith('translate('));
+        assert.dom('[data-test-window-preview]').hasAttribute('data-zone', 'left-half').hasText('Drop to fill the left half');
+
+        await triggerEvent('[data-test-window-bar]', 'pointerup', { pointerId: 1 });
+        assert.deepEqual(this.workspace.calls, [['snapTab', 'orders-map', 'left-half']]);
+        assert.dom('[data-test-window-preview]').doesNotExist();
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging');
+    });
+
+    test('dragging to the top previews filling the screen; dropping away from an edge changes nothing', async function (assert) {
+        await renderPage(this);
+        const area = find('.fb-window').parentElement.getBoundingClientRect();
+        await dragBar(area.width / 2, 2, { drop: false });
+        assert.dom('[data-test-window-preview]').hasText('Drop to fill the screen');
+        await triggerEvent('[data-test-window-bar]', 'pointercancel', { pointerId: 1 });
+        assert.deepEqual(this.workspace.calls, [], 'a cancelled drag snaps nowhere');
+        assert.dom('[data-test-window-preview]').doesNotExist();
+
+        await dragBar(area.width / 2, area.height / 2);
+        assert.deepEqual(this.workspace.calls, []);
+    });
+
+    test('a short press, another button or a press on a control does not drag', async function (assert) {
+        await renderPage(this);
+        const bar = find('[data-test-window-bar]');
+        const rect = bar.getBoundingClientRect();
+
+        await triggerEvent(bar, 'pointerdown', { button: 0, pointerId: 1, clientX: rect.left + 50, clientY: rect.top + 10 });
+        await triggerEvent(bar, 'pointermove', { pointerId: 1, clientX: rect.left + 52, clientY: rect.top + 10 });
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging', 'under 4px');
+        await triggerEvent(bar, 'pointerup', { pointerId: 1 });
+
+        await triggerEvent(bar, 'pointerdown', { button: 2, pointerId: 1, clientX: rect.left + 50, clientY: rect.top + 10 });
+        await triggerEvent(bar, 'pointermove', { pointerId: 1, clientX: rect.left + 5, clientY: rect.top + 200 });
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging', 'not the main button');
+
+        await triggerEvent('[data-test-window-close]', 'pointerdown', { button: 0, pointerId: 1 });
+        await triggerEvent(bar, 'pointermove', { pointerId: 1, clientX: rect.left + 5, clientY: rect.top + 200 });
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging', 'on a control');
+        assert.deepEqual(this.workspace.calls, []);
+    });
+
+    test('× closes the window, focusing its neighbour', async function (assert) {
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.workspace.calls, [['closeTab', 'orders-map']]);
+        assert.deepEqual(this.router.transitions, [], 'another window takes its place');
+        assert.dom('[data-test-window-title]').hasText('FLE9883231951SG');
+    });
+
+    test('closing the last window goes to the module, the map', async function (assert) {
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.router.transitions, [['console.fleet-ops']]);
+    });
+
+    test('closing the last window outside any module stays put', async function (assert) {
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        this.router.currentRouteName = 'console.home';
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.router.transitions, []);
+    });
+
+    test('a workspace without the window methods leaves the buttons inert', async function (assert) {
+        this.workspace.minimizeTab = undefined;
+        this.workspace.snapTab = undefined;
+        this.workspace.closeTab = undefined;
+        await renderPage(this);
+
+        await click('[data-test-window-minimize]');
+        await click('[data-test-window-snap]');
+        await click('[data-test-window-zone="left-half"]');
+        await click('[data-test-window-close]');
+        assert.deepEqual(this.workspace.calls, []);
+        assert.dom('.fb-window').hasAttribute('data-zone', 'max');
+    });
+});

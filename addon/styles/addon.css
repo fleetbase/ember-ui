@@ -77,6 +77,7 @@
 @import 'components/signature-pad.css';
 @import 'components/skeleton.css';
 @import 'components/activity-feed.css';
+@import 'layout/window.css';
 @import 'layout/phone.css';
 
 .fleetbase-docs-panel-body {

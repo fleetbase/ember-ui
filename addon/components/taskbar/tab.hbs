@@ -5,6 +5,7 @@
         {{if @isActive 'is-active'}}
         {{if this.isWarn 'is-warn'}}
         {{if @tab.pinned 'is-pinned'}}
+        {{if this.isMinimized 'is-minimized'}}
         {{if @isDragging 'is-dragging'}}
         {{if @dropSide (concat 'is-drop-' @dropSide)}}"
     data-tab-id={{@tab.id}}
@@ -45,6 +46,9 @@
             <span class="fb-taskbar-tab-badge">{{this.badge}}</span>
         {{else if this.isWarn}}
             <span class="fb-taskbar-tab-badge" aria-hidden="true">▲</span>
+        {{/if}}
+        {{#if this.isMinimized}}
+            <span class="fb-sr-only">, minimized</span>
         {{/if}}
         {{#if this.statusText}}
             <span id={{this.statusId}} class="fb-sr-only">{{this.statusText}}</span>

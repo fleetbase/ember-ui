@@ -11,7 +11,8 @@ import { tracked } from '@glimmer/tracking';
  * `openTab`, `closeTab`, `focusTab`, `moveTab`, `pinTab`, `focusNext`,
  * `focusPrev`, `switchWorkspace`, `createWorkspace`, `renameWorkspace`,
  * `deleteWorkspace`, `parkPanel`, `unparkPanel`, and the split view's
- * `openSplit`, `updateSplit`, `closeSplit`, `swapSplit`, `openSplitAsTab`. Every call is recorded in
+ * `openSplit`, `updateSplit`, `closeSplit`, `swapSplit`, `openSplitAsTab`, and the windows'
+ * `minimizeTab` and `snapTab` (D). Every call is recorded in
  * `calls` as `[method, ...args]`.
  */
 export const WORKSPACE_TABS = [
@@ -65,6 +66,21 @@ export class WorkspaceStub extends Service {
     focusTab(id) {
         this.calls.push(['focusTab', id]);
         this.activeTabId = id;
+        this.#setWindow(id, { minimized: false });
+    }
+
+    minimizeTab(id) {
+        this.calls.push(['minimizeTab', id]);
+        this.#setWindow(id, { minimized: true });
+    }
+
+    snapTab(id, zone) {
+        this.calls.push(['snapTab', id, zone]);
+        this.#setWindow(id, { zone, minimized: false });
+    }
+
+    #setWindow(id, changes) {
+        this.tabs = this.tabs.map((tab) => (tab.id === id ? { ...tab, window: { zone: null, minimized: false, ...tab.window, ...changes } } : tab));
     }
 
     moveTab(id, index) {

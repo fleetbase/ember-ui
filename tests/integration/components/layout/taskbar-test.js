@@ -182,6 +182,22 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             assert.dom(tabWrapper('scheduler')).hasClass('is-active');
         });
 
+        test('a minimized window has a dashed tab; clicking it, even the active one, restores it', async function (assert) {
+            this.workspace.tabs = this.workspace.tabs.map((tab) => (['orders-map', 'scheduler'].includes(tab.id) ? { ...tab, window: { zone: null, minimized: true } } : tab));
+            await render(hbs`<Layout::Taskbar />`);
+
+            assert.dom(tabWrapper('orders-map')).hasClass('is-minimized').hasClass('is-active');
+            assert.dom(tabMain('orders-map')).containsText(', minimized');
+            assert.dom(tabWrapper('order')).doesNotHaveClass('is-minimized');
+
+            await click(tabMain('orders-map'));
+            assert.deepEqual(this.workspace.calls, [['focusTab', 'orders-map']]);
+            assert.dom(tabWrapper('orders-map')).doesNotHaveClass('is-minimized');
+
+            await click(tabMain('orders-map'));
+            assert.strictEqual(this.workspace.calls.length, 1, 'a restored active tab does nothing again');
+        });
+
         test('the × and a middle click close a tab; other mouse buttons do not', async function (assert) {
             await render(hbs`<Layout::Taskbar />`);
 
