@@ -108,7 +108,14 @@
     background: var(--fb-surface);
     box-shadow: var(--fb-shadow-chrome);
     pointer-events: auto;
-    transform: var(--fb-window-drag, none);
+    /* A containing block (G): what the page fixes to the screen — its record
+       sheets, stacked as they are, its floating bars — stays in the window, at
+       the window's own insets below the bar. Minimizing takes them along. */
+    transform: var(--fb-window-drag, translateZ(0));
+    --fb-inset-top: 48px;
+    --fb-inset-right: 8px;
+    --fb-inset-bottom: 8px;
+    --fb-inset-left: 8px;
     transition:
         top 160ms ease,
         left 160ms ease,

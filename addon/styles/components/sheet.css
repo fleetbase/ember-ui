@@ -18,7 +18,7 @@
     z-index: var(--fb-z-sheet);
     display: flex;
     width: var(--fb-sheet-width);
-    max-width: calc(100% - var(--fb-inset-left) - var(--fb-inset-right));
+    max-width: calc(100% - var(--fb-inset-left) - var(--fb-inset-right) - var(--fb-sheet-offset));
     overflow: hidden;
     border: 1px solid var(--fb-chrome-border);
     border-radius: 18px;
