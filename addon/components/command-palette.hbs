@@ -30,33 +30,52 @@
                     {{on "click" (fn this.selectScope scope.id)}}
                 >{{scope.label}}</button>
             {{/each}}
+            {{#if this.isSplitMode}}
+                <span class="fb-command-palette-mode" data-test-palette-mode>⧉ Opens beside this page</span>
+            {{else if this.isNewTabMode}}
+                <span class="fb-command-palette-mode" data-test-palette-mode>Opens in a new tab</span>
+            {{/if}}
         </div>
         <div id={{this.listboxId}} class="fb-command-palette-results" role="listbox" aria-label="Results">
             {{#each this.groups key="name" as |group|}}
                 <div class="fb-command-palette-group-title" role="presentation" data-group={{group.name}}>{{group.name}}</div>
                 {{#each group.options key="id" as |option|}}
-                    <div
-                        id={{option.id}}
-                        class="fb-command-palette-option {{if option.isActive 'is-active'}}"
-                        role="option"
-                        aria-label="{{option.result.title}}{{if option.result.subtitle (concat ', ' option.result.subtitle)}}"
-                        aria-selected={{if option.isActive "true" "false"}}
-                        {{on "click" (fn this.activate option.result)}}
-                        {{on "mousemove" (fn this.highlight option.index)}}
-                    >
-                        <span
-                            class="fb-command-palette-tile {{if option.tileColor 'has-color'}}"
-                            aria-hidden="true"
-                            {{set-css-var "--fb-tile-color" option.tileColor}}
-                        >{{option.tileLabel}}</span>
-                        <span class="fb-command-palette-option-text">
-                            <span class="fb-command-palette-option-title">{{option.result.title}}</span>
-                            {{#if option.result.subtitle}}
-                                <span class="fb-command-palette-option-subtitle">{{option.result.subtitle}}</span>
+                    <div class="fb-command-palette-row {{if option.isActive 'is-active'}}" role="none">
+                        <div
+                            id={{option.id}}
+                            class="fb-command-palette-option {{if option.isActive 'is-active'}}"
+                            role="option"
+                            aria-label="{{option.result.title}}{{if option.result.subtitle (concat ', ' option.result.subtitle)}}"
+                            aria-selected={{if option.isActive "true" "false"}}
+                            {{on "click" (fn this.activate option.result)}}
+                            {{on "mousemove" (fn this.highlight option.index)}}
+                        >
+                            <span
+                                class="fb-command-palette-tile {{if option.tileColor 'has-color'}}"
+                                aria-hidden="true"
+                                {{set-css-var "--fb-tile-color" option.tileColor}}
+                            >{{option.tileLabel}}</span>
+                            <span class="fb-command-palette-option-text">
+                                <span class="fb-command-palette-option-title">{{option.result.title}}</span>
+                                {{#if option.result.subtitle}}
+                                    <span class="fb-command-palette-option-subtitle">{{option.result.subtitle}}</span>
+                                {{/if}}
+                            </span>
+                            {{#if option.isActive}}
+                                <span class="fb-command-palette-kbd" aria-hidden="true">⏎</span>
                             {{/if}}
-                        </span>
-                        {{#if option.isActive}}
-                            <span class="fb-command-palette-kbd" aria-hidden="true">⏎</span>
+                        </div>
+                        {{#if option.canOpenBeside}}
+                            {{! Pointer access to Shift+Enter: beside the option, not in it (an option holds no controls). }}
+                            <button
+                                type="button"
+                                class="fb-command-palette-beside"
+                                tabindex="-1"
+                                aria-hidden="true"
+                                title="Open {{option.result.title}} beside this page (⇧⏎)"
+                                data-test-palette-open-beside
+                                {{on "click" (fn this.openBeside option.result)}}
+                            >⧉ Beside</button>
                         {{/if}}
                     </div>
                 {{/each}}

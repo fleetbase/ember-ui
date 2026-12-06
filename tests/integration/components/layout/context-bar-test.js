@@ -228,6 +228,21 @@ module('Integration | Component | layout/context-bar', function (hooks) {
             }
         });
 
+        test('without a split, a "Split" button opens the palette to pick the page beside this one', async function (assert) {
+            const palette = this.owner.lookup('service:command-palette');
+            await render(hbs`<Layout::ContextBar />`);
+            assert.dom('[data-test-context-bar-split]').doesNotExist('a split is already open');
+
+            this.workspace.setSplit(null);
+            await settled();
+            assert.dom('[data-test-context-bar-split]').hasText('⧉ Split').hasAttribute('aria-label', 'Split view: open a page beside this one');
+
+            await click('[data-test-context-bar-split]');
+            assert.true(palette.isOpen);
+            assert.true(palette.isSplitMode);
+            palette.close();
+        });
+
         test('crumbs and chips passed in are left as they are', async function (assert) {
             this.crumbs = [{ label: 'Given' }];
             this.chips = [{ label: 'chip', tone: 'ok' }];

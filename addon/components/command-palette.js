@@ -66,6 +66,11 @@ export function navigationProvider(universe, abilities = null) {
  * While a palette is mounted it owns ⌘K (see the `command-palette` service);
  * `Layout::Sidebar::Navigator` then leaves the shortcut alone.
  */
+/** A result that navigates to a page, rather than running an action of its own. */
+export function isPageResult(result) {
+    return Boolean(result.route) && typeof result.action !== 'function' && typeof result.onClick !== 'function';
+}
+
 export default class CommandPaletteComponent extends Component {
     @service commandPalette;
     @service universe;
@@ -127,6 +132,7 @@ export default class CommandPaletteComponent extends Component {
 
     /** Results grouped for display; each option keeps its index in the flat list. */
     get groups() {
+        const canBeside = this.canSplit && !this.isSplitMode && !this.isNewTabMode;
         const groups = [];
         const byName = new Map();
         this.results.forEach((result, index) => {
@@ -143,6 +149,8 @@ export default class CommandPaletteComponent extends Component {
                 // A result's `tile` ({ color, label }) leads its row; without one, its title's initials on a neutral tile.
                 tileColor: result.tile?.color ?? null,
                 tileLabel: result.tile?.label ?? initials(result.title),
+                // A page can open beside the current one (C2): the row offers it to the pointer too.
+                canOpenBeside: canBeside && isPageResult(result),
             });
         });
         return groups;
@@ -292,13 +300,19 @@ export default class CommandPaletteComponent extends Component {
      * @param {Object} [options]
      * @param {Boolean} [options.beside] Open the page in a split view
      */
+    /** "Open beside" on a row: the page opens in a split view, not over this one. */
+    @action openBeside(result, event) {
+        event.stopPropagation();
+        return this.activate(result, { beside: true });
+    }
+
     @action activate(result, { beside = false } = {}) {
         const { provider, ...item } = result;
         const mode = beside || this.isSplitMode ? 'split' : this.isNewTabMode ? 'new-tab' : null;
         this.close();
 
         const workspace = mode ? optionalService(getOwner(this), 'workspace') : null;
-        const isPage = item.route && typeof item.action !== 'function' && typeof item.onClick !== 'function';
+        const isPage = isPageResult(item);
         if (isPage && mode === 'split' && hasMethod(workspace, 'openSplit')) {
             const tab = tabForItem(item);
             const url = this.urlForTab(tab);

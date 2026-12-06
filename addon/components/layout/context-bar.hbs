@@ -40,5 +40,15 @@
             {{/each}}
         </ul>
     {{/if}}
+    {{#if this.canOpenSplit}}
+        <button
+            type="button"
+            class="fb-context-bar-split"
+            aria-label="Split view: open a page beside this one"
+            title="Split view — open a page beside this one"
+            data-test-context-bar-split
+            {{on "click" this.openSplit}}
+        ><span aria-hidden="true">⧉</span> Split</button>
+    {{/if}}
     <div id="view-header-left-content-b" class="fb-context-bar-slot"></div>
 </nav>

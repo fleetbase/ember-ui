@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { activateItem, normalizeTone, optionalService } from '../../utils/shell';
+import { activateItem, hasMethod, normalizeTone, optionalService } from '../../utils/shell';
 
 /**
  * `Layout::ContextBar` — the canvas shell's top-left bar: logo, breadcrumbs and
@@ -23,11 +23,15 @@ import { activateItem, normalizeTone, optionalService } from '../../utils/shell'
  * A chip is `{ label, tone }` with tone `info`, `warn`, `ok` or `menu`; a menu
  * chip takes a `menu` array like a crumb.
  *
+ * Where the workspace can split, the bar ends with a "Split view" button that
+ * opens the palette to pick the page to show beside this one (also ⌘\).
+ *
  * The bar keeps the classic header's `#view-header-left-content-a` and `-b`
  * mount points so content wormholed into them still lands.
  */
 export default class LayoutContextBarComponent extends Component {
     @service router;
+    @service commandPalette;
 
     get contextBar() {
         return optionalService(getOwner(this), 'context-bar');
@@ -40,6 +44,15 @@ export default class LayoutContextBarComponent extends Component {
     /** The active tab's split view (C2), if any. */
     get split() {
         return this.workspace?.activeTab?.split ?? null;
+    }
+
+    /** Without a split, the bar offers one (C2): a button that picks the page to open beside this one. */
+    get canOpenSplit() {
+        return !this.split && hasMethod(this.workspace, 'openSplit');
+    }
+
+    @action openSplit() {
+        return this.commandPalette.openInSplit();
     }
 
     get crumbs() {

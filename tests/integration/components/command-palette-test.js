@@ -551,6 +551,60 @@ module('Integration | Component | command-palette', function (hooks) {
             assert.deepEqual(this.router.transitions, [['console.fleet-ops.scheduler', { queryParams: { view: 'week' } }]]);
         });
 
+        test('the mode shows on the scope row: beside this page, or a new tab', async function (assert) {
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.openInSplit();
+            await settled();
+            assert.dom('[data-test-palette-mode]').hasText('⧉ Opens beside this page');
+            this.palette.close();
+            await settled();
+
+            this.palette.openInNewTab();
+            await settled();
+            assert.dom('[data-test-palette-mode]').hasText('Opens in a new tab');
+            this.palette.close();
+            await settled();
+
+            this.palette.open();
+            await settled();
+            assert.dom('[data-test-palette-mode]').doesNotExist();
+        });
+
+        test('"⧉ Beside" on a page row opens it beside the current page; actions and split mode have none', async function (assert) {
+            this.actions = [];
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.open();
+            await settled();
+            await search('r');
+
+            const rows = findAll('.fb-command-palette-row');
+            assert.deepEqual(
+                rows.map((row) => Boolean(row.querySelector('[data-test-palette-open-beside]'))),
+                [true, true, true, false],
+                'pages offer it, an action does not'
+            );
+            assert.dom(rows[0].querySelector('[data-test-palette-open-beside]')).hasAttribute('title', 'Open Scheduler beside this page (⇧⏎)');
+
+            await click(rows[1].querySelector('[data-test-palette-open-beside]'));
+            assert.deepEqual(this.workspace.calls, [['openSplit', '/fleet-ops/drivers/d1', { title: 'Amara' }]]);
+            assert.deepEqual(this.router.transitions, [], 'the row itself did not open the page');
+            assert.false(this.palette.isOpen);
+
+            this.palette.openInSplit();
+            await settled();
+            await search('r');
+            assert.dom('[data-test-palette-open-beside]').doesNotExist('in split mode every row opens beside');
+        });
+
+        test('without a workspace that splits, rows have no "⧉ Beside"', async function (assert) {
+            this.owner.unregister('service:workspace');
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.open();
+            await settled();
+            await search('s');
+            assert.dom('[data-test-palette-open-beside]').doesNotExist();
+        });
+
         test('Cmd+\\ opens the palette in split mode, only when the workspace can split', async function (assert) {
             await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
             await triggerKeyEvent(document, 'keydown', '\\', { metaKey: true });

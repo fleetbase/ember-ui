@@ -73,7 +73,8 @@
     .fb-canvas .fb-top-bar-account,
     .fb-canvas .fb-env-chip,
     .fb-canvas #view-header-tray-items > .chat-tray.is-card > button.chat-tray-panel-trigger,
-    .fb-canvas .fb-focus-mode-bar {
+    .fb-canvas .fb-focus-mode-bar,
+    .fb-canvas .fb-context-bar-split {
         display: none;
     }
 
