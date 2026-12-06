@@ -2,6 +2,7 @@
     class="fb-canvas
         {{if this.isCenterStacked 'has-stacked-center'}}
         {{if this.isSplit 'is-split'}}
+        {{if (and this.isSplit this.isMainFocused) 'is-main-focused'}}
         {{if this.isMaximized 'is-split-maximized'}}
         {{if this.isSettingsPage 'is-settings-page'}}
         {{if this.isFocusMode 'is-focus-mode'}}"
@@ -14,31 +15,12 @@
         It comes before the content so it exists when the content renders. }}
     <div class="fb-canvas-center-slot" data-canvas-layer="center" {{did-insert this.registerCenterSlot}}></div>
     {{! The stage holds the page: its backdrop and content. In a split view (C2) it
-        becomes the left pane, a card that contains everything the page positions. }}
-    <section
-        class="fb-canvas-stage {{if (and this.isSplit this.isMainFocused) 'is-focused'}}"
-        aria-label={{if this.isSplit (concat "Left pane: " this.mainTitle (if this.isMainFocused " (focused)"))}}
-        data-test-canvas-stage
-        {{on "pointerdown" this.focusMain}}
-        {{on "focusin" this.focusMain}}
-    >
-        {{#if this.isSplit}}
-            <Layout::Canvas::PaneHeader @title={{this.mainTitle}} @subtitle={{if this.isMainFocused "focused"}} @dotStyle={{this.mainColor}} data-test-split-main-header>
-                <button type="button" class="fb-pane-header-button" aria-label="Swap panes" data-test-split-swap {{on "click" this.swapSplit}}>⇄ Swap</button>
-                <button
-                    type="button"
-                    class="fb-pane-header-icon"
-                    aria-label={{if this.isMaximized "Restore split" "Maximize pane"}}
-                    title={{if this.isMaximized "Restore split" "Maximize pane"}}
-                    data-test-split-maximize
-                    {{on "click" this.toggleMaximized}}
-                >{{if this.isMaximized "⤡" "⤢"}}</button>
-            </Layout::Canvas::PaneHeader>
-        {{/if}}
+        stays whole, the map behind both windows; the page's window takes the left share. }}
+    <section class="fb-canvas-stage {{if (and this.isSplit this.isMainFocused) 'is-focused'}}" data-test-canvas-stage {{on "pointerdown" this.focusMain}} {{on "focusin" this.focusMain}}>
         <div class="fb-canvas-backdrop" data-canvas-layer="backdrop">
             {{#if (has-block "backdrop")}}
                 {{yield to="backdrop"}}
-            {{else}}
+            {{else if this.hasBackdrop}}
                 <Layout::Canvas::BackdropHost />
             {{/if}}
         </div>

@@ -19,10 +19,11 @@ function clamp(ratio) {
 }
 
 /**
- * `Layout::Canvas::Split` — the divider and the right pane of a split view (C2).
+ * `Layout::Canvas::Split` — the divider and the right window of a split view (C2).
  *
  * `Layout::Canvas` renders it while the active tab has a split
- * (`workspace.activeTab.split`); the canvas's own page becomes the left pane.
+ * (`workspace.activeTab.split`); the canvas's own page's window takes the left
+ * share, the map behind both. The right window's page has no map of its own.
  * The right pane is a second instance of the application, booted into the
  * pane's body (`utils/split-pane`): its links move its own router, and as it
  * moves, the split's `url` and `title` follow it, so the taskbar and a reload
@@ -195,14 +196,15 @@ export default class LayoutCanvasSplitComponent extends Component {
 
     @action startDrag(event) {
         const separator = event.currentTarget;
-        const stage = separator.parentElement?.querySelector(':scope > .fb-canvas-stage');
+        // The main window's share is measured from the content area's left edge, not the stage's: the stage spans the canvas.
+        const content = separator.parentElement?.querySelector(':scope > .fb-canvas-stage > .fb-canvas-content');
         const pane = separator.nextElementSibling;
-        if (!stage || !pane) {
+        if (!content || !pane) {
             return;
         }
 
         event.preventDefault();
-        const left = stage.getBoundingClientRect().left;
+        const left = content.getBoundingClientRect().left;
         const right = pane.getBoundingClientRect().right;
         this.#drag = { left, width: right - left - SPLIT_GAP };
         try {

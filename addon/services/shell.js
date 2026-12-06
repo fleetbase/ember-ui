@@ -20,6 +20,8 @@ class ShellState {
     @tracked isFocusMode;
     /** How many page layouts asked for a window frame (`window-claim`); the page is a window while above 0. */
     @tracked windowClaims;
+    /** The tab whose split (C2) is maximized: its own window fills the area, the split pane hidden but alive. */
+    @tracked splitMaximizedTabId;
 
     constructor() {
         this.reset();
@@ -60,6 +62,7 @@ class ShellState {
         this.mountedCanvases = 0;
         this.isFocusMode = false;
         this.windowClaims = 0;
+        this.splitMaximizedTabId = null;
     }
 }
 

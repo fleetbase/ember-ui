@@ -188,6 +188,21 @@
     cursor: pointer;
 }
 
+/* A labelled action in the bar: ⧉ Split, ⇄ Swap. */
+.fb-window-action {
+    flex: none;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-window-action:hover,
 .fb-window-control:hover,
 .fb-window-control[aria-expanded='true'] {
     background: var(--fb-surface);
@@ -199,6 +214,7 @@
     color: #ffffff;
 }
 
+.fb-window-action:focus-visible,
 .fb-window-control:focus-visible {
     outline: 2px solid var(--fb-focus, var(--fb-accent));
     outline-offset: -2px;
@@ -304,14 +320,23 @@
 /* ── The page inside a frame ────────────────────────────────────────── */
 
 /* The window is the card: what the page drew as its own card goes flat, and
-   the bar names the page, so the page's own title steps aside. */
-.fb-window.is-framed .next-view-section-subheader {
+   the bar names the page, so the page's own title steps aside. The same goes
+   for the page in a split's right window (C2). */
+.fb-window.is-framed .next-view-section-subheader,
+.fb-split-pane-body .next-view-section-subheader {
     border-radius: 0;
     box-shadow: none;
 }
 
-.fb-window.is-framed .next-view-section-subheader-title {
+.fb-window.is-framed .next-view-section-subheader-title,
+.fb-split-pane-body .next-view-section-subheader-title {
     display: none;
+}
+
+.fb-split-pane-body .fleetops-canvas-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .fb-window.is-framed .console-canvas-section {
@@ -321,11 +346,13 @@
 /* A snapped window can be half the screen or less. Its header's actions keep
    to the window: the search narrows, the column chips step aside, and what is
    still too wide scrolls sideways rather than running past the edge. */
-.fb-window.is-framed .fb-window-body {
+.fb-window.is-framed .fb-window-body,
+.fb-split-pane-body {
     container: fb-window / inline-size;
 }
 
-.fb-window.is-framed .next-view-section-subheader-actions {
+.fb-window.is-framed .next-view-section-subheader-actions,
+.fb-split-pane-body .next-view-section-subheader-actions {
     min-width: 0;
     flex-shrink: 1;
     overflow-x: auto;
@@ -333,11 +360,13 @@
 }
 
 @container fb-window (width < 900px) {
-    .fb-window.is-framed .fb-table-column-chip {
+    .fb-window.is-framed .fb-table-column-chip,
+    .fb-split-pane-body .fb-table-column-chip {
         display: none;
     }
 
-    .fb-window.is-framed .next-view-section-subheader-actions > input.form-input {
+    .fb-window.is-framed .next-view-section-subheader-actions > input.form-input,
+    .fb-split-pane-body .next-view-section-subheader-actions > input.form-input {
         flex: none;
         width: 160px;
     }

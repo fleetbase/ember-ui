@@ -30,5 +30,13 @@
     {{#if this.bootError}}
         <div class="fb-split-pane-error" role="alert" data-test-split-pane-error>This page could not open here: {{this.bootError}}</div>
     {{/if}}
+    {{#unless this.isBooting}}
+        {{! Shown by the stylesheet only while the page drew no window content: a map page, whose map is the one behind the windows. }}
+        <div class="fb-split-pane-map-note" data-test-split-map-note>
+            <strong>{{this.title}} is a map page</strong>
+            <span>Map pages use the map behind the windows.</span>
+            <button type="button" class="fb-pane-header-button" data-test-split-map-note-open {{on "click" this.openAsTab}}>Open in the main window</button>
+        </div>
+    {{/unless}}
     <div class="fb-split-pane-body" data-test-split-pane-body {{did-insert this.bootPane}} {{did-update this.followUrl @split.url}}></div>
 </section>

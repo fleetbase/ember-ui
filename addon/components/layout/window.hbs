@@ -27,39 +27,56 @@
             {{/if}}
             <span class="fb-window-spacer"></span>
             {{#if this.hasControls}}
+                {{#if this.isSplit}}
+                    <button type="button" class="fb-window-action" aria-label="Swap windows" data-test-window-swap {{on "click" this.swapSplit}}>⇄ Swap</button>
+                {{else if this.canSplit}}
+                    <button type="button" class="fb-window-action" aria-label="Split: open a page beside this one" data-test-window-split {{on "click" this.openSplit}}>⧉ Split</button>
+                {{/if}}
                 <button type="button" class="fb-window-control" aria-label="Minimize" title="Minimize" data-test-window-minimize {{on "click" this.minimize}}>–</button>
-                <div class="fb-window-snap" {{on "focusout" this.onSnapMenuFocusOut}} {{on "keydown" this.onSnapMenuKeydown}}>
+                {{#if this.isSplit}}
                     <button
                         type="button"
                         class="fb-window-control"
-                        aria-label="Snap"
-                        title="Snap (drag the title bar to an edge, or double-click it)"
-                        aria-haspopup="dialog"
-                        aria-expanded={{if this.isSnapMenuOpen "true" "false"}}
-                        data-test-window-snap
-                        {{on "click" this.toggleSnapMenu}}
-                    >▢</button>
-                    {{#if this.isSnapMenuOpen}}
-                        <section class="fb-window-snap-menu" role="dialog" aria-label="Snap this window" data-test-window-snap-menu>
-                            <strong class="fb-window-snap-heading">Snap this window</strong>
-                            <div class="fb-window-snap-zones">
-                                {{#each this.snapZones as |entry|}}
-                                    <button
-                                        type="button"
-                                        class="fb-window-snap-zone {{if entry.isCurrent 'is-current'}}"
-                                        aria-label={{entry.label}}
-                                        aria-pressed={{if entry.isCurrent "true" "false"}}
-                                        title={{entry.label}}
-                                        data-test-window-zone={{entry.zone}}
-                                        {{on "click" (fn this.snap entry.zone)}}
-                                    >
-                                        <span class="fb-window-snap-diagram" aria-hidden="true"><span class="fb-window-snap-cell" data-zone={{entry.zone}}></span></span>
-                                    </button>
-                                {{/each}}
-                            </div>
-                        </section>
-                    {{/if}}
-                </div>
+                        aria-label={{if this.isSplitMaximized "Restore split" "Maximize"}}
+                        title={{if this.isSplitMaximized "Restore split" "Maximize"}}
+                        aria-pressed={{if this.isSplitMaximized "true" "false"}}
+                        data-test-window-split-maximize
+                        {{on "click" this.toggleSplitMaximized}}
+                    >{{if this.isSplitMaximized "⤡" "⤢"}}</button>
+                {{else}}
+                    <div class="fb-window-snap" {{on "focusout" this.onSnapMenuFocusOut}} {{on "keydown" this.onSnapMenuKeydown}}>
+                        <button
+                            type="button"
+                            class="fb-window-control"
+                            aria-label="Snap"
+                            title="Snap (drag the title bar to an edge, or double-click it)"
+                            aria-haspopup="dialog"
+                            aria-expanded={{if this.isSnapMenuOpen "true" "false"}}
+                            data-test-window-snap
+                            {{on "click" this.toggleSnapMenu}}
+                        >▢</button>
+                        {{#if this.isSnapMenuOpen}}
+                            <section class="fb-window-snap-menu" role="dialog" aria-label="Snap this window" data-test-window-snap-menu>
+                                <strong class="fb-window-snap-heading">Snap this window</strong>
+                                <div class="fb-window-snap-zones">
+                                    {{#each this.snapZones as |entry|}}
+                                        <button
+                                            type="button"
+                                            class="fb-window-snap-zone {{if entry.isCurrent 'is-current'}}"
+                                            aria-label={{entry.label}}
+                                            aria-pressed={{if entry.isCurrent "true" "false"}}
+                                            title={{entry.label}}
+                                            data-test-window-zone={{entry.zone}}
+                                            {{on "click" (fn this.snap entry.zone)}}
+                                        >
+                                            <span class="fb-window-snap-diagram" aria-hidden="true"><span class="fb-window-snap-cell" data-zone={{entry.zone}}></span></span>
+                                        </button>
+                                    {{/each}}
+                                </div>
+                            </section>
+                        {{/if}}
+                    </div>
+                {{/if}}
                 <button type="button" class="fb-window-control is-close" aria-label="Close" title="Close" data-test-window-close {{on "click" this.close}}>×</button>
             {{/if}}
         </header>

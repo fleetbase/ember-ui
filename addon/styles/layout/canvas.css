@@ -64,12 +64,12 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     opacity: 1;
 }
 
-/* ── Split view (C2) ─────────────────────────────────────────────────────
-   Layout::Canvas::Split. The stage becomes the left pane and a second app
-   instance fills the right one. Both panes sit where the content layer would,
-   with a 10px divider between them; the left takes --fb-split-ratio of the
-   width. Each pane is a containing block (transform), so what its page fixes to
-   the screen (sheets, toolbars) stays inside it, at the pane's own insets. */
+/* ── Split view (C2): two windows over one map ───────────────────────────
+   Layout::Canvas::Split. The stage stays whole, its map behind everything; the
+   page's window (Layout::Window) takes --fb-split-ratio of the content area and
+   a second app instance's page is the window on the right, with a 10px divider
+   between them. The right window is a containing block (transform), so what its
+   page fixes to the screen (sheets, toolbars) stays inside it. */
 .fb-canvas.is-split {
     --fb-split-top: var(--fb-inset-top);
     --fb-split-left: var(--fb-inset-left);
@@ -83,42 +83,36 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     --fb-split-main: calc(100% - var(--fb-split-left) - var(--fb-split-right));
 }
 
-.fb-canvas.is-split > .fb-canvas-stage,
+/* The page's window, measured in the content area: its zone gives way to the split. */
+.fb-canvas.is-split .fb-window.is-framed {
+    top: 0;
+    left: 0;
+    width: calc((100% - var(--fb-split-gap)) * var(--fb-split-ratio, 0.6));
+    height: 100%;
+}
+
+.fb-canvas.is-split-maximized .fb-window.is-framed {
+    width: 100%;
+}
+
 .fb-canvas.is-split > .fb-split-pane {
+    position: absolute;
     top: var(--fb-split-top);
     bottom: var(--fb-split-bottom);
+    left: calc(var(--fb-split-left) + var(--fb-split-main) + var(--fb-split-gap));
+    right: var(--fb-split-right);
     z-index: var(--fb-z-content);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--fb-border);
-    border-radius: 16px;
+    border-radius: 14px;
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-pane);
     transform: translateZ(0);
-    /* The page inside lays out against the pane, below its 40px header. */
-    --fb-inset-top: 52px;
-    --fb-inset-left: 12px;
-    --fb-inset-right: 12px;
-    --fb-inset-bottom: 12px;
 }
 
-.fb-canvas.is-split > .fb-canvas-stage {
-    left: var(--fb-split-left);
-    width: var(--fb-split-main);
-}
-
-.fb-canvas.is-split > .fb-canvas-stage > .fb-canvas-backdrop {
-    top: 40px;
-}
-
-.fb-canvas.is-split > .fb-split-pane {
-    position: absolute;
-    left: calc(var(--fb-split-left) + var(--fb-split-main) + var(--fb-split-gap));
-    right: var(--fb-split-right);
-}
-
-.fb-canvas.is-split > .fb-canvas-stage.is-focused,
+.fb-canvas.is-split.is-main-focused .fb-window.is-framed,
 .fb-canvas.is-split > .fb-split-pane.is-focused {
     border-color: var(--fb-accent);
     box-shadow:
@@ -165,21 +159,53 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 /* The pane's page: a second app instance rendering its own canvas, without chrome. */
 .fb-split-pane-body {
     position: relative;
+    isolation: isolate;
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    --fb-inset-top: 12px;
 }
 
+/* The right window's page fills it, without insets; a page with a view switch keeps a row for it. */
 .fb-split-pane-body .fb-canvas[data-console-layout='pane'] {
+    --fb-inset-top: 0px;
+    --fb-inset-left: 0px;
+    --fb-inset-right: 0px;
+    --fb-inset-bottom: 0px;
+
     position: absolute;
     inset: 0;
     background-color: transparent;
 }
 
-/* A page with a view switch keeps the top row for it. */
-.fb-split-pane-body:has(.fb-canvas-center-slot:not(:empty)) {
-    --fb-inset-top: 64px;
+.fb-split-pane-body .fb-canvas[data-console-layout='pane']:has(> .fb-canvas-center-slot:not(:empty)) {
+    --fb-inset-top: 52px;
+}
+
+/* A map page in the right window: its map is the one behind the windows, so it says so instead. */
+.fb-split-pane-map-note {
+    position: absolute;
+    inset: 40px 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.fb-split-pane-map-note > strong {
+    color: var(--fb-text);
+    font-size: 14px;
+}
+
+.fb-split-pane:has(.fb-split-pane-body [data-window-claim]) .fb-split-pane-map-note,
+.fb-split-pane:has(.fb-split-pane-error) .fb-split-pane-map-note {
+    display: none;
 }
 
 .fb-split-pane-error {
@@ -197,6 +223,7 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     height: 40px;
     padding: 0 8px 0 14px;
     border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
     color: var(--fb-text);
     font-size: 13px;
     white-space: nowrap;

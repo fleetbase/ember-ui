@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { htmlSafe } from '@ember/template';
 import { isSplitPane } from '../../utils/split-pane';
+import { shellState } from '../../services/shell';
 import { isSettingsRoute } from '../../utils/settings-page';
 
 /** The inset from the screen edge plus the gap kept between top-row bars. */
@@ -32,19 +33,29 @@ export const TOP_ROW_MIN_SIDE = 280;
  * content inset grows to match.
  *
  * The page (backdrop and content) is in the stage. While the active workspace
- * tab has a split view (C2, `workspace.activeTab.split`), the stage becomes the
- * left pane, with a header to swap the panes or maximize this one, and
- * `Layout::Canvas::Split` renders the divider and the right pane, a second app
- * instance. `@splitBoot` replaces how that instance boots (tests).
+ * tab has a split view (C2, `workspace.activeTab.split`), the stage stays whole,
+ * its map behind everything: the page's window (`Layout::Window`) takes the
+ * left share, and `Layout::Canvas::Split` renders the divider and the right
+ * window, a second app instance without a map of its own. The page's window
+ * bar swaps the two or maximizes its own. `@splitBoot` replaces how that
+ * instance boots (tests).
  */
+/**
+ * Maximize the active tab's split (C2): its own window fills the area while the
+ * split pane stays alive, hidden. Again to restore. Kept per tab.
+ *
+ * @param {Object} workspace The workspace service
+ */
+export function toggleSplitMaximized(workspace) {
+    const tabId = workspace?.activeTab?.id ?? null;
+    shellState.splitMaximizedTabId = tabId !== null && shellState.splitMaximizedTabId === tabId ? null : tabId;
+}
+
 export default class LayoutCanvasComponent extends Component {
     @service shell;
     @service router;
     @tracked centerWidth = 0;
     @tracked isCenterStacked = false;
-
-    /** The tab whose split pane is hidden, its own page taking the canvas (the split is kept). */
-    @tracked maximizedTabId = null;
 
     resizeObserver = null;
 
@@ -82,8 +93,17 @@ export default class LayoutCanvasComponent extends Component {
      * The active tab's split view (C2), `{ url, title, ratio, focus }`, or null.
      * A canvas inside a split pane never splits again.
      */
+    /** A split pane's page (C2) shares the main canvas's map, so it has no backdrop of its own. */
+    get isPane() {
+        return isSplitPane(getOwner(this));
+    }
+
+    get hasBackdrop() {
+        return !this.isPane;
+    }
+
     get split() {
-        if (isSplitPane(getOwner(this))) {
+        if (this.isPane) {
             return null;
         }
 
@@ -96,7 +116,8 @@ export default class LayoutCanvasComponent extends Component {
 
     /** The split is kept, and its pane stays alive, but the tab's own page has the canvas. */
     get isMaximized() {
-        return this.isSplit && this.maximizedTabId !== null && this.maximizedTabId === this.workspace?.activeTab?.id;
+        const tabId = shellState.splitMaximizedTabId;
+        return this.isSplit && tabId !== null && tabId === this.workspace?.activeTab?.id;
     }
 
     /** The main pane's share of the width, for the stage's CSS. */
@@ -106,15 +127,6 @@ export default class LayoutCanvasComponent extends Component {
         }
 
         return htmlSafe(`--fb-split-ratio: ${this.split.ratio};`);
-    }
-
-    get mainTitle() {
-        return this.workspace?.activeTab?.title ?? '';
-    }
-
-    get mainColor() {
-        const color = this.workspace?.activeTab?.color;
-        return color ? htmlSafe(`background-color: ${color};`) : null;
     }
 
     get isMainFocused() {
@@ -132,7 +144,7 @@ export default class LayoutCanvasComponent extends Component {
     }
 
     @action toggleMaximized() {
-        this.maximizedTabId = this.isMaximized ? null : (this.workspace?.activeTab?.id ?? null);
+        toggleSplitMaximized(this.workspace);
     }
 
     get centerWidthPx() {

@@ -8,6 +8,9 @@ import { setupShellTheme } from '@fleetbase/ember-ui/test-support';
 import { WorkspaceStub } from '../../../../helpers/workspace-stub';
 import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
 import { SPLIT_KEY_STEP, SPLIT_LIMITS, SPLIT_GAP } from '@fleetbase/ember-ui/components/layout/canvas/split';
+import { toggleSplitMaximized } from '@fleetbase/ember-ui/components/layout/canvas';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { run } from '@ember/runloop';
 
 const SPLIT = { url: '/fleet-ops/scheduler', title: 'Scheduler', ratio: 0.6, focus: 'main' };
 
@@ -26,7 +29,7 @@ class PaneRouter extends EmberObject.extend(Evented) {
  * Stands in for `bootSplitPane`: records the boot, draws a page into the pane
  * and returns an instance with a router and a context bar.
  */
-function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { label: 'Scheduler' }] } = {}) {
+function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { label: 'Scheduler' }], page = '<p class="pane-page" data-window-claim>pane page</p>' } = {}) {
     return async (owner, element, url) => {
         context.booted.push({ owner, url });
         if (fail) {
@@ -37,7 +40,7 @@ function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { l
         const contextBar = { crumbs };
         context.paneRouter = router;
         context.paneContextBar = contextBar;
-        element.innerHTML = '<p class="pane-page">pane page</p>';
+        element.innerHTML = page;
 
         return {
             isDestroyed: false,
@@ -73,6 +76,11 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
         this.destroyed = 0;
         this.boot = fakeBoot(this);
         this.setSplit = (split) => this.workspace.setSplit(split);
+        shellState.splitMaximizedTabId = null;
+    });
+
+    hooks.afterEach(function () {
+        shellState.splitMaximizedTabId = null;
     });
 
     module('Layout::Canvas', function () {
@@ -92,20 +100,27 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             assert.dom('.fb-canvas').doesNotHaveClass('is-split');
         });
 
-        test('with a split the page is the left pane, with its header', async function (assert) {
+        test('with a split the stage stays whole, its map behind both windows', async function (assert) {
             this.setSplit({ ...SPLIT });
             await render(hbs`<Layout::Canvas @splitBoot={{this.boot}}><p class="page">Orders</p></Layout::Canvas>`);
 
-            assert.dom('.fb-canvas').hasClass('is-split');
+            assert.dom('.fb-canvas').hasClass('is-split').hasClass('is-main-focused');
             assert.strictEqual(find('.fb-canvas').style.getPropertyValue('--fb-split-ratio').trim(), '0.6');
-            assert.dom('.fb-canvas-stage').hasClass('is-focused').hasAttribute('aria-label', 'Left pane: Orders · Map (focused)');
-            assert.dom('[data-test-split-main-header] [data-test-pane-title]').hasText('Orders · Map');
-            assert.dom('[data-test-split-main-header] [data-test-pane-subtitle]').hasText('focused');
+            assert.dom('.fb-canvas-stage').hasClass('is-focused').doesNotHaveAttribute('aria-label');
+            assert.dom('[data-test-split-main-header]').doesNotExist('the page window has its own bar');
+            assert.dom('.fb-canvas-stage .fb-canvas-backdrop .fb-canvas-backdrop-host').exists('the map stays');
             assert.dom('.fb-canvas-stage .page').hasText('Orders', 'the page stays in the stage');
-            assert.strictEqual(find('[data-test-split-main-header] .fb-pane-header-dot').style.backgroundColor, 'rgb(59, 130, 246)', 'the dot is the tab colour');
         });
 
-        test('the panes and the divider sit side by side in the content area', async function (assert) {
+        test('a split pane has no map of its own', async function (assert) {
+            this.owner.register(SPLIT_PANE, { url: '/x' }, { instantiate: false });
+            await render(hbs`<Layout::Canvas><p class="page">Scheduler</p></Layout::Canvas>`);
+            assert.dom('.fb-canvas-backdrop').exists();
+            assert.dom('.fb-canvas-backdrop-host').doesNotExist();
+            assert.dom('.page').exists();
+        });
+
+        test('the divider and the right window sit right of the main share of the content area', async function (assert) {
             this.setSplit({ ...SPLIT });
             await render(hbs`<div class="host"><Layout::Canvas @splitBoot={{this.boot}} /></div>`);
             const host = find('.host');
@@ -115,37 +130,31 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
 
             // Offsets, not client rects: the test container is zoomed.
             const canvas = find('.fb-canvas');
-            const stage = find('.fb-canvas-stage');
             const separator = find('[data-test-split-separator]');
             const pane = find('[data-test-split-pane]');
             const right = (element) => element.offsetLeft + element.offsetWidth;
+            const main = Math.round((1440 - 82 - 12 - SPLIT_GAP) * 0.6);
 
-            assert.strictEqual(stage.offsetLeft, 82, 'the left pane starts at the content inset');
-            assert.strictEqual(stage.offsetTop, 64);
-            assert.strictEqual(stage.offsetWidth, Math.round((1440 - 82 - 12 - SPLIT_GAP) * 0.6), '60% of the room after the divider');
-            assert.strictEqual(separator.offsetLeft, right(stage), 'the divider follows it');
+            assert.strictEqual(find('.fb-canvas-stage').offsetWidth, 1440, 'the stage spans the canvas');
+            assert.strictEqual(separator.offsetLeft, 82 + main, 'the divider follows 60% of the room after it');
             assert.strictEqual(separator.offsetWidth, SPLIT_GAP);
-            assert.strictEqual(pane.offsetLeft, right(separator), 'then the right pane');
+            assert.strictEqual(pane.offsetLeft, right(separator), 'then the right window');
+            assert.strictEqual(pane.offsetTop, 64);
             assert.strictEqual(canvas.clientWidth - right(pane), 12, 'up to the right inset');
             assert.strictEqual(canvas.clientHeight - pane.offsetTop - pane.offsetHeight, 80, 'above the taskbar');
-            assert.strictEqual(getComputedStyle(find('[data-test-split-main-header]')).height, '40px');
-            assert.strictEqual(getComputedStyle(find('.fb-canvas-stage')).borderRadius, '16px');
-            assert.notStrictEqual(getComputedStyle(find('.fb-canvas-stage')).transform, 'none', 'each pane contains what its page fixes to the screen');
+            assert.strictEqual(getComputedStyle(pane).borderRadius, '14px');
+            assert.notStrictEqual(getComputedStyle(pane).transform, 'none', 'it contains what its page fixes to the screen');
         });
 
-        test('swap and maximize', async function (assert) {
+        test('maximizing keeps the right window alive but hidden, per tab', async function (assert) {
             this.setSplit({ ...SPLIT });
             await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
 
-            await click('[data-test-split-swap]');
-            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['swapSplit']]);
-
-            assert.dom('[data-test-split-maximize]').hasAttribute('aria-label', 'Maximize pane').hasText('⤢');
-            await click('[data-test-split-maximize]');
+            run(() => toggleSplitMaximized(this.workspace));
+            await settled();
             assert.dom('.fb-canvas').hasClass('is-split-maximized');
             assert.dom('[data-test-split-pane]').exists('the pane stays alive');
             assert.strictEqual(getComputedStyle(find('[data-test-split-pane]')).visibility, 'hidden');
-            assert.dom('[data-test-split-maximize]').hasAttribute('aria-label', 'Restore split').hasText('⤡');
 
             this.workspace.focusTab('scheduler');
             this.setSplit({ ...SPLIT });
@@ -154,16 +163,21 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
 
             this.workspace.focusTab('orders-map');
             await settled();
-            await click('[data-test-split-maximize]');
+            assert.dom('.fb-canvas').hasClass('is-split-maximized');
+            run(() => toggleSplitMaximized(this.workspace));
+            await settled();
             assert.dom('.fb-canvas').doesNotHaveClass('is-split-maximized');
+
+            run(() => toggleSplitMaximized(null));
+            assert.strictEqual(shellState.splitMaximizedTabId, null, 'no workspace, nothing to maximize');
         });
 
         test('pointing at a pane focuses it', async function (assert) {
             this.setSplit({ ...SPLIT, focus: 'split' });
             await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
             assert.dom('.fb-canvas-stage').doesNotHaveClass('is-focused');
+            assert.dom('.fb-canvas').doesNotHaveClass('is-main-focused');
             assert.dom('[data-test-split-pane]').hasClass('is-focused').hasAttribute('aria-label', 'Right pane: Scheduler (focused)');
-            assert.dom('[data-test-split-main-header] [data-test-pane-subtitle]').doesNotExist();
 
             await triggerEvent('.fb-canvas-stage', 'pointerdown');
             assert.deepEqual(splitCalls(this.workspace).slice(-1), [['updateSplit', { focus: 'main' }]]);
@@ -181,6 +195,25 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
     });
 
     module('the right pane', function () {
+        test('a map page in the right window says its map is the one behind, and offers the main window', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            this.boot = fakeBoot(this, { page: '<p class="pane-page">map tools</p>' });
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-map-note]').isVisible().containsText('Scheduler is a map page');
+            await click('[data-test-split-map-note-open]');
+            assert.deepEqual(splitCalls(this.workspace).pop(), ['openSplitAsTab']);
+        });
+
+        test('a window page in the right window has no map note', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-map-note]').isNotVisible();
+        });
+
         test('it boots the split page into its body and names it from the page', async function (assert) {
             this.setSplit({ ...SPLIT, title: null });
             await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
@@ -350,7 +383,7 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             await settled();
 
             const separator = find('[data-test-split-separator]');
-            const stage = find('.fb-canvas-stage').getBoundingClientRect();
+            const stage = find('.fb-canvas-content').getBoundingClientRect();
             const pane = find('[data-test-split-pane]').getBoundingClientRect();
             const width = pane.right - stage.left - SPLIT_GAP;
 

@@ -6,6 +6,7 @@ import { getOwner } from '@ember/application';
 import { shellState } from '../../services/shell';
 import { isSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
+import { toggleSplitMaximized } from './canvas';
 
 /** The zone that fills the content area. The workspace stores it as no zone. */
 export const MAXIMIZED = 'max';
@@ -73,6 +74,10 @@ export function zoneAt(x, y, rect, edge = SNAP_EDGE) {
  * `tab.window`. Dragging the title bar to an edge of the content area snaps
  * the window there; double-clicking it fills the area or restores the zone.
  * The page always renders in the same place, so framing it never re-renders it.
+ *
+ * ⧉ Split opens the command palette to pick a page for a second window beside
+ * this one (C2, `tab.split`). While split, the window takes the left share and
+ * does not snap; its bar offers ⇄ Swap and maximize instead.
  */
 export default class LayoutWindowComponent extends Component {
     @service router;
@@ -101,6 +106,23 @@ export default class LayoutWindowComponent extends Component {
 
     get hasControls() {
         return this.tab !== null;
+    }
+
+    /** A second window beside this one (C2). */
+    get isSplit() {
+        return Boolean(this.tab?.split);
+    }
+
+    get isSplitMaximized() {
+        return this.isSplit && shellState.splitMaximizedTabId === this.tab.id;
+    }
+
+    get commandPalette() {
+        return optionalService(getOwner(this), 'command-palette');
+    }
+
+    get canSplit() {
+        return !this.isSplit && hasMethod(this.workspace, 'openSplit') && hasMethod(this.commandPalette, 'openInSplit');
     }
 
     get zone() {
@@ -199,9 +221,23 @@ export default class LayoutWindowComponent extends Component {
         this.workspace.snapTab(this.tab.id, zone === MAXIMIZED ? null : zone);
     }
 
-    /** Fill the area, or go back to the zone the window had before it was filled. */
+    /** Pick a page to open in a second window beside this one. */
+    @action openSplit() {
+        this.isSnapMenuOpen = false;
+        return this.commandPalette.openInSplit();
+    }
+
+    @action swapSplit() {
+        return this.workspace.swapSplit();
+    }
+
+    @action toggleSplitMaximized() {
+        toggleSplitMaximized(this.workspace);
+    }
+
+    /** Fill the area, or go back to the zone the window had before it was filled. Not while split. */
     @action toggleMaximized(event) {
-        if (event?.target?.closest?.('button')) {
+        if (this.isSplit || event?.target?.closest?.('button')) {
             return;
         }
 
@@ -235,7 +271,7 @@ export default class LayoutWindowComponent extends Component {
     // ── Dragging the title bar ─────────────────────────────────────────
 
     @action startDrag(event) {
-        if (event.button !== 0 || !this.tab || event.target.closest('button')) {
+        if (event.button !== 0 || !this.tab || this.isSplit || event.target.closest('button')) {
             return;
         }
 

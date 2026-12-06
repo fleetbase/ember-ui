@@ -94,9 +94,11 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('[data-test-window-close]').hasAttribute('aria-label', 'Close');
         assert.dom('.fb-window-body .page').exists();
 
+        assert.dom('.page').hasAttribute('data-window-claim');
         this.set('claims', false);
         await settled();
         assert.false(shellState.hasWindow, 'releasing the claim unframes the page');
+        assert.dom('.page').doesNotHaveAttribute('data-window-claim');
         assert.dom('.fb-window').doesNotHaveClass('is-framed');
         assert.dom('.fb-window-body .page').exists('the page stays where it was');
     });
@@ -105,6 +107,7 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         await render(hbs`<div {{window-claim}}>Sheet</div>`);
 
         assert.false(shellState.hasWindow, 'outside a window');
+        assert.dom('[data-window-claim]').hasText('Sheet', 'but marked, for a split window to read');
 
         shellState.explicitLayout = 'classic';
         await renderPage(this);
@@ -284,5 +287,47 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         await click('[data-test-window-close]');
         assert.deepEqual(this.workspace.calls, []);
         assert.dom('.fb-window').hasAttribute('data-zone', 'max');
+    });
+
+    test('⧉ Split opens the palette to pick a page beside this window', async function (assert) {
+        const palette = this.owner.lookup('service:command-palette');
+        let opened = 0;
+        palette.openInSplit = () => opened++;
+        await renderPage(this);
+
+        assert.dom('[data-test-window-split]').hasText('⧉ Split');
+        assert.dom('[data-test-window-swap]').doesNotExist();
+        await click('[data-test-window-split]');
+        assert.strictEqual(opened, 1);
+    });
+
+    test('a workspace that cannot split offers no ⧉ Split', async function (assert) {
+        this.workspace.openSplit = undefined;
+        await renderPage(this);
+        assert.dom('[data-test-window-minimize]').exists();
+        assert.dom('[data-test-window-split]').doesNotExist();
+    });
+
+    test('while split, the window does not snap: it offers ⇄ Swap and maximize', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+
+        assert.dom('[data-test-window-split]').doesNotExist();
+        assert.dom('[data-test-window-snap]').doesNotExist();
+        assert.dom('[data-test-window-minimize]').exists();
+        await click('[data-test-window-swap]');
+        assert.deepEqual(this.workspace.calls.pop(), ['swapSplit']);
+
+        assert.dom('[data-test-window-split-maximize]').hasAttribute('aria-label', 'Maximize').hasAttribute('aria-pressed', 'false').hasText('⤢');
+        await click('[data-test-window-split-maximize]');
+        assert.strictEqual(shellState.splitMaximizedTabId, 'orders-map');
+        assert.dom('[data-test-window-split-maximize]').hasAttribute('aria-label', 'Restore split').hasAttribute('aria-pressed', 'true').hasText('⤡');
+        await click('[data-test-window-split-maximize]');
+        assert.strictEqual(shellState.splitMaximizedTabId, null);
+
+        this.workspace.calls = [];
+        await doubleClick('[data-test-window-bar]');
+        await dragBar(10, 300);
+        assert.deepEqual(this.workspace.calls, [], 'no snapping by double-click or drag');
     });
 });
