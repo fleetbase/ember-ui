@@ -6,14 +6,33 @@ export const TOOLTIP_GAP = 10;
 
 /**
  * `Layout::Dock::Tooltip` — the module's name, ⌘ shortcut and status, shown to
- * the right of the hovered or focused dock item (`@anchor`). It is fixed
- * positioned so the dock's own overflow never clips it, and the item points at
- * it with `aria-describedby`.
+ * the right of the hovered or focused dock item (`@anchor`), centred on it. It
+ * is fixed positioned so the dock's own overflow never clips it, and the item
+ * points at it with `aria-describedby`.
+ *
+ * The dock's frosted glass (`backdrop-filter`) makes the dock, not the
+ * viewport, the box a fixed tooltip is placed in. So the tooltip is placed,
+ * measured, and moved by however far it landed from where it was meant to be.
  */
 export default class LayoutDockTooltipComponent extends Component {
     @action place(element) {
         const rect = this.args.anchor.getBoundingClientRect();
-        element.style.setProperty('top', `${rect.top + rect.height / 2}px`);
-        element.style.setProperty('left', `${rect.right + TOOLTIP_GAP}px`);
+        const top = rect.top + rect.height / 2;
+        const left = rect.right + TOOLTIP_GAP;
+        element.style.setProperty('top', `${top}px`);
+        element.style.setProperty('left', `${left}px`);
+
+        // A scaled ancestor moves it by its CSS pixels times the scale, read off
+        // the item: its whole-pixel size, where the tooltip's would be rounded.
+        const anchor = this.args.anchor;
+        const scaleX = anchor.offsetWidth ? rect.width / anchor.offsetWidth : 1;
+        const scaleY = anchor.offsetHeight ? rect.height / anchor.offsetHeight : 1;
+        const placed = element.getBoundingClientRect();
+        const dy = placed.top + placed.height / 2 - top;
+        const dx = placed.left - left;
+        if (dx !== 0 || dy !== 0) {
+            element.style.setProperty('top', `${top - dy / (scaleY || 1)}px`);
+            element.style.setProperty('left', `${left - dx / (scaleX || 1)}px`);
+        }
     }
 }

@@ -103,7 +103,7 @@ module('Integration | Component | layout/canvas', function (hooks) {
         assert.strictEqual(content.offsetParent, stage, 'content is positioned against the stage');
         assert.strictEqual(stage.offsetParent, canvas, 'which fills the canvas');
         assert.deepEqual([stage.offsetLeft, stage.offsetTop, stage.offsetWidth, stage.offsetHeight], [0, 0, 1000, 600]);
-        assert.strictEqual(content.offsetLeft, 82, 'left inset');
+        assert.strictEqual(content.offsetLeft, 72, 'left inset');
         assert.strictEqual(content.offsetTop, 64, 'top inset');
         assert.strictEqual(canvas.clientHeight - content.offsetTop - content.offsetHeight, 80, 'bottom inset');
         assert.strictEqual(canvas.clientWidth - content.offsetLeft - content.offsetWidth, 12, 'right inset');

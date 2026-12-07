@@ -55,7 +55,7 @@ const SHARED = {
     'radius-card': '12px',
     'radius-chrome': '14px',
     'radius-dock': '18px',
-    'inset-left': '82px',
+    'inset-left': '72px',
     'inset-top': '64px',
     'inset-bottom': '80px',
     'inset-right': '12px',

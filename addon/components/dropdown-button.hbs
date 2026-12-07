@@ -61,9 +61,11 @@
                             <InputInfo @text={{@helpText}} />
                         </Attach::Tooltip>
                     {{/if}}
-                    <div class="{{@textClass}} truncate">
-                        {{@text}}
-                    </div>
+                    {{#if @text}}
+                        <div class="{{@textClass}} truncate">
+                            {{@text}}
+                        </div>
+                    {{/if}}
                 </Button>
             {{/if}}
             {{#if this.doesntHavePermissions}}

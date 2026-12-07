@@ -215,7 +215,7 @@
     --fb-radius-dock: 18px;
 
     /* Content insets: where the content layer sits inside the floating chrome */
-    --fb-inset-left: 82px;
+    --fb-inset-left: 72px;
     --fb-inset-top: 64px;
     --fb-inset-bottom: 80px;
     --fb-inset-right: 12px;

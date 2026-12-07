@@ -133,10 +133,10 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             const separator = find('[data-test-split-separator]');
             const pane = find('[data-test-split-pane]');
             const right = (element) => element.offsetLeft + element.offsetWidth;
-            const main = Math.round((1440 - 82 - 12 - SPLIT_GAP) * 0.6);
+            const main = Math.round((1440 - 72 - 12 - SPLIT_GAP) * 0.6);
 
             assert.strictEqual(find('.fb-canvas-stage').offsetWidth, 1440, 'the stage spans the canvas');
-            assert.strictEqual(separator.offsetLeft, 82 + main, 'the divider follows 60% of the room after it');
+            assert.strictEqual(separator.offsetLeft, 72 + main, 'the divider follows 60% of the room after it');
             assert.strictEqual(separator.offsetWidth, SPLIT_GAP);
             assert.strictEqual(pane.offsetLeft, right(separator), 'then the right window');
             assert.strictEqual(pane.offsetTop, 64);

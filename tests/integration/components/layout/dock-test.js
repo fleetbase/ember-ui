@@ -152,9 +152,11 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).hasAttribute('aria-describedby', find('[role="tooltip"]').id);
 
             const item = find(ITEM('fleet-ops')).getBoundingClientRect();
-            const tooltip = find('[role="tooltip"]');
-            assert.strictEqual(tooltip.style.left, `${item.right + 10}px`, 'to the right of the item');
-            assert.strictEqual(tooltip.style.top, `${item.top + item.height / 2}px`, 'centred on it');
+            // Where it lands on screen, even inside the dock's frosted glass (a containing block for fixed boxes).
+            const tooltip = find('[role="tooltip"]').getBoundingClientRect();
+            const off = (actual, expected) => Math.abs(actual - expected) < 1;
+            assert.true(off(tooltip.left, item.right + 10), `to the right of the item (${tooltip.left} for ${item.right + 10})`);
+            assert.true(off(tooltip.top + tooltip.height / 2, item.top + item.height / 2), `centred on it (${tooltip.top + tooltip.height / 2} for ${item.top + item.height / 2})`);
 
             await triggerEvent(ITEM('fleet-ops'), 'mouseleave');
             assert.dom('[role="tooltip"]').doesNotExist();
@@ -491,17 +493,17 @@ module('Integration | Component | layout/dock', function (hooks) {
             await render(hbs`<Layout::Dock />`);
 
             assert.dom('nav.fb-dock').hasClass('is-right').hasClass('is-compact');
-            assert.strictEqual(getComputedStyle(find('nav.fb-dock')).width, '48px');
-            assert.strictEqual(getComputedStyle(find(ITEM('fleet-ops'))).width, '36px');
+            assert.strictEqual(getComputedStyle(find('nav.fb-dock')).width, '42px');
+            assert.strictEqual(getComputedStyle(find(ITEM('fleet-ops'))).width, '32px');
         });
 
         test('the dock is sized to its items and floats below the context bar', async function (assert) {
             await render(hbs`<Layout::Canvas><:chrome><Layout::Dock /></:chrome></Layout::Canvas>`);
             const dock = find('nav.fb-dock');
 
-            assert.strictEqual(getComputedStyle(dock).width, '56px');
+            assert.strictEqual(getComputedStyle(dock).width, '48px');
             assert.strictEqual(getComputedStyle(dock).top, '64px', 'the canvas top inset');
-            assert.strictEqual(getComputedStyle(find(ITEM('fleet-ops'))).height, '44px', '44px targets');
+            assert.strictEqual(getComputedStyle(find(ITEM('fleet-ops'))).height, '38px', '38px targets');
         });
 
         test('locked modules are flagged for the customizer', async function (assert) {

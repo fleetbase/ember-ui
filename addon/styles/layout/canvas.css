@@ -168,11 +168,30 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     transform: translateZ(0);
 }
 
+/* Sheets keep the window's 8px gutter in the right window too, as in the main
+   one: the page fills the pane, its sheets float in it. */
+.fb-split-pane-body .fb-sheet {
+    top: calc(var(--fb-inset-top) + 8px);
+    bottom: 8px;
+    max-width: calc(100% - 16px - var(--fb-sheet-offset));
+}
+
+.fb-split-pane-body .fb-sheet.is-right {
+    right: calc(8px + var(--fb-sheet-offset));
+}
+
+.fb-split-pane-body .fb-sheet.is-left {
+    left: calc(8px + var(--fb-sheet-offset));
+}
+
 /* A record popped out (D), beside its list or into a window of its own, is
    that window's content: its sheet fills the window, flat, over the list it
    belongs to. */
 .fb-split-pane.is-record .fb-sheet,
 .fb-window.is-record .fb-sheet {
+    top: var(--fb-inset-top);
+    right: var(--fb-inset-right);
+    bottom: var(--fb-inset-bottom);
     left: var(--fb-inset-left);
     width: auto;
     max-width: none;

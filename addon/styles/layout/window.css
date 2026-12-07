@@ -348,6 +348,8 @@
     display: none;
 }
 
+/* An engine's own canvas card (Fleet-Ops' orders table) is the window too. */
+.fb-window.is-framed .fleetops-canvas-card,
 .fb-split-pane-body .fleetops-canvas-card {
     border: 0;
     border-radius: 0;
@@ -370,6 +372,7 @@
 .fb-split-pane-body .next-view-section-subheader-actions {
     min-width: 0;
     flex-shrink: 1;
+    justify-content: safe flex-end;
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -382,8 +385,9 @@
 
     .fb-window.is-framed .next-view-section-subheader-actions > input.form-input,
     .fb-split-pane-body .next-view-section-subheader-actions > input.form-input {
-        flex: none;
+        flex: 0 1 160px;
         width: 160px;
+        min-width: 96px;
     }
 }
 

@@ -121,10 +121,10 @@
 .fb-sheet-header {
     display: flex;
     flex: none;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     min-height: 56px;
-    padding: 14px 12px 14px 18px;
+    padding: 16px 12px 14px 18px;
     border-bottom: 1px solid var(--fb-border);
 }
 
@@ -134,6 +134,28 @@
     padding: 0 12px;
     border-radius: 9px;
     font-size: 13px;
+}
+
+/* B2: the title, its tile and the actions sit on the header's top line. */
+.fb-sheet-header .resource-panel-header-actions {
+    align-items: flex-start;
+}
+
+/* An icon-only action is a control like ↗ ▁ ×: no hairline, muted until hovered. */
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> .btn-icon-wrapper:only-child),
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> svg:only-child) {
+    width: 32px;
+    padding: 0;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--fb-muted);
+}
+
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> .btn-icon-wrapper:only-child):hover:not(:disabled),
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> svg:only-child):hover:not(:disabled) {
+    border-color: transparent;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
 }
 
 .fb-sheet-header .btn-primary {
