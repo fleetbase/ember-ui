@@ -10,6 +10,8 @@ function pageTitles() {
     return findAll('.fb-dock-flyout-page-title').map((title) => title.textContent.trim());
 }
 
+const COUNTS_URL = 'fleet-ops/page-counts';
+
 module('Integration | Component | layout/dock/flyout', function (hooks) {
     setupRenderingTest(hooks);
     setupShellStubs(hooks);
@@ -156,21 +158,22 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
             stubModulePages(this.owner, {
                 panels: {
                     'fleet-ops': [
-                        { title: 'Operations', items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders', countModel: 'order' }] },
-                        { title: 'Resources', items: [{ title: 'Drivers', route: 'console.fleet-ops.management.drivers', countModel: 'driver' }] },
+                        { title: 'Operations', items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders', countsUrl: COUNTS_URL, countModel: 'order' }] },
+                        { title: 'Resources', items: [{ title: 'Drivers', route: 'console.fleet-ops.management.drivers', countsUrl: COUNTS_URL, countModel: 'driver' }] },
                         { title: 'Maintenance', items: [{ title: 'Work orders', route: 'console.fleet-ops.maintenance.work-orders' }] },
                         { title: 'Settings', items: [{ title: 'Routing', route: 'console.fleet-ops.settings.routing', count: 3 }] },
                     ],
                 },
             });
-            const queries = (this.queries = []);
-            const totals = { order: 57, driver: 0 };
+            const requests = (this.requests = []);
+            this.countsResponse = { counts: { order: 57, driver: 0 }, ttl: 60 };
+            const context = this;
             this.owner.register(
-                'service:store',
+                'service:fetch',
                 class extends Service {
-                    query(model, params) {
-                        queries.push([model, params]);
-                        return Promise.resolve({ meta: { total: totals[model] } });
+                    get(url) {
+                        requests.push(url);
+                        return typeof context.countsResponse === 'function' ? context.countsResponse() : Promise.resolve(context.countsResponse);
                     }
                 }
             );
@@ -209,7 +212,7 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
             assert.deepEqual(pageTitles(), ['Orders', 'Work orders'], 'a folded section’s match shows');
         });
 
-        test('a page shows its own count or its model’s, asked for once', async function (assert) {
+        test('a page shows its own count or its model’s, from one request for the whole module', async function (assert) {
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
             await waitUntil(() => findAll('[data-flyout-count]').length === 2);
             assert.deepEqual(
@@ -217,14 +220,36 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
                 ['57', '0'],
                 'zero is a count too'
             );
-            assert.deepEqual(this.queries, [
-                ['order', { limit: 1 }],
-                ['driver', { limit: 1 }],
-            ]);
+            assert.deepEqual(this.requests, [COUNTS_URL], 'one request answers every page');
 
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{false}} />`);
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await click('[data-flyout-group="Maintenance"]');
             await waitUntil(() => findAll('[data-flyout-count]').length === 2);
-            assert.strictEqual(this.queries.length, 2, 'reused within the minute');
+            assert.deepEqual(this.requests, [COUNTS_URL], 'reopening the menu asks for nothing while the counts are fresh');
+        });
+
+        test('the counts are asked for again only once they expire, and a failure is not retried at once', async function (assert) {
+            this.countsResponse = { counts: { order: 5 }, ttl: 0.05 };
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 1);
+            assert.strictEqual(this.requests.length, 1);
+
+            await new Promise((resolve) => setTimeout(resolve, 80));
+            this.countsResponse = () => Promise.reject(new Error('offline'));
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await waitUntil(() => this.requests.length === 2);
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.strictEqual(this.requests.length, 2, 'a failed request waits out the default minute');
+            await waitUntil(() => findAll('[data-flyout-count]').length === 1);
+            assert.dom('[data-flyout-count]').hasText('5', 'the last counts stay shown');
+        });
+
+        test('without a fetch service or a counts URL nothing is asked for', async function (assert) {
+            this.owner.unregister('service:fetch');
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.dom('[data-flyout-count]').exists({ count: 0 }, 'no counts for Orders and Drivers');
+            assert.deepEqual(this.requests, []);
         });
 
         test('↗ Tab and ⧉ Split, ⌘/Ctrl or ⇧ with a click or Enter, open the page in the workspace', async function (assert) {

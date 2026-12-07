@@ -1,4 +1,5 @@
 import { module, test } from 'qunit';
+import { fixedOrigin } from '@fleetbase/ember-ui/components/table/cell/dropdown';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, findAll, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
@@ -196,10 +197,35 @@ module('Integration | Component | table/cell/dropdown', function (hooks) {
             assert.dom(content).hasStyle({ position: 'fixed' });
             assert.strictEqual(content.style.marginTop, '0px');
 
+            // Measured where it lands: the test container is scaled with a transform,
+            // which makes it the containing block of the fixed menu, as a canvas window is.
             const triggerRect = trigger().getBoundingClientRect();
-            const contentWidth = content.getBoundingClientRect().width || 224;
-            assert.strictEqual(content.style.left, `${triggerRect.left - contentWidth - 3}px`, 'the menu is offset to the left of the trigger');
-            assert.strictEqual(content.style.top, `${triggerRect.top}px`);
+            const contentRect = content.getBoundingClientRect();
+            assert.ok(Math.abs(contentRect.top - triggerRect.top) < 2, 'level with the trigger');
+            const gap = triggerRect.left - contentRect.right;
+            assert.ok(gap >= 0, 'left of the trigger');
+            assert.ok(gap < 6, 'just left of it');
+        });
+
+        test('fixedOrigin is the corner a fixed element is placed from', function (assert) {
+            const host = document.createElement('div');
+            host.style.cssText = 'position: absolute; left: 40px; top: 30px; transform: translateX(0);';
+            const element = document.createElement('div');
+            element.style.left = '5px';
+            host.appendChild(element);
+            document.body.appendChild(host);
+
+            element.style.width = '100px';
+            const origin = fixedOrigin(element);
+            const hostRect = host.getBoundingClientRect();
+            assert.deepEqual([origin.left, origin.top], [hostRect.left, hostRect.top], 'a transformed ancestor is the origin');
+            assert.strictEqual(origin.scale, 1);
+
+            host.style.transform = 'scale(0.5)';
+            assert.strictEqual(fixedOrigin(element).scale, 0.5, 'and its scale is read');
+            assert.strictEqual(element.style.left, '5px', 'the element keeps its own style');
+            assert.deepEqual(fixedOrigin(null), { left: 0, top: 0, scale: 1 });
+            host.remove();
         });
     });
 

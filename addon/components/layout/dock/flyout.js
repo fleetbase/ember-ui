@@ -9,13 +9,18 @@ import { activateItem, filterGroups, hasMethod, isRouteActive, isVirtualRoute, m
 /** Where the flyout remembers which of a module's sections are folded. */
 export const COLLAPSED_STORAGE_KEY = 'fb-dock-flyout-collapsed';
 
-/** How long a page's record count is reused before it is asked for again, in ms. */
+/** How long a module's record counts are reused when the server gives no `ttl`, in ms. */
 export const COUNT_TTL = 60 * 1000;
 
 /** Sections open on a module's first visit: the first two (C2_Nav: Operations and Resources). */
 export const OPEN_BY_DEFAULT = 2;
 
-/** Record counts by model name, shared by every flyout: `{ value, at, pending }`. */
+/**
+ * Record counts by the URL that gives them, shared by every flyout:
+ * `{ counts, at, ttl, pending }`. A module answers every page's count in one
+ * request (`countsUrl` on its pages, e.g. Fleet-Ops' `fleet-ops/page-counts`),
+ * so opening a menu costs at most one request a minute, however many pages it shows.
+ */
 const COUNTS = new Map();
 
 /** Forget the shared record counts (tests). */
@@ -51,8 +56,10 @@ function writeCollapsed(state) {
  * - Sections fold. A module's first two are open until the user folds them,
  *   as is the one holding the current page; the choice is remembered per
  *   module. Searching opens every section.
- * - A page that names a `countModel` (or gives a `count`) shows how many
- *   records it lists, read with a one-record query and reused for a minute.
+ * - A page that gives a `count`, or a `countsUrl` and the `countModel` to
+ *   read there, shows how many records it lists. A module's counts come in
+ *   one request to its `countsUrl` (cached by the server), shared by every
+ *   flyout and reused until they expire, so reopening the menu asks for nothing.
  * - Hovering a page offers ↗ Tab and ⧉ Split, when there is a workspace to
  *   open them in. ⌘/Ctrl with Enter or a click opens it in a new tab, ⇧ in the
  *   split.
@@ -87,9 +94,9 @@ export default class LayoutDockFlyoutComponent extends Component {
         return () => observer.disconnect();
     });
 
-    /** Asks for a shown page's count once it is on screen. */
+    /** Asks for the counts of a shown page's module once it is on screen. */
     loadCount = modifier((element, [page]) => {
-        this.#fetchCount(page.item.countModel);
+        this.#fetchCounts(page.item.countsUrl);
     });
 
     get abilities() {
@@ -158,40 +165,41 @@ export default class LayoutDockFlyoutComponent extends Component {
         return !item.view || !isVirtualRoute(item.route) || queryParams.view === item.view;
     }
 
-    /** A page's record count: its own `count`, else its model's, once known. */
+    /** A page's record count: its own `count`, else its model's in its module's counts, once known. */
     countOf(item) {
         const count = typeof item.count === 'function' ? item.count(item) : item.count;
         if (typeof count === 'number' || typeof count === 'string') {
             return count;
         }
 
-        const known = item.countModel ? COUNTS.get(item.countModel) : null;
-        return known && typeof known.value === 'number' ? known.value : null;
+        const known = item.countsUrl && item.countModel ? COUNTS.get(item.countsUrl) : null;
+        const value = known?.counts?.[item.countModel];
+        return typeof value === 'number' ? value : null;
     }
 
-    #fetchCount(modelName) {
-        if (!modelName) {
+    #fetchCounts(url) {
+        if (!url) {
             return;
         }
 
-        const known = COUNTS.get(modelName);
-        if (known && (known.pending || Date.now() - known.at < COUNT_TTL)) {
+        const known = COUNTS.get(url);
+        if (known && (known.pending || Date.now() - known.at < known.ttl)) {
             return;
         }
 
-        const store = optionalService(getOwner(this), 'store');
-        if (!hasMethod(store, 'query')) {
+        const fetch = optionalService(getOwner(this), 'fetch');
+        if (!hasMethod(fetch, 'get')) {
             return;
         }
 
-        COUNTS.set(modelName, { ...known, pending: true });
-        Promise.resolve(store.query(modelName, { limit: 1 }))
-            .then((records) => {
-                const meta = (records && records.meta) || {};
-                const total = Number(meta.total ?? meta.count);
-                COUNTS.set(modelName, { value: Number.isFinite(total) ? total : known?.value, at: Date.now(), pending: false });
+        COUNTS.set(url, { ...known, pending: true });
+        Promise.resolve(fetch.get(url))
+            .then((response) => {
+                const counts = response && typeof response.counts === 'object' ? response.counts : null;
+                const ttl = Number(response?.ttl) > 0 ? Number(response.ttl) * 1000 : COUNT_TTL;
+                COUNTS.set(url, { counts: counts ?? known?.counts, at: Date.now(), ttl, pending: false });
             })
-            .catch(() => COUNTS.set(modelName, { value: known?.value, at: Date.now(), pending: false }))
+            .catch(() => COUNTS.set(url, { counts: known?.counts, at: Date.now(), ttl: COUNT_TTL, pending: false }))
             .finally(() => {
                 if (!this.isDestroying && !this.isDestroyed) {
                     this.countsVersion++;
