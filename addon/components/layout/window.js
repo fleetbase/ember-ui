@@ -3,10 +3,18 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
+import { later } from '@ember/runloop';
 import { shellState } from '../../services/shell';
-import { isSplitPane } from '../../utils/split-pane';
+import { isSplitPane, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
 import { toggleSplitMaximized } from './canvas';
+
+/** How long a closing window fades before its tab closes, in ms (C2: windows open and close with motion). */
+export const CLOSE_ANIMATION_MS = 140;
+
+function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 /** The zone that fills the content area. The workspace stores it as no zone. */
 export const MAXIMIZED = 'max';
@@ -176,6 +184,9 @@ export default class LayoutWindowComponent extends Component {
         return `Drop to fill the ${label.toLowerCase()}`;
     }
 
+    /** Fading out on its way to closing. */
+    @tracked isClosing = false;
+
     @action registerElement(element) {
         this.element = element;
     }
@@ -193,10 +204,44 @@ export default class LayoutWindowComponent extends Component {
      */
     @action close() {
         const tab = this.tab;
-        if (!tab || !hasMethod(this.workspace, 'closeTab')) {
+        if (!tab || !hasMethod(this.workspace, 'closeTab') || this.isClosing) {
             return;
         }
 
+        // A framed window fades out first; what replaces it fades in (window.css).
+        if (this.isFramed && !prefersReducedMotion()) {
+            this.isClosing = true;
+            later(
+                this,
+                () => {
+                    const result = this.#closeTab(tab);
+                    this.#settleClosing();
+                    return result;
+                },
+                CLOSE_ANIMATION_MS
+            );
+            return;
+        }
+
+        return this.#closeTab(tab);
+    }
+
+    /** The window shows the next page: faded in once it has arrived, or after a moment at most. */
+    #settleClosing() {
+        const reset = () => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.isClosing = false;
+            }
+        };
+        if (hasMethod(this.router, 'one')) {
+            this.router.one('routeDidChange', reset);
+            later(this, reset, 600);
+        } else {
+            reset();
+        }
+    }
+
+    #closeTab(tab) {
         const root = this.moduleRoute;
         this.workspace.closeTab(tab.id);
         if (!this.workspace.activeTab && root) {
@@ -233,6 +278,8 @@ export default class LayoutWindowComponent extends Component {
     /** Pick a page to open in a second window beside this one. */
     @action openSplit() {
         this.isSnapMenuOpen = false;
+        // The pane boots while the page is picked, so it shows at once.
+        warmSplitPane(rootInstanceOf(getOwner(this)));
         return this.commandPalette.openInSplit();
     }
 

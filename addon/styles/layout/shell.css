@@ -535,7 +535,7 @@
 .fb-dock-flyout {
     position: absolute;
     top: var(--fb-inset-top);
-    left: 76px;
+    left: 68px;
     z-index: 3;
     display: flex;
     flex-direction: column;
@@ -596,19 +596,39 @@
     margin: 0 12px 10px;
     padding: 0 10px;
     border: 1px solid var(--fb-border);
-    border-radius: var(--fb-radius-control);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--fb-text) 4%, transparent);
     color: var(--fb-muted);
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
 }
 
-.fb-dock-flyout-filter-input {
+/* The field is the box: its focus is the box's 2px accent border, not a ring around the text. */
+.fb-dock-flyout-filter:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+    color: var(--fb-text);
+}
+
+.fb-dock-flyout .fb-dock-flyout-filter-input,
+.fb-dock-flyout .fb-dock-flyout-filter-input:focus,
+.fb-dock-flyout .fb-dock-flyout-filter-input:focus-visible {
     flex: 1;
     min-width: 0;
+    height: 100%;
+    padding: 0;
     border: 0;
     outline: 0;
     background: transparent;
+    box-shadow: none;
     color: var(--fb-text);
     font: inherit;
     font-size: 12.5px;
+}
+
+.fb-dock-flyout-filter-input::-webkit-search-cancel-button {
+    display: none;
 }
 
 .fb-dock-flyout-pages {
@@ -618,12 +638,34 @@
 }
 
 .fb-dock-flyout-group-title {
-    margin: 8px 8px 4px;
+    margin: 6px 0 2px;
+}
+
+.fb-dock-flyout-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-dock-flyout-group-toggle:hover {
+    color: var(--fb-text);
+}
+
+.fb-dock-flyout-group-caret {
+    width: 10px;
 }
 
 .fb-dock-flyout-list {
@@ -632,13 +674,17 @@
     list-style: none;
 }
 
+.fb-dock-flyout-row {
+    position: relative;
+}
+
 .fb-dock-flyout-page {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
     height: 32px;
-    padding: 0 10px;
+    padding: 0 8px 0 10px;
     border: 0;
     border-radius: var(--fb-radius-control);
     background: transparent;
@@ -648,13 +694,94 @@
     cursor: pointer;
 }
 
-.fb-dock-flyout-page:hover {
-    background-color: var(--fb-subtle);
+.fb-dock-flyout-page svg {
+    flex: none;
+    width: 15px;
+    color: var(--fb-muted);
+}
+
+.fb-dock-flyout-page-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-flyout-page-count {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page,
+.fb-dock-flyout-page:focus-visible {
+    background-color: color-mix(in srgb, var(--fb-text) 7%, transparent);
 }
 
 .fb-dock-flyout-page.is-current {
-    background-color: color-mix(in srgb, var(--fb-module-color) 18%, transparent);
+    background-color: color-mix(in srgb, var(--fb-accent) 20%, transparent);
+    color: var(--fb-info);
     font-weight: 600;
+}
+
+.fb-dock-flyout-page.is-current svg {
+    color: currentcolor;
+}
+
+/* ↗ Tab and ⧉ Split take the count's place while the row is hovered (C2_Nav). */
+.fb-dock-flyout-page-actions {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    display: none;
+    gap: 4px;
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page-actions,
+.fb-dock-flyout-row:focus-within .fb-dock-flyout-page-actions {
+    display: inline-flex;
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page-count,
+.fb-dock-flyout-row:focus-within .fb-dock-flyout-page-count {
+    visibility: hidden;
+}
+
+.fb-dock-flyout-page-action {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fb-dock-flyout-page-action:hover {
+    background-color: var(--fb-accent);
+    color: #ffffff;
+}
+
+.fb-dock-flyout-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 14px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-dock-flyout-footer kbd {
+    font: inherit;
 }
 
 .fb-dock-flyout-empty {

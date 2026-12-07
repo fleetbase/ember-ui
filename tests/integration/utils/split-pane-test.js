@@ -7,8 +7,12 @@ import EmberObject from '@ember/object';
 import {
     SPLIT_PANE,
     bootSplitPane,
+    canWarmSplitPane,
     delegatingEventDispatcher,
     destroySplitPane,
+    discardParkedSplitPane,
+    parkSplitPane,
+    warmSplitPane,
     isSplitPane,
     paneTitleService,
     renderRootOf,
@@ -133,13 +137,15 @@ module('Integration | Utility | split-pane', function (hooks) {
 
         assert.notStrictEqual(instance, this.owner, 'a new instance');
         assert.strictEqual(instance.application, this.owner.application, 'of the same application');
-        assert.deepEqual(splitPaneConfig(instance), { from: 'test', element, url: '/' });
+        const root = element.querySelector('.fb-split-pane-root');
+        assert.ok(root, 'it renders into a root of its own in the element, which can move');
+        assert.deepEqual(splitPaneConfig(instance), { from: 'test', element: root, url: '/' });
         assert.true(isSplitPane(instance));
         const router = instance.lookup('service:router');
         assert.notStrictEqual(router, this.owner.lookup('service:router'), 'its own router');
         assert.strictEqual(router.currentURL, '/components', 'at the URL (the dummy app sends / on to /components)');
         assert.notStrictEqual(this.owner.lookup('service:router').currentURL, '/components', 'the main instance stays where it was');
-        assert.ok(element.childElementCount > 0, 'it rendered into the element');
+        assert.ok(root.childElementCount > 0, 'it rendered into the element');
         assert.strictEqual(document.title, title, 'the document title is the main instance’s');
 
         const dispatcher = instance.lookup('event_dispatcher:main');
@@ -148,5 +154,44 @@ module('Integration | Utility | split-pane', function (hooks) {
         destroySplitPane(instance);
         await settled();
         assert.true(instance.isDestroying, 'it is torn down');
+    });
+
+    test('a closed split’s pane is parked out of the document and shown again by the next split', async function (assert) {
+        await render(hbs`<div class="pane-host first"></div><div class="pane-host second"></div>`);
+        const [first, second] = document.querySelectorAll('.pane-host');
+
+        const instance = await bootSplitPane(this.owner, first, '/');
+        await settled();
+        assert.true(parkSplitPane(this.owner, instance), 'parked');
+        assert.strictEqual(first.childElementCount, 0, 'out of the document');
+        assert.false(instance.isDestroying);
+
+        const again = await bootSplitPane(this.owner, second, '/components', { from: 'next' });
+        await settled();
+        assert.strictEqual(again, instance, 'the same instance, not booted again');
+        assert.strictEqual(second.querySelector('.fb-split-pane-root'), splitPaneConfig(again).element, 'its root moved into the new pane');
+        assert.strictEqual(splitPaneConfig(again).url, '/components');
+        assert.strictEqual(splitPaneConfig(again).from, 'next');
+        assert.strictEqual(again.lookup('service:router').currentURL, '/components');
+
+        const other = await bootSplitPane(this.owner, first, '/');
+        await settled();
+        assert.notStrictEqual(other, instance, 'with none parked, a new one boots');
+        assert.true(parkSplitPane(this.owner, instance));
+        assert.false(parkSplitPane(this.owner, other), 'one is kept; another is destroyed');
+        await settled();
+        assert.true(other.isDestroying);
+
+        discardParkedSplitPane(this.owner);
+        await settled();
+        assert.true(instance.isDestroying, 'the parked one goes with its main instance');
+        assert.false(parkSplitPane(this.owner, instance), 'a destroyed pane is not kept');
+    });
+
+    test('panes are not warmed ahead in tests, nor for an owner that cannot build instances', function (assert) {
+        assert.false(canWarmSplitPane(this.owner), 'the test application');
+        assert.strictEqual(warmSplitPane(this.owner), null);
+        assert.false(canWarmSplitPane({}), 'no application');
+        assert.false(canWarmSplitPane(null));
     });
 });

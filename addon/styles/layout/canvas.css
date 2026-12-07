@@ -110,6 +110,21 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-pane);
     transform: translateZ(0);
+    animation: fb-split-pane-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The split's window slides in from its side (C2). */
+@keyframes fb-split-pane-in {
+    from {
+        opacity: 0;
+        translate: 24px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-canvas.is-split > .fb-split-pane {
+        animation: none;
+    }
 }
 
 .fb-canvas.is-split.is-main-focused .fb-window.is-framed,
@@ -159,6 +174,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 /* The pane's page: a second app instance rendering its own canvas, without
    chrome. A containing block, so what the page fixes to the screen (its
    sheets) stays in the right window. */
+/* A pane instance renders into a root of its own, which moves between splits (utils/split-pane). */
+.fb-split-pane-root {
+    display: contents;
+}
+
 .fb-split-pane-body {
     position: relative;
     isolation: isolate;

@@ -4,15 +4,58 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { modifier } from 'ember-modifier';
 import { getOwner } from '@ember/application';
-import { activateItem, filterGroups, isRouteActive, isVirtualRoute, modulePages, moveFocus, optionalService } from '../../../utils/shell';
+import { activateItem, filterGroups, hasMethod, isRouteActive, isVirtualRoute, modifierKeyLabel, modulePages, moveFocus, optionalService, routeTarget } from '../../../utils/shell';
+
+/** Where the flyout remembers which of a module's sections are folded. */
+export const COLLAPSED_STORAGE_KEY = 'fb-dock-flyout-collapsed';
+
+/** How long a page's record count is reused before it is asked for again, in ms. */
+export const COUNT_TTL = 60 * 1000;
+
+/** Sections open on a module's first visit: the first two (C2_Nav: Operations and Resources). */
+export const OPEN_BY_DEFAULT = 2;
+
+/** Record counts by model name, shared by every flyout: `{ value, at, pending }`. */
+const COUNTS = new Map();
+
+/** Forget the shared record counts (tests). */
+export function resetFlyoutCounts() {
+    COUNTS.clear();
+}
+
+function readCollapsed() {
+    try {
+        const stored = JSON.parse(window.localStorage.getItem(COLLAPSED_STORAGE_KEY) || '{}');
+        return stored && typeof stored === 'object' ? stored : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeCollapsed(state) {
+    try {
+        window.localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+        // Private mode or a full quota: folding still works for this visit.
+    }
+}
 
 /**
- * `Layout::Dock::Flyout` — a module's pages, opened from the dock.
+ * `Layout::Dock::Flyout` — a module's pages, opened from the dock (C2_Nav).
  *
  * Pages are the menu panels and items the module registers in the
  * `engine:<id>` registry of ember-core's menu service or, until its engine
  * has booted, the module's header shortcuts (see `modulePages`); they are
  * filterable from the search field. Pinned (`@pinned`) it stays open as a rail.
+ *
+ * - Sections fold. A module's first two are open until the user folds them,
+ *   as is the one holding the current page; the choice is remembered per
+ *   module. Searching opens every section.
+ * - A page that names a `countModel` (or gives a `count`) shows how many
+ *   records it lists, read with a one-record query and reused for a minute.
+ * - Hovering a page offers ↗ Tab and ⧉ Split, when there is a workspace to
+ *   open them in. ⌘/Ctrl with Enter or a click opens it in a new tab, ⇧ in the
+ *   split.
  *
  * The flyout element is always rendered, `hidden` while closed, because it
  * holds `#sidebar-menu-items` — the compatibility adapter for engines that
@@ -27,6 +70,9 @@ export default class LayoutDockFlyoutComponent extends Component {
     @service router;
     @tracked filter = { id: null, text: '' };
     @tracked adapterHasContent = false;
+    @tracked collapsed = readCollapsed();
+    /** Bumped when a count arrives, so the pages re-read `COUNTS`. */
+    @tracked countsVersion = 0;
 
     /**
      * Tracks whether an engine sidebar has been wormholed into the adapter.
@@ -41,8 +87,29 @@ export default class LayoutDockFlyoutComponent extends Component {
         return () => observer.disconnect();
     });
 
+    /** Asks for a shown page's count once it is on screen. */
+    loadCount = modifier((element, [page]) => {
+        this.#fetchCount(page.item.countModel);
+    });
+
     get abilities() {
         return optionalService(getOwner(this), 'abilities');
+    }
+
+    get workspace() {
+        return optionalService(getOwner(this), 'workspace');
+    }
+
+    get modKey() {
+        return modifierKeyLabel();
+    }
+
+    get canOpenTab() {
+        return hasMethod(this.workspace, 'openTab');
+    }
+
+    get canOpenSplit() {
+        return hasMethod(this.workspace, 'openSplit');
     }
 
     /** The engine's own sidebar is showing, so it lists the pages instead. */
@@ -56,11 +123,26 @@ export default class LayoutDockFlyoutComponent extends Component {
 
     /** Rendered only while there is an `@entry`. */
     get groups() {
-        const groups = filterGroups(modulePages(this.universe, this.args.entry.id, this.abilities), this.query);
-        return groups.map((group) => ({
-            title: group.title,
-            items: group.items.map((item) => ({ item, title: item.title, icon: item.icon, isCurrent: this.isCurrent(item) })),
-        }));
+        // Re-read when a count arrives.
+        this.countsVersion;
+        const moduleId = this.args.entry.id;
+        const folded = this.collapsed[moduleId] || {};
+        const searching = Boolean(this.query.trim());
+        const groups = filterGroups(modulePages(this.universe, moduleId, this.abilities), this.query);
+
+        return groups.map((group, index) => {
+            const items = group.items.map((item) => ({
+                item,
+                title: item.title,
+                icon: item.icon,
+                isCurrent: this.isCurrent(item),
+                count: this.countOf(item),
+            }));
+            const key = group.title || `#${index}`;
+            const holdsCurrent = items.some((page) => page.isCurrent);
+            const foldedByUser = key in folded ? folded[key] : index >= OPEN_BY_DEFAULT && !holdsCurrent;
+            return { key, title: group.title, items, isOpen: searching || !group.title || !foldedByUser };
+        });
     }
 
     get label() {
@@ -76,15 +158,93 @@ export default class LayoutDockFlyoutComponent extends Component {
         return !item.view || !isVirtualRoute(item.route) || queryParams.view === item.view;
     }
 
+    /** A page's record count: its own `count`, else its model's, once known. */
+    countOf(item) {
+        const count = typeof item.count === 'function' ? item.count(item) : item.count;
+        if (typeof count === 'number' || typeof count === 'string') {
+            return count;
+        }
+
+        const known = item.countModel ? COUNTS.get(item.countModel) : null;
+        return known && typeof known.value === 'number' ? known.value : null;
+    }
+
+    #fetchCount(modelName) {
+        if (!modelName) {
+            return;
+        }
+
+        const known = COUNTS.get(modelName);
+        if (known && (known.pending || Date.now() - known.at < COUNT_TTL)) {
+            return;
+        }
+
+        const store = optionalService(getOwner(this), 'store');
+        if (!hasMethod(store, 'query')) {
+            return;
+        }
+
+        COUNTS.set(modelName, { ...known, pending: true });
+        Promise.resolve(store.query(modelName, { limit: 1 }))
+            .then((records) => {
+                const meta = (records && records.meta) || {};
+                const total = Number(meta.total ?? meta.count);
+                COUNTS.set(modelName, { value: Number.isFinite(total) ? total : known?.value, at: Date.now(), pending: false });
+            })
+            .catch(() => COUNTS.set(modelName, { value: known?.value, at: Date.now(), pending: false }))
+            .finally(() => {
+                if (!this.isDestroying && !this.isDestroyed) {
+                    this.countsVersion++;
+                }
+            });
+    }
+
+    @action toggleGroup(group) {
+        const moduleId = this.args.entry.id;
+        const folded = { ...(this.collapsed[moduleId] || {}), [group.key]: group.isOpen };
+        this.collapsed = { ...this.collapsed, [moduleId]: folded };
+        writeCollapsed(this.collapsed);
+    }
+
     @action updateFilter(event) {
         this.filter = { id: this.args.entry.id, text: event.target.value };
     }
 
-    @action openPage(page) {
-        activateItem(this.router, page.item);
+    /** A click opens the page here; with ⌘/Ctrl in a new tab, with ⇧ in the split. */
+    @action onPageClick(page, event) {
+        this.openPage(page, this.#placeFor(event));
+    }
+
+    @action openPage(page, where = 'here') {
+        if (where === 'tab' && this.canOpenTab) {
+            const { route, models, queryParams } = routeTarget(page.item);
+            this.workspace.openTab(route, { models, query: queryParams, title: page.title });
+        } else if (where === 'split' && this.canOpenSplit) {
+            const { route, models, queryParams } = routeTarget(page.item);
+            this.workspace.openSplit(this.router.urlFor(route, ...models, { queryParams }), { title: page.title });
+        } else {
+            activateItem(this.router, page.item);
+        }
+
         if (!this.args.pinned && typeof this.args.onClose === 'function') {
             this.args.onClose();
         }
+    }
+
+    @action openPageIn(page, where, event) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.openPage(page, where);
+    }
+
+    #placeFor(event) {
+        if (event && (event.metaKey || event.ctrlKey)) {
+            return 'tab';
+        }
+        if (event && event.shiftKey) {
+            return 'split';
+        }
+        return 'here';
     }
 
     @action onKeydown(event) {
@@ -100,6 +260,19 @@ export default class LayoutDockFlyoutComponent extends Component {
         if (event.key in steps) {
             event.preventDefault();
             moveFocus(event.currentTarget.querySelectorAll('.fb-dock-flyout-filter-input, .fb-dock-flyout-page'), steps[event.key]);
+        }
+    }
+
+    /** ⌘/Ctrl+Enter and ⇧+Enter on a page; a plain Enter is the button's own click. */
+    @action onPageKeydown(page, event) {
+        if (event.key !== 'Enter') {
+            return;
+        }
+
+        const where = this.#placeFor(event);
+        if (where !== 'here') {
+            event.preventDefault();
+            this.openPage(page, where);
         }
     }
 }

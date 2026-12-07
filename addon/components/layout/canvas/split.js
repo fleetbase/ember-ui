@@ -4,7 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { schedule } from '@ember/runloop';
-import { bootSplitPane, destroySplitPane } from '../../../utils/split-pane';
+import { bootSplitPane, destroySplitPane, parkSplitPane, rootInstanceOf } from '../../../utils/split-pane';
 import { isRecordOf } from '../../../utils/pop-out';
 
 /** How far one arrow key press moves the divider. */
@@ -106,7 +106,7 @@ export default class LayoutCanvasSplitComponent extends Component {
 
         try {
             const boot = this.args.boot ?? bootSplitPane;
-            const instance = await boot(getOwner(this), element, this.split.url);
+            const instance = await boot(rootInstanceOf(getOwner(this)), element, this.split.url);
             if (this.isDestroying || this.isDestroyed) {
                 destroySplitPane(instance);
                 return;
@@ -162,9 +162,14 @@ export default class LayoutCanvasSplitComponent extends Component {
     #teardown() {
         this.#router?.off('routeDidChange', this, this.paneRouteDidChange);
         this.#router = null;
-        // The instance removes what it rendered as it is destroyed (later in the run loop);
+        // A booted pane is kept for the next split, out of the document (utils/split-pane).
+        // Destroyed, the instance removes what it rendered later in the run loop;
         // clearing the element here first would make that teardown fail halfway.
-        destroySplitPane(this.instance);
+        if (this.args.boot) {
+            destroySplitPane(this.instance);
+        } else {
+            parkSplitPane(rootInstanceOf(getOwner(this)), this.instance);
+        }
         this.instance = null;
     }
 

@@ -1,11 +1,13 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, focus, triggerKeyEvent, findAll } from '@ember/test-helpers';
+import { render, click, fillIn, focus, triggerKeyEvent, findAll, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
+import { COLLAPSED_STORAGE_KEY, resetFlyoutCounts } from '@fleetbase/ember-ui/components/layout/dock/flyout';
 import { setupShellStubs, stubModulePages } from '../../../../helpers/shell-stubs';
 
 function pageTitles() {
-    return findAll('.fb-dock-flyout-page').map((page) => page.textContent.trim());
+    return findAll('.fb-dock-flyout-page-title').map((title) => title.textContent.trim());
 }
 
 module('Integration | Component | layout/dock/flyout', function (hooks) {
@@ -13,6 +15,8 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
     setupShellStubs(hooks);
 
     hooks.beforeEach(function () {
+        window.localStorage.removeItem(COLLAPSED_STORAGE_KEY);
+        resetFlyoutCounts();
         stubModulePages(this.owner, {
             panels: {
                 'fleet-ops': [
@@ -30,6 +34,11 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
         this.entry = { id: 'fleet-ops', title: 'Fleet-Ops', color: '#3b82f6' };
         this.closes = [];
         this.onClose = () => this.closes.push('close');
+    });
+
+    hooks.afterEach(function () {
+        window.localStorage.removeItem(COLLAPSED_STORAGE_KEY);
+        resetFlyoutCounts();
     });
 
     test('closed and without a module, it is an empty, hidden flyout that still holds the adapter', async function (assert) {
@@ -140,5 +149,122 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
 
         await triggerKeyEvent('#fb-dock-flyout', 'keydown', 'Escape');
         assert.deepEqual(this.closes, ['close']);
+    });
+
+    module('sections, counts and where a page opens (C2_Nav)', function (hooks) {
+        hooks.beforeEach(function () {
+            stubModulePages(this.owner, {
+                panels: {
+                    'fleet-ops': [
+                        { title: 'Operations', items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders', countModel: 'order' }] },
+                        { title: 'Resources', items: [{ title: 'Drivers', route: 'console.fleet-ops.management.drivers', countModel: 'driver' }] },
+                        { title: 'Maintenance', items: [{ title: 'Work orders', route: 'console.fleet-ops.maintenance.work-orders' }] },
+                        { title: 'Settings', items: [{ title: 'Routing', route: 'console.fleet-ops.settings.routing', count: 3 }] },
+                    ],
+                },
+            });
+            const queries = (this.queries = []);
+            const totals = { order: 57, driver: 0 };
+            this.owner.register(
+                'service:store',
+                class extends Service {
+                    query(model, params) {
+                        queries.push([model, params]);
+                        return Promise.resolve({ meta: { total: totals[model] } });
+                    }
+                }
+            );
+        });
+
+        test('the first two sections are open, the rest folded, and a fold is remembered', async function (assert) {
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+
+            assert.deepEqual(
+                findAll('.fb-dock-flyout-group-toggle').map((toggle) => [toggle.textContent.trim(), toggle.getAttribute('aria-expanded')]),
+                [
+                    ['Operations', 'true'],
+                    ['Resources', 'true'],
+                    ['Maintenance', 'false'],
+                    ['Settings', 'false'],
+                ]
+            );
+            assert.deepEqual(pageTitles(), ['Orders', 'Drivers'], 'a folded section hides its pages');
+
+            await click('[data-flyout-group="Maintenance"]');
+            await click('[data-flyout-group="Operations"]');
+            assert.deepEqual(pageTitles(), ['Drivers', 'Work orders']);
+
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.deepEqual(pageTitles(), ['Drivers', 'Work orders'], 'remembered for the module');
+            assert.deepEqual(JSON.parse(window.localStorage.getItem(COLLAPSED_STORAGE_KEY))['fleet-ops'], { Maintenance: false, Operations: true });
+        });
+
+        test('the section holding the current page opens, and a search opens them all', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.settings.routing';
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.dom('[data-flyout-group="Settings"]').hasAttribute('aria-expanded', 'true');
+            assert.dom('.fb-dock-flyout-page.is-current').hasText('Routing 3');
+
+            await fillIn('.fb-dock-flyout-filter-input', 'or');
+            assert.deepEqual(pageTitles(), ['Orders', 'Work orders'], 'a folded section’s match shows');
+        });
+
+        test('a page shows its own count or its model’s, asked for once', async function (assert) {
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
+            assert.deepEqual(
+                findAll('.fb-dock-flyout-page').map((page) => page.querySelector('[data-flyout-count]')?.textContent.trim() ?? null),
+                ['57', '0'],
+                'zero is a count too'
+            );
+            assert.deepEqual(this.queries, [
+                ['order', { limit: 1 }],
+                ['driver', { limit: 1 }],
+            ]);
+
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
+            assert.strictEqual(this.queries.length, 2, 'reused within the minute');
+        });
+
+        test('↗ Tab and ⧉ Split, ⌘/Ctrl or ⇧ with a click or Enter, open the page in the workspace', async function (assert) {
+            const opened = [];
+            this.owner.register(
+                'service:workspace',
+                class extends Service {
+                    openTab(route, options) {
+                        opened.push(['tab', route, options]);
+                    }
+                    openSplit(url, options) {
+                        opened.push(['split', url, options]);
+                    }
+                }
+            );
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} @onClose={{this.onClose}} />`);
+
+            assert.dom('.fb-dock-flyout-footer').exists();
+            await click('.fb-dock-flyout-row:first-child [data-flyout-open="tab"]');
+            await click(findAll('[data-flyout-open="split"]')[1]);
+            await click('.fb-dock-flyout-page', { metaKey: true });
+            await triggerKeyEvent(findAll('.fb-dock-flyout-page')[1], 'keydown', 'Enter', { shiftKey: true });
+
+            assert.deepEqual(opened, [
+                ['tab', 'console.fleet-ops.operations.orders', { models: [], query: {}, title: 'Orders' }],
+                ['split', '/fleet-ops/management/drivers', { title: 'Drivers' }],
+                ['tab', 'console.fleet-ops.operations.orders', { models: [], query: {}, title: 'Orders' }],
+                ['split', '/fleet-ops/management/drivers', { title: 'Drivers' }],
+            ]);
+            assert.deepEqual(this.router.transitions, [], 'nothing opened here');
+            assert.strictEqual(this.closes.length, 4);
+        });
+
+        test('without a workspace there is nothing to open beside, so no actions or key hints', async function (assert) {
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.dom('[data-flyout-open]').doesNotExist();
+            assert.dom('.fb-dock-flyout-footer').doesNotExist();
+
+            await click('.fb-dock-flyout-page', { metaKey: true });
+            assert.deepEqual(this.router.transitions, [['console.fleet-ops.operations.orders', { queryParams: {} }]], 'a modified click opens it here');
+        });
     });
 });

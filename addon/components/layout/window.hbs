@@ -1,6 +1,11 @@
 {{! The page always renders in .fb-window-body, framed or not, so a page claiming the frame is never re-rendered. }}
 <div
-    class="fb-window fb-canvas-passthrough {{if this.isFramed 'is-framed'}} {{if this.isRecord 'is-record'}} {{if this.isMinimized 'is-minimized'}} {{if this.drag 'is-dragging'}}"
+    class="fb-window fb-canvas-passthrough
+        {{if this.isFramed 'is-framed'}}
+        {{if this.isRecord 'is-record'}}
+        {{if this.isMinimized 'is-minimized'}}
+        {{if this.drag 'is-dragging'}}
+        {{if this.isClosing 'is-closing'}}"
     data-zone={{if this.isFramed (or this.zone "max")}}
     aria-hidden={{if this.isMinimized "true"}}
     data-test-window

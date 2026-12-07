@@ -106,9 +106,105 @@ export function paneTitleService(Base) {
     };
 }
 
+/** Where a warmed pane waits before it has a page to show: a light console page. */
+export const WARM_URL = '/notifications';
+
 /**
- * Boot a second instance of `mainInstance`'s application into `element` and
- * visit `url` there.
+ * One booted pane instance kept per main instance, out of the document, for
+ * the next split: `Promise<{ instance, root }>`. Booting a pane is the slow
+ * part of a split (the console signs in, loads the user and the engines
+ * again), so a closed split's pane is parked here rather than destroyed, and
+ * ⧉ Split warms one while the user picks a page.
+ */
+const PARKED = new WeakMap();
+
+function paneRoot() {
+    const root = document.createElement('div');
+    root.className = 'fb-split-pane-root';
+    return root;
+}
+
+function isAlive(instance) {
+    return Boolean(instance) && !instance.isDestroying && !instance.isDestroyed;
+}
+
+async function bootInto(mainInstance, root, url, options = {}) {
+    const instance = mainInstance.application.buildInstance();
+
+    instance.register(SPLIT_PANE, { ...options, element: root, url }, { instantiate: false });
+    instance.register('event_dispatcher:main', delegatingEventDispatcher(mainInstance.lookup('event_dispatcher:main')));
+
+    const PageTitle = mainInstance.factoryFor('service:page-title')?.class;
+    if (PageTitle) {
+        instance.register('service:page-title', paneTitleService(PageTitle));
+    }
+
+    await instance.boot({ rootElement: root, location: 'none', isBrowser: true, shouldRender: true, isInteractive: true });
+    await instance.visit(url);
+    return instance;
+}
+
+/**
+ * Whether panes may be booted ahead of a split: in the app, not in its tests,
+ * whose owners would boot a whole second test application.
+ *
+ * @param {ApplicationInstance} mainInstance
+ * @returns {Boolean}
+ */
+export function canWarmSplitPane(mainInstance) {
+    const config = mainInstance?.resolveRegistration?.('config:environment');
+    return typeof mainInstance?.application?.buildInstance === 'function' && config?.environment !== 'test';
+}
+
+/**
+ * Boot a pane out of sight, at `WARM_URL`, for the next split to use. Does
+ * nothing while one is parked or booting.
+ *
+ * @param {ApplicationInstance} mainInstance
+ * @returns {Promise<Object>|null} The parked pane, once booted
+ */
+export function warmSplitPane(mainInstance) {
+    if (!canWarmSplitPane(mainInstance) || PARKED.has(mainInstance)) {
+        return PARKED.get(mainInstance) ?? null;
+    }
+
+    const root = paneRoot();
+    const pending = bootInto(mainInstance, root, WARM_URL).then((instance) => ({ instance, root }));
+    PARKED.set(mainInstance, pending);
+    pending.catch(() => PARKED.delete(mainInstance));
+    return pending;
+}
+
+/**
+ * Keep a closed split's pane for the next one, out of the document. A pane is
+ * already parked: this one is destroyed.
+ *
+ * @param {ApplicationInstance} mainInstance
+ * @param {ApplicationInstance} instance
+ * @returns {Boolean} Whether it was parked
+ */
+export function parkSplitPane(mainInstance, instance) {
+    const root = isAlive(instance) ? instance.lookup(SPLIT_PANE)?.element : null;
+    if (!root || !mainInstance || PARKED.has(mainInstance)) {
+        destroySplitPane(instance);
+        return false;
+    }
+
+    root.remove();
+    PARKED.set(mainInstance, Promise.resolve({ instance, root }));
+    return true;
+}
+
+/** Destroy the parked pane of a main instance, if any (the main instance is going away). */
+export function discardParkedSplitPane(mainInstance) {
+    const parked = PARKED.get(mainInstance);
+    PARKED.delete(mainInstance);
+    parked?.then(({ instance }) => destroySplitPane(instance)).catch(() => {});
+}
+
+/**
+ * Show `url` in `element` in a pane instance of `mainInstance`'s application:
+ * the parked one when there is one (it only has to move), else a new one.
  *
  * @param {ApplicationInstance} mainInstance
  * @param {HTMLElement} element
@@ -117,19 +213,25 @@ export function paneTitleService(Base) {
  * @returns {Promise<ApplicationInstance>}
  */
 export async function bootSplitPane(mainInstance, element, url, options = {}) {
-    const instance = mainInstance.application.buildInstance();
-
-    instance.register(SPLIT_PANE, { ...options, element, url }, { instantiate: false });
-    instance.register('event_dispatcher:main', delegatingEventDispatcher(mainInstance.lookup('event_dispatcher:main')));
-
-    const PageTitle = mainInstance.factoryFor('service:page-title')?.class;
-    if (PageTitle) {
-        instance.register('service:page-title', paneTitleService(PageTitle));
+    const parked = PARKED.get(mainInstance);
+    if (parked) {
+        PARKED.delete(mainInstance);
+        try {
+            const { instance, root } = await parked;
+            if (isAlive(instance)) {
+                Object.assign(instance.lookup(SPLIT_PANE), options, { element: root, url });
+                element.appendChild(root);
+                await instance.visit(url);
+                return instance;
+            }
+        } catch {
+            // The warm boot failed: boot afresh below.
+        }
     }
 
-    await instance.boot({ rootElement: element, location: 'none', isBrowser: true, shouldRender: true, isInteractive: true });
-    await instance.visit(url);
-    return instance;
+    const root = paneRoot();
+    element.appendChild(root);
+    return bootInto(mainInstance, root, url, options);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, doubleClick, find, findAll, settled, triggerEvent, triggerKeyEvent, focus } from '@ember/test-helpers';
+import { render, click, doubleClick, find, findAll, settled, triggerEvent, triggerKeyEvent, focus, waitFor } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
 import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
@@ -269,6 +269,18 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.deepEqual(this.workspace.calls, [['closeTab', 'orders-map']]);
         assert.deepEqual(this.router.transitions, [], 'another window takes its place');
         assert.dom('[data-test-window-title]').hasText('FLE9883231951SG');
+    });
+
+    test('× fades the window out, then closes its tab; a second × meanwhile does nothing', async function (assert) {
+        await renderPage(this);
+        click('[data-test-window-close]');
+        await waitFor('.fb-window.is-closing');
+        find('[data-test-window-close]').click();
+        assert.deepEqual(this.workspace.calls, [], 'still fading');
+        await settled();
+
+        assert.deepEqual(this.workspace.calls, [['closeTab', 'orders-map']], 'closed once');
+        assert.dom('.fb-window').doesNotHaveClass('is-closing', 'the next page shows');
     });
 
     test('closing the last window goes to the module, the map', async function (assert) {
