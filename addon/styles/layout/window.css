@@ -123,6 +123,14 @@
         height 160ms ease;
 }
 
+/* A record window: its sheet fills the body, right below the bar. */
+.fb-canvas .fb-window.is-framed.is-record {
+    --fb-inset-top: 41px;
+    --fb-inset-right: 0px;
+    --fb-inset-bottom: 0px;
+    --fb-inset-left: 0px;
+}
+
 .fb-canvas .fb-window.is-framed.is-dragging {
     opacity: 0.88;
     transition: none;

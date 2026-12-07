@@ -131,6 +131,19 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('[data-test-window-close]').doesNotExist();
     });
 
+    test('a record window shows its record alone and docks back (D)', async function (assert) {
+        await renderPage(this);
+        assert.dom('[data-test-window-dock]').doesNotExist('a plain window has no dock back');
+
+        this.workspace.makeRecordWindow();
+        await settled();
+        assert.dom('.fb-window').hasClass('is-record');
+        assert.dom('[data-test-window-split]').doesNotExist('a record window does not split');
+        assert.dom('[data-test-window-dock]').hasText('↙ Dock back').hasAttribute('aria-label', 'Dock back: show it over its list');
+        await click('[data-test-window-dock]');
+        assert.deepEqual(this.workspace.calls.slice(-1), [['dockRecordWindow', 'orders-map']]);
+    });
+
     test('– minimizes the window to the taskbar: hidden, the page kept', async function (assert) {
         await renderPage(this);
         await click('[data-test-window-minimize]');

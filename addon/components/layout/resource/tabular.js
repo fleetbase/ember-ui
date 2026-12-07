@@ -50,12 +50,14 @@ export default class LayoutResourceTabularComponent extends Component {
         }
 
         this._routeHandler = () => this.urlRevision++;
-        this.activeRouter.on('routeDidChange', this._routeHandler);
+        // Kept to stop listening: a split pane's instance is destroyed before its components, so it cannot be looked up again then.
+        this._listenedRouter = this.activeRouter;
+        this._listenedRouter.on('routeDidChange', this._routeHandler);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
-        this.activeRouter.off('routeDidChange', this._routeHandler);
+        this._listenedRouter.off('routeDidChange', this._routeHandler);
     }
 
     get resourceView() {

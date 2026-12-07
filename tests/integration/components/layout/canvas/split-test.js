@@ -328,6 +328,18 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             assert.deepEqual(moved, ['/fleet-ops/manage/drivers/d1'], 'the main window goes to the record, its sheet over the list');
         });
 
+        test('↗ on a record opens it in a window of its own, not as a page over its list', async function (assert) {
+            this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'orders-map' ? { ...tab, url: '/fleet-ops/manage/drivers' } : tab));
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/manage/drivers/d1', title: 'Mira Driver' });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.dom('[data-test-split-own-tab]').hasText('↗ Own window').hasAttribute('aria-label', 'Open as its own window');
+            await click('[data-test-split-own-tab]');
+            const calls = this.workspace.calls.filter(([method]) => ['closeSplit', 'openRecordWindow', 'openSplitAsTab'].includes(method));
+            assert.deepEqual(calls, [['closeSplit'], ['openRecordWindow', '/fleet-ops/manage/drivers/d1', { title: 'Scheduler' }]]);
+        });
+
         test('a page that is no record of the main window’s has no dock back', async function (assert) {
             this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'orders-map' ? { ...tab, url: '/fleet-ops/manage/drivers' } : tab));
             this.setSplit({ ...SPLIT });

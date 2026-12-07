@@ -122,11 +122,20 @@ export default class LayoutWindowComponent extends Component {
     }
 
     get canSplit() {
-        return !this.isSplit && hasMethod(this.workspace, 'openSplit') && hasMethod(this.commandPalette, 'openInSplit');
+        return !this.isSplit && !this.isRecord && hasMethod(this.workspace, 'openSplit') && hasMethod(this.commandPalette, 'openInSplit');
     }
 
     get zone() {
         return this.tab?.window?.zone ?? null;
+    }
+
+    /** A record popped out into a window of its own: it shows the record alone and can dock back. */
+    get isRecord() {
+        return this.isFramed && this.tab?.window?.record === true;
+    }
+
+    get canDock() {
+        return this.isRecord && hasMethod(this.workspace, 'dockRecordWindow');
     }
 
     get isMinimized() {
@@ -225,6 +234,11 @@ export default class LayoutWindowComponent extends Component {
     @action openSplit() {
         this.isSnapMenuOpen = false;
         return this.commandPalette.openInSplit();
+    }
+
+    /** ↙ The record goes back over its list. */
+    @action dockBack() {
+        return this.workspace.dockRecordWindow(this.tab.id);
     }
 
     @action swapSplit() {

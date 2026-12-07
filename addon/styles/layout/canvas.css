@@ -168,9 +168,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     transform: translateZ(0);
 }
 
-/* A record popped out of the main window (D) is this window's content: its
-   sheet fills the window, flat, over the list it belongs to. */
-.fb-split-pane.is-record .fb-sheet {
+/* A record popped out (D), beside its list or into a window of its own, is
+   that window's content: its sheet fills the window, flat, over the list it
+   belongs to. */
+.fb-split-pane.is-record .fb-sheet,
+.fb-window.is-record .fb-sheet {
     left: var(--fb-inset-left);
     width: auto;
     max-width: none;
@@ -180,11 +182,13 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     animation: none;
 }
 
-.fb-split-pane.is-record .fb-sheet.is-left {
+.fb-split-pane.is-record .fb-sheet.is-left,
+.fb-window.is-record .fb-sheet.is-left {
     right: var(--fb-inset-right);
 }
 
-.fb-split-pane.is-record .fb-sheet-resize {
+.fb-split-pane.is-record .fb-sheet-resize,
+.fb-window.is-record .fb-sheet-resize {
     display: none;
 }
 

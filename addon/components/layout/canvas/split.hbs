@@ -27,7 +27,13 @@
         {{#if this.isRecord}}
             <button type="button" class="fb-pane-header-button" aria-label="Dock back: show it over the list" data-test-split-dock {{on "click" this.dockBack}}>↙ Dock back</button>
         {{/if}}
-        <button type="button" class="fb-pane-header-button" aria-label="Open as its own tab" data-test-split-own-tab {{on "click" this.openAsTab}}>↗ Own tab</button>
+        <button
+            type="button"
+            class="fb-pane-header-button"
+            aria-label={{if this.isRecord "Open as its own window" "Open as its own tab"}}
+            data-test-split-own-tab
+            {{on "click" this.openAsTab}}
+        >{{if this.isRecord "↗ Own window" "↗ Own tab"}}</button>
         <button type="button" class="fb-pane-header-icon" aria-label="Close pane" title="Close pane" data-test-split-close {{on "click" this.close}}>×</button>
     </Layout::Canvas::PaneHeader>
     {{#if this.bootError}}

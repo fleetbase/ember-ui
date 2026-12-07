@@ -12,7 +12,7 @@ import { tracked } from '@glimmer/tracking';
  * `focusPrev`, `switchWorkspace`, `createWorkspace`, `renameWorkspace`,
  * `deleteWorkspace`, `parkPanel`, `unparkPanel`, and the split view's
  * `openSplit`, `updateSplit`, `closeSplit`, `swapSplit`, `openSplitAsTab`, and the windows'
- * `minimizeTab` and `snapTab` (D). Every call is recorded in
+ * `minimizeTab` and `snapTab`, and `openRecordWindow` and `dockRecordWindow` (D). Every call is recorded in
  * `calls` as `[method, ...args]`.
  */
 export const WORKSPACE_TABS = [
@@ -168,6 +168,22 @@ export class WorkspaceStub extends Service {
     openSplitAsTab() {
         this.calls.push(['openSplitAsTab']);
         return null;
+    }
+
+    /** A record popped out into a window of its own (D), as ember-core does. */
+    openRecordWindow(url, options = {}) {
+        this.calls.push(['openRecordWindow', url, options]);
+        return this.openTab(url, options);
+    }
+
+    dockRecordWindow(id) {
+        this.calls.push(['dockRecordWindow', id]);
+        return true;
+    }
+
+    /** Marks the active tab a record window, as `openRecordWindow` would. */
+    makeRecordWindow() {
+        this.#setWindow(this.activeTabId, { record: true });
     }
 
     setSplit(split) {

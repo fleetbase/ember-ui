@@ -9,6 +9,8 @@ import { hasMethod, optionalService } from './shell';
  *
  * Only the main instance's framed window pops out: a map page has no window to
  * pop out of, and the split's right window has no room for another beside it.
+ * A window that is already split pops the record out into a window of its own
+ * (a tab whose window shows the record alone) rather than replace the split.
  *
  * @param {Object} owner
  * @returns {Boolean}
@@ -29,7 +31,13 @@ export function canPopOut(owner) {
  * @returns {Object|null} The split
  */
 export function popOut(owner, url, { title, leaveAt, router } = {}) {
-    const split = optionalService(owner, 'workspace').openSplit(url, title ? { title } : {});
+    const workspace = optionalService(owner, 'workspace');
+    // Already split: a third window cannot sit beside, so the record opens in a window of its own and the split stays.
+    if (workspace.activeTab?.split && hasMethod(workspace, 'openRecordWindow')) {
+        return workspace.openRecordWindow(url, { title, leaveAt });
+    }
+
+    const split = workspace.openSplit(url, title ? { title } : {});
     if (split && leaveAt) {
         (router ?? owner.lookup('service:router')).transitionTo(leaveAt);
     }

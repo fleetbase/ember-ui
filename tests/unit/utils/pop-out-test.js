@@ -17,6 +17,10 @@ module('Unit | Utility | pop-out', function (hooks) {
                     calls.push(['openSplit', url, options]);
                     return { url };
                 }
+                openRecordWindow(url, options) {
+                    calls.push(['openRecordWindow', url, options]);
+                    return { id: 'record' };
+                }
             }
         );
         this.owner.register(
@@ -60,6 +64,13 @@ module('Unit | Utility | pop-out', function (hooks) {
             ['openSplit', '/fleet-ops/manage/drivers/d1', { title: 'Mira' }],
             ['transitionTo', '/fleet-ops/manage/drivers'],
         ]);
+    });
+
+    test('a window that is already split pops the record into a window of its own, the split kept', function (assert) {
+        this.owner.lookup('service:workspace').activeTab = { split: { url: '/fleet-ops/manage/vehicles' } };
+        const leaveAt = '/fleet-ops/manage/drivers';
+        assert.deepEqual(popOut(this.owner, '/fleet-ops/manage/drivers/d1', { title: 'Mira', leaveAt }), { id: 'record' });
+        assert.deepEqual(this.calls, [['openRecordWindow', '/fleet-ops/manage/drivers/d1', { title: 'Mira', leaveAt }]], 'no split, no transition');
     });
 
     test('a given router moves this window; without a list to leave for, it stays', function (assert) {

@@ -86,7 +86,7 @@ export default class LayoutCanvasSplitComponent extends Component {
     }
 
     get ratioPercent() {
-        return Math.round((this.split?.ratio ?? 0.6) * 100);
+        return Math.round((this.split?.ratio ?? 0.5) * 100);
     }
 
     get separatorLabel() {
@@ -176,7 +176,13 @@ export default class LayoutCanvasSplitComponent extends Component {
         }
     }
 
+    /** ↗ The right window's page in a tab of its own; a record keeps to itself, in a record window. */
     @action openAsTab() {
+        const split = this.split;
+        if (this.isRecord && typeof this.workspace?.openRecordWindow === 'function') {
+            this.workspace.closeSplit();
+            return this.workspace.openRecordWindow(split.url, { title: this.title || undefined });
+        }
         this.workspace?.openSplitAsTab();
     }
 
@@ -202,7 +208,7 @@ export default class LayoutCanvasSplitComponent extends Component {
     }
 
     @action onSeparatorKeydown(event) {
-        const ratio = this.split?.ratio ?? 0.6;
+        const ratio = this.split?.ratio ?? 0.5;
         const moves = {
             ArrowLeft: ratio - SPLIT_KEY_STEP,
             ArrowRight: ratio + SPLIT_KEY_STEP,
