@@ -500,3 +500,78 @@ body[data-theme='dark'] .fb-settings-bar {
     opacity: 0.6;
     cursor: default;
 }
+
+/* ── Settings in a window (D) ─────────────────────────────────────────────
+   The window is the card: the page fills its width with no cards of its
+   own, groups are divided by a rule, and rows are tighter. */
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-view-section-subheader {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 10px 20px 0;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-view-section-subheader-title {
+    font-size: 16px;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .max-w-3xl {
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0 20px 72px;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-wrapper .next-content-panel {
+    padding: 16px 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .max-w-3xl > * + * .next-content-panel {
+    border-top: 1px solid var(--fb-border);
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-wrapper .next-content-panel .next-content-panel-header,
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-header .panel-title span {
+    margin-bottom: 2px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group {
+    gap: 6px;
+    padding: 7px 0;
+    border-top: 0;
+}
+
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group + .input-group {
+    border-top: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
+}
+
+/* With the width to spare, a select (power-select included) sits right of its label. */
+body
+    .fb-canvas.is-settings-page
+    .fb-canvas-content
+    .fb-window-body
+    .input-group:has(> .flex:first-child + :is(.fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child) {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+
+body
+    .fb-canvas.is-settings-page
+    .fb-canvas-content
+    .fb-window-body
+    .input-group
+    > .flex:first-child
+    + :is(select, input.form-input, .fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child {
+    flex: none;
+    width: min(320px, 45%);
+}

@@ -339,6 +339,55 @@ body[data-theme] .fb-sheet-header .btn.btn-default:has(> svg:only-child):hover:n
     }
 }
 
+/* A create or edit panel's default header (Overlay::Header) in a sheet: one
+   line under the B2 rules, the title on the left and its actions on the right,
+   with the sheet header's own rule below instead of the overlay's. */
+body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-left {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header .next-content-overlay-panel-title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-right {
+    display: flex;
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-right > * {
+    margin: 0;
+}
+
 /* A record panel's own ↗ ▁ × replace the × its header draws. */
 .resource-panel-sheet .fb-sheet-header-main .next-content-overlay-panel-cancel-button {
     display: none;

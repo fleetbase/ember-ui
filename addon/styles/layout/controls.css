@@ -272,3 +272,330 @@ body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-menu-label {
     letter-spacing: 0.07em;
     text-transform: uppercase;
 }
+
+/* ── Selects (ember-power-select, model-select) ─────────────────────────
+   The trigger is a field (above); its dropdown is a menu card with 32px
+   option rows, and a multiple select holds its choices as small chips. */
+
+/* No scrollbar of its own: a single select is one line, a multiple one grows. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger {
+    overflow: hidden;
+    color: var(--fb-text);
+    line-height: 1.3;
+}
+
+/* The field draws its own arrow. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-status-icon {
+    display: none;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-placeholder,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input::placeholder {
+    color: var(--fb-muted);
+    opacity: 1;
+}
+
+/* A multiple select grows with its chips. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-input,
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-select {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: 34px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-input-sm {
+    min-height: 30px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-options {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger > .ember-power-select-multiple-options > .ember-power-select-multiple-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-remove-btn {
+    order: 2;
+    color: var(--fb-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-remove-btn:hover {
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input-container {
+    flex: 1 1 80px;
+    min-width: 80px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input[type='search'] {
+    width: 100%;
+    height: 24px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    outline: none;
+}
+
+/* The dropdown: a menu card a little off the field. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown.ember-basic-dropdown-content--below {
+    margin-top: 4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown.ember-basic-dropdown-content--above {
+    margin-top: -4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search {
+    padding: 6px 6px 0;
+    border: 0;
+    background: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search-input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search-input:focus {
+    border-color: var(--fb-accent);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown > .ember-power-select-options,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-options[role='listbox'] {
+    max-height: 264px;
+    padding: 6px;
+    background-color: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--fb-radius-control);
+    background-color: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-current='true'] {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-selected='true'] {
+    background-color: transparent;
+    color: var(--fb-info, var(--fb-accent));
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-selected='true'][aria-current='true'] {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-disabled='true'] {
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+/* Loading, no matches, type to search: a quiet line, not an option. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--loading-message,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--no-matches-message,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--search-message {
+    min-height: 32px;
+    background-color: transparent;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    cursor: default;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-group-name {
+    padding: 8px 10px 4px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+/* model-select: the spinner sits in the field's arrow corner, on its fill. */
+body[data-theme]:has(.fb-canvas) .fleetbase-power-select .ember-model-select__loading,
+body[data-theme]:has(.fb-canvas) .filter-multi-option .ember-model-select__loading,
+body[data-theme]:has(.fb-canvas) .ember-model-select > .ember-model-select__loading {
+    top: 1px;
+    right: 1px;
+    height: calc(100% - 2px);
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0 8px 8px 0;
+    background: var(--fb-surface);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-model-select__spinner {
+    width: 14px;
+    height: 14px;
+    stroke: var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-model-select__dropdown.infinity-loader,
+body[data-theme]:has(.fb-canvas) .ember-model-select__loading-more {
+    padding: 8px 0;
+    background: transparent;
+}
+
+/* ── Selection bar (S1) ───────────────────────────────────────────────
+   When rows are selected the toolbar's actions sit in an accent-tinted bar:
+   the count, then small buttons drawn like the canvas's own. */
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar {
+    height: 32px;
+    gap: 4px;
+    padding: 0 3px 0 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-accent) 40%, transparent);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--fb-accent) 12%, var(--fb-surface));
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-count {
+    margin-right: 6px;
+    color: var(--fb-info, var(--fb-accent));
+    font-variant-numeric: tabular-nums;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action {
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action:hover:not(:disabled),
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+    background-color: var(--fb-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-clear {
+    width: 24px;
+    height: 24px;
+    color: var(--fb-muted);
+    opacity: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-clear:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar button:focus-visible {
+    outline: 2px solid var(--fb-accent);
+}
+
+/* ── Grouped fields: a field joined to a prefix or suffix ───────────────
+   The field rule above rounds every corner, so a field that says which side
+   it is joined on (`rounded-l-none`, `rounded-r-none`) keeps that side square,
+   and the addon beside it is the field's height, border and fill, rounded on
+   its outer side only. */
+
+/* Doubled class: above the settings page's own field rule. */
+body[data-theme]:has(.fb-canvas) .form-input.form-input[class~='rounded-r-none'],
+body[data-theme]:has(.fb-canvas) .oc-unit-input > .form-input.form-input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .form-input.form-input[class~='rounded-l-none'] {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div > span,
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span,
+body[data-theme]:has(.fb-canvas) .oc-unit-input__unit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+/* A suffix: joined on its left. */
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div > span,
+body[data-theme]:has(.fb-canvas) .oc-unit-input__unit {
+    border-left: 0;
+    border-radius: 0 9px 9px 0;
+}
+
+/* A prefix: joined on its right. */
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span {
+    border-right: 0;
+    border-radius: 9px 0 0 9px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div,
+body[data-theme]:has(.fb-canvas) .ui-money-input > div {
+    box-shadow: none;
+}

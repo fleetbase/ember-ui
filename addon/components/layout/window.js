@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { later } from '@ember/runloop';
+import { later, next } from '@ember/runloop';
 import { shellState } from '../../services/shell';
 import { isSplitPane, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
@@ -324,9 +324,17 @@ export default class LayoutWindowComponent extends Component {
     /** Closes the snap menu when the focus or a click leaves it. */
     @action onSnapMenuFocusOut(event) {
         const menu = event.currentTarget.closest('.fb-window-snap');
-        if (!menu.contains(event.relatedTarget)) {
-            this.isSnapMenuOpen = false;
+        if (!this.isSnapMenuOpen || menu.contains(event.relatedTarget)) {
+            return;
         }
+
+        // A focused item that a render removes fires focusout during that
+        // render, where the menu's state cannot change: close it once it is over.
+        next(() => {
+            if (!this.isDestroying && !this.isDestroyed) {
+                this.isSnapMenuOpen = false;
+            }
+        });
     }
 
     // ── Dragging the title bar ─────────────────────────────────────────
