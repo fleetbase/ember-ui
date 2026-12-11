@@ -106,6 +106,9 @@ export function paneTitleService(Base) {
     };
 }
 
+/** A kept pane's root while it moves to its new page: laid out, not shown. */
+export const PENDING_CLASS = 'is-pending';
+
 /** Where a warmed pane waits before it has a page to show: a light console page. */
 export const WARM_URL = '/notifications';
 
@@ -220,8 +223,14 @@ export async function bootSplitPane(mainInstance, element, url, options = {}) {
             const { instance, root } = await parked;
             if (isAlive(instance)) {
                 Object.assign(instance.lookup(SPLIT_PANE), options, { element: root, url });
+                // It still shows the page it had: keep that out of sight until the new one has drawn.
+                root.classList.add(PENDING_CLASS);
                 element.appendChild(root);
-                await instance.visit(url);
+                try {
+                    await instance.visit(url);
+                } finally {
+                    root.classList.remove(PENDING_CLASS);
+                }
                 return instance;
             }
         } catch {

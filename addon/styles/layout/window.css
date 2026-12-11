@@ -162,13 +162,17 @@
     animation: fb-window-open 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* × fades the page away before its tab closes (Layout::Window#close). */
-.fb-canvas .fb-window.is-framed.is-closing .fb-window-body {
+/* × closes the window as one piece, frame and page together: it shrinks as it fades, and
+   stays out of sight until the next page has arrived (Layout::Window#close). Its open
+   animation is off meanwhile, so it plays again for the window that comes next. */
+.fb-canvas .fb-window.is-framed.is-closing {
     opacity: 0;
-    scale: 0.985;
+    scale: 0.94;
+    pointer-events: none;
+    animation: none;
     transition:
-        opacity 140ms ease,
-        scale 140ms ease;
+        opacity 150ms ease-in,
+        scale 150ms ease-in;
 }
 
 /* The page a window switches to fades in. Opacity only: a transform would move
@@ -193,7 +197,7 @@
 @media (prefers-reduced-motion: reduce) {
     .fb-canvas .fb-window.is-framed,
     .fb-canvas .fb-window.is-framed.is-minimized,
-    .fb-canvas .fb-window.is-framed.is-closing .fb-window-body {
+    .fb-canvas .fb-window.is-framed.is-closing {
         transition: none;
     }
 

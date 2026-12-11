@@ -90,6 +90,7 @@ module('Unit | Utility | pop-out', function (hooks) {
         assert.false(isRecordOf('/fleet-ops/manage/drivers', '/fleet-ops/manage/drivers'), 'the page itself');
         assert.false(isRecordOf('/fleet-ops/manage/drivers-archive', '/fleet-ops/manage/drivers'), 'a sibling with the same start');
         assert.false(isRecordOf('/fleet-ops/scheduler', '/fleet-ops/manage/drivers'));
+        assert.false(isRecordOf('/fleet-ops/management/drivers', '/fleet-ops'), 'a page of the module, not a record of its map');
         assert.false(isRecordOf('/a', null));
         assert.false(isRecordOf(undefined, '/a'));
     });

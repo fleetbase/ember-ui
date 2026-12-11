@@ -166,8 +166,14 @@ module('Integration | Utility | split-pane', function (hooks) {
         assert.strictEqual(first.childElementCount, 0, 'out of the document');
         assert.false(instance.isDestroying);
 
-        const again = await bootSplitPane(this.owner, second, '/components', { from: 'next' });
+        const pending = bootSplitPane(this.owner, second, '/components', { from: 'next' });
+        await Promise.resolve();
+        await Promise.resolve();
+        const moving = second.querySelector('.fb-split-pane-root');
+        assert.dom(moving).hasClass('is-pending', 'its last page stays out of sight while the new one loads');
+        const again = await pending;
         await settled();
+        assert.dom(moving).doesNotHaveClass('is-pending', 'shown once the new page has drawn');
         assert.strictEqual(again, instance, 'the same instance, not booted again');
         assert.strictEqual(second.querySelector('.fb-split-pane-root'), splitPaneConfig(again).element, 'its root moved into the new pane');
         assert.strictEqual(splitPaneConfig(again).url, '/components');

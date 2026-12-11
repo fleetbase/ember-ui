@@ -3,14 +3,17 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { later, next } from '@ember/runloop';
+import { later, next, schedule } from '@ember/runloop';
 import { shellState } from '../../services/shell';
 import { isSplitPane, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
 import { toggleSplitMaximized } from './canvas';
 
-/** How long a closing window fades before its tab closes, in ms (C2: windows open and close with motion). */
-export const CLOSE_ANIMATION_MS = 140;
+/** How long a closing window takes to shrink and fade away, in ms (C2: windows open and close with motion). */
+export const CLOSE_ANIMATION_MS = 150;
+
+/** The longest a closed window stays out of sight waiting for the next page, in ms. */
+export const NEXT_PAGE_TIMEOUT_MS = 4000;
 
 function prefersReducedMotion() {
     return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,7 +203,13 @@ export default class LayoutWindowComponent extends Component {
 
     /**
      * Close the window, which closes its tab. With no tab left to show, go to
-     * the module's own page, the map.
+     * the module's own page, the map. In a split, × on the first window closes
+     * that window alone: the second one's page takes the tab.
+     *
+     * The window leaves as one piece, frame and page together, shrinking as it
+     * fades (window.css). It stays out of sight until the next page has arrived,
+     * then that page's window opens with its own motion; a map page shows the
+     * map that was behind it all along.
      */
     @action close() {
         const tab = this.tab;
@@ -208,37 +217,64 @@ export default class LayoutWindowComponent extends Component {
             return;
         }
 
-        // A framed window fades out first; what replaces it fades in (window.css).
+        const isSplit = this.isSplit;
+        const finish = () => (isSplit ? this.#closeSplitMain() : this.#closeTab(tab));
+
         if (this.isFramed && !prefersReducedMotion()) {
             this.isClosing = true;
-            later(
-                this,
-                () => {
-                    const result = this.#closeTab(tab);
-                    this.#settleClosing();
-                    return result;
-                },
-                CLOSE_ANIMATION_MS
-            );
+            later(this, () => this.#untilNextPage(finish), CLOSE_ANIMATION_MS);
             return;
         }
 
-        return this.#closeTab(tab);
+        return finish();
     }
 
-    /** The window shows the next page: faded in once it has arrived, or after a moment at most. */
-    #settleClosing() {
-        const reset = () => {
+    /**
+     * Run `fn`, and bring the window back once the page it leads to has arrived:
+     * when its transition completes, or after this render when it moves nowhere.
+     */
+    #untilNextPage(fn) {
+        let moved = false;
+        let revealed = false;
+        const onWillChange = () => (moved = true);
+        const reveal = () => {
+            if (revealed) {
+                return;
+            }
+            revealed = true;
+            this.router.off?.('routeDidChange', reveal);
             if (!this.isDestroying && !this.isDestroyed) {
                 this.isClosing = false;
             }
         };
-        if (hasMethod(this.router, 'one')) {
-            this.router.one('routeDidChange', reset);
-            later(this, reset, 600);
-        } else {
-            reset();
+
+        const listens = hasMethod(this.router, 'on');
+        if (listens) {
+            this.router.on('routeWillChange', onWillChange);
         }
+
+        let result;
+        try {
+            result = fn();
+        } finally {
+            if (listens) {
+                this.router.off('routeWillChange', onWillChange);
+            }
+        }
+
+        if (moved) {
+            this.router.on('routeDidChange', reveal);
+            later(this, reveal, NEXT_PAGE_TIMEOUT_MS);
+        } else {
+            schedule('afterRender', this, reveal);
+        }
+        return result;
+    }
+
+    /** The first window of a split closes: the second window's page becomes the tab's own. */
+    #closeSplitMain() {
+        this.workspace.swapSplit();
+        this.workspace.closeSplit();
     }
 
     #closeTab(tab) {

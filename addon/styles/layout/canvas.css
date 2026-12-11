@@ -179,6 +179,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     display: contents;
 }
 
+/* A kept pane moving to its new page still shows its last one: hidden until the new one draws. */
+.fb-split-pane-root.is-pending {
+    visibility: hidden;
+}
+
 .fb-split-pane-body {
     position: relative;
     isolation: isolate;

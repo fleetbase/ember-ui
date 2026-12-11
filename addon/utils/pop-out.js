@@ -59,5 +59,6 @@ export function isRecordOf(url, mainUrl) {
             .split(/[?#]/)[0]
             .replace(/\/+$/, '');
     const main = path(mainUrl);
-    return main.length > 0 && path(url).startsWith(`${main}/`);
+    // A module's own page (`/fleet-ops`, its map) holds no records: every page of the module is under it.
+    return main.split('/').filter(Boolean).length > 1 && path(url).startsWith(`${main}/`);
 }

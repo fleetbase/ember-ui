@@ -5,7 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
 import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
 import { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/components/layout/window';
-import { setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
+import { RouterStub, setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
 import { WorkspaceStub } from '../../../helpers/workspace-stub';
 
 /** A page that claims the frame, as a table layout does. */
@@ -281,6 +281,55 @@ module('Integration | Component | layout/window (D)', function (hooks) {
 
         assert.deepEqual(this.workspace.calls, [['closeTab', 'orders-map']], 'closed once');
         assert.dom('.fb-window').doesNotHaveClass('is-closing', 'the next page shows');
+    });
+
+    test('a closed window stays out of sight until the page it leads to has arrived', async function (assert) {
+        // A router whose transitions announce themselves, as Ember's do.
+        class EventedRouter extends RouterStub {
+            listeners = { routeWillChange: new Set(), routeDidChange: new Set() };
+            on(name, fn) {
+                this.listeners[name]?.add(fn);
+            }
+            off(name, fn) {
+                this.listeners[name]?.delete(fn);
+            }
+            transitionTo(...args) {
+                this.listeners.routeWillChange.forEach((fn) => fn());
+                return super.transitionTo(...args);
+            }
+            arrive() {
+                [...this.listeners.routeDidChange].forEach((fn) => fn());
+            }
+        }
+        this.owner.unregister('service:router');
+        this.owner.register('service:router', EventedRouter);
+        this.router = this.owner.lookup('service:router');
+        this.router.currentRouteName = 'console.fleet-ops.management.drivers.index';
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+
+        click('[data-test-window-close]');
+        await waitFor('.fb-window.is-closing');
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        assert.deepEqual(this.router.transitions, [['console.fleet-ops']], 'the tab closed and the module is on its way');
+        assert.dom('.fb-window').hasClass('is-closing', 'the window waits, out of sight');
+
+        this.router.arrive();
+        await settled();
+        assert.dom('.fb-window').doesNotHaveClass('is-closing', 'the next page shows');
+        assert.strictEqual(this.router.listeners.routeDidChange.size, 0, 'nothing left listening');
+    });
+
+    test('× on the first window of a split closes it alone: the second page takes the tab', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.workspace.calls.slice(-2), [['swapSplit'], ['closeSplit']]);
+        assert.false(
+            this.workspace.calls.some(([name]) => name === 'closeTab'),
+            'the tab stays'
+        );
     });
 
     test('closing the last window goes to the module, the map', async function (assert) {
