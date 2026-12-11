@@ -360,8 +360,13 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             assert.deepEqual(splitCalls(this.workspace).slice(-1), [['openSplitAsTab']]);
 
             assert.dom('[data-test-split-close]').hasText('×').hasAttribute('aria-label', 'Close pane');
-            await click('[data-test-split-close]');
+            const count = splitCalls(this.workspace).length;
+            click('[data-test-split-close]');
+            await waitUntil(() => shellState.splitClosing === 'split');
+            assert.strictEqual(splitCalls(this.workspace).length, count, 'the pane slides out first, the main window growing into its place');
+            await settled();
             assert.deepEqual(splitCalls(this.workspace).slice(-1), [['closeSplit']]);
+            assert.strictEqual(shellState.splitClosing, null);
 
             const body = find('[data-test-split-pane-body]');
             this.set('show', false);

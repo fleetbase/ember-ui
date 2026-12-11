@@ -162,6 +162,13 @@
     animation: fb-window-open 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Back at once, neither fading nor rising: the split pane that stood in for it
+   while it closed has just gone (Layout::Window#closeSplitMain). */
+.fb-canvas .fb-window.is-framed.is-handed-over {
+    animation: none;
+    transition: none;
+}
+
 /* × closes the window as one piece, frame and page together: it shrinks as it fades, and
    stays out of sight until the next page has arrived (Layout::Window#close). Its open
    animation is off meanwhile, so it plays again for the window that comes next. */
@@ -629,6 +636,21 @@
 
 .fb-window.is-framed .console-canvas-section {
     height: 100%;
+}
+
+/* While the next page is on its way (Layout::Window#pageWillChange): its shape over
+   the body, edge to edge for a table, above the page still there and its sheets. */
+.fb-window-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--fb-z-floating) + 1);
+    overflow: hidden;
+    background-color: var(--fb-surface);
+    pointer-events: none;
+}
+
+.fb-window-skeleton.is-form {
+    padding: 16px;
 }
 
 /* A snapped window can be half the screen or less. Its header's actions keep

@@ -4,7 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
-import { activateItem, hasCommandModifier, hasMethod, initials, moduleColor, modulePages, optionalService } from '../utils/shell';
+import { activateItem, hasCommandModifier, hasMethod, initials, modifierKeyLabel, moduleColor, modulePages, optionalService } from '../utils/shell';
 import { tabForItem } from '../utils/taskbar';
 
 /** Space between a search pill outside a top bar and the palette anchored under it. */
@@ -133,6 +133,7 @@ export default class CommandPaletteComponent extends Component {
     /** Results grouped for display; each option keeps its index in the flat list. */
     get groups() {
         const canBeside = this.canSplit && !this.isSplitMode && !this.isNewTabMode;
+        const canTab = this.canOpenTab && !this.isSplitMode && !this.isNewTabMode;
         const groups = [];
         const byName = new Map();
         this.results.forEach((result, index) => {
@@ -151,6 +152,8 @@ export default class CommandPaletteComponent extends Component {
                 tileLabel: result.tile?.label ?? initials(result.title),
                 // A page can open beside the current one (C2): the row offers it to the pointer too.
                 canOpenBeside: canBeside && isPageResult(result),
+                // …and in a tab of its own (⌘⏎), as from the sidebar.
+                canOpenTab: canTab && isPageResult(result),
             });
         });
         return groups;
@@ -291,24 +294,42 @@ export default class CommandPaletteComponent extends Component {
         return hasMethod(optionalService(getOwner(this), 'workspace'), 'openSplit');
     }
 
+    /** Whether the workspace can open a page in a tab of its own. */
+    get canOpenTab() {
+        return hasMethod(optionalService(getOwner(this), 'workspace'), 'openTab');
+    }
+
+    get modKey() {
+        return modifierKeyLabel();
+    }
+
     /**
-     * Run a result. A page result opens in a new tab in new-tab mode, and beside
-     * the current page in split mode or with `beside` (Shift+Enter); results with
-     * their own action run it.
-     *
-     * @param {Object} result
-     * @param {Object} [options]
-     * @param {Boolean} [options.beside] Open the page in a split view
+     * "Open beside" on a row: the page opens in a split view, not over this one.
      */
-    /** "Open beside" on a row: the page opens in a split view, not over this one. */
     @action openBeside(result, event) {
         event.stopPropagation();
         return this.activate(result, { beside: true });
     }
 
-    @action activate(result, { beside = false } = {}) {
+    /** "Open in a new tab" on a row: the page opens in a tab of its own. */
+    @action openInTab(result, event) {
+        event.stopPropagation();
+        return this.activate(result, { tab: true });
+    }
+
+    /**
+     * Run a result. A page result opens in a new tab in new-tab mode or with
+     * `tab` (⌘/Ctrl+Enter), and beside the current page in split mode or with
+     * `beside` (Shift+Enter); results with their own action run it.
+     *
+     * @param {Object} result
+     * @param {Object} [options]
+     * @param {Boolean} [options.beside] Open the page in a split view
+     * @param {Boolean} [options.tab] Open the page in a new tab
+     */
+    @action activate(result, { beside = false, tab = false } = {}) {
         const { provider, ...item } = result;
-        const mode = beside || this.isSplitMode ? 'split' : this.isNewTabMode ? 'new-tab' : null;
+        const mode = beside || this.isSplitMode ? 'split' : tab || this.isNewTabMode ? 'new-tab' : null;
         this.close();
 
         const workspace = mode ? optionalService(getOwner(this), 'workspace') : null;
@@ -366,7 +387,7 @@ export default class CommandPaletteComponent extends Component {
             case 'Enter':
                 event.preventDefault();
                 if (count) {
-                    this.activate(this.results[this.activeIndex], { beside: event.shiftKey && this.canSplit });
+                    this.activate(this.results[this.activeIndex], { beside: event.shiftKey && this.canSplit, tab: hasCommandModifier(event) && this.canOpenTab });
                 }
                 break;
             case 'Tab':

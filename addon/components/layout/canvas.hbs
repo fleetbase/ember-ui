@@ -4,6 +4,7 @@
         {{if this.isSplit 'is-split'}}
         {{if (and this.isSplit this.isMainFocused) 'is-main-focused'}}
         {{if this.isMaximized 'is-split-maximized'}}
+        {{if this.splitClosing (concat 'is-split-closing-' this.splitClosing)}}
         {{if this.isSettingsPage 'is-settings-page'}}
         {{if this.isFocusMode 'is-focus-mode'}}"
     data-theme={{@theme}}

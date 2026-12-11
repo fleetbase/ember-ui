@@ -2767,11 +2767,22 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
     position: relative;
 }
 
-.fb-command-palette-beside {
+/* ↗ Tab and ⧉ Beside sit at the active row's end, left of its ⏎. */
+.fb-command-palette-row-actions {
     position: absolute;
     top: 50%;
     right: 40px;
     display: none;
+    gap: 4px;
+    transform: translateY(-50%);
+}
+
+.fb-command-palette-row.is-active .fb-command-palette-row-actions {
+    display: inline-flex;
+}
+
+.fb-command-palette-beside {
+    display: inline-flex;
     flex: none;
     align-items: center;
     height: 22px;
@@ -2784,11 +2795,6 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-}
-
-.fb-command-palette-row.is-active .fb-command-palette-beside {
-    display: inline-flex;
-    transform: translateY(-50%);
 }
 
 .fb-command-palette-beside:hover {

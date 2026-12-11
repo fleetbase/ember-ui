@@ -120,6 +120,11 @@ export default class LayoutCanvasComponent extends Component {
         return this.isSplit && tabId !== null && tabId === this.workspace?.activeTab?.id;
     }
 
+    /** Which window of the split is closing, `main` or `split`: the other grows into its place. */
+    get splitClosing() {
+        return this.isSplit ? shellState.splitClosing : null;
+    }
+
     /** The main pane's share of the width, for the stage's CSS. */
     get splitStyle() {
         if (!this.isSplit) {

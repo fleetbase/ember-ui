@@ -22,6 +22,8 @@ class ShellState {
     @tracked windowClaims;
     /** The tab whose split (C2) is maximized: its own window fills the area, the split pane hidden but alive. */
     @tracked splitMaximizedTabId;
+    /** One window of a split on its way out (C2): `main` or `split`, while the other grows into its place. */
+    @tracked splitClosing;
 
     constructor() {
         this.reset();
@@ -74,6 +76,7 @@ class ShellState {
         this.#claims.clear();
         this.windowClaims = 0;
         this.splitMaximizedTabId = null;
+        this.splitClosing = null;
     }
 }
 

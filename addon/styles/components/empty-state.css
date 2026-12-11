@@ -101,6 +101,30 @@
     padding: 22px;
 }
 
+/* In a window the state spans every column, wider than the window when the columns
+   are: it keeps to the window's visible width, pinned while the table scrolls sideways,
+   its content centred in that width (`fb-window` is the body's container). */
+.fb-canvas .fb-window-body .next-table-empty-state-cell > .next-table-empty-state,
+.fb-canvas .fb-split-pane-body .next-table-empty-state-cell > .next-table-empty-state {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    width: 100cqw;
+    max-width: 100cqw;
+    min-height: 24rem;
+    margin: 0;
+    white-space: normal;
+    letter-spacing: normal;
+}
+
+/* The table cell's own rules (height: auto, tracking) do not reach its buttons. */
+.fb-canvas .next-table-wrapper table tbody tr td .next-table-empty-state span.btn-wrapper > button.btn {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 12px;
+    letter-spacing: normal;
+}
+
 .fb-canvas .next-table-empty-state-icon {
     width: 56px;
     height: 56px;

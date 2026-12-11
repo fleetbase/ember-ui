@@ -421,6 +421,14 @@
     color: var(--fb-text);
 }
 
+/* Over a map that fills the body edge to edge there is no body padding to sit on: the title gets as much room below as above. */
+.flb--modal.flb--default-modal
+    > .flb--modal-dialog
+    > .flb--modal-content
+    > .flb--modal-header:has(+ .flb--modal-body > :is(.fleetbase-leaflet-map-container, .next-map-container):first-child) {
+    padding-bottom: 20px;
+}
+
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .flb--modal-title {
     min-width: 0;
     margin: 0;
@@ -523,7 +531,7 @@
     @apply bg-gray-100 dark:bg-gray-800;
 }
 
-body[data-theme="light"] .flb--default-modal.flb-resource-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer {
+body[data-theme='light'] .flb--default-modal.flb-resource-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-footer {
     @apply bg-gray-100;
 }
 /* ── Dialogs (B4) ────────────────────────────────────────────────────────

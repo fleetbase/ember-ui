@@ -201,6 +201,17 @@ body[data-theme]:has(.fb-canvas) select.form-input-sm {
     font-size: 12.5px;
 }
 
+/* A native select draws its text from the top padding, not the centre: one line the height of the box inside its border, so the text sits on its middle. */
+body[data-theme]:has(.fb-canvas) select:is(.form-input, .form-select):not([multiple], [size]) {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 32px;
+}
+
+body[data-theme]:has(.fb-canvas) select.form-input-sm:not([multiple], [size]) {
+    line-height: 28px;
+}
+
 body[data-theme]:has(.fb-canvas) .form-input::placeholder {
     color: var(--fb-muted);
 }

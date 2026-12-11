@@ -5,7 +5,8 @@
         {{if this.isRecord 'is-record'}}
         {{if this.isMinimized 'is-minimized'}}
         {{if this.drag 'is-dragging'}}
-        {{if this.isClosing 'is-closing'}}"
+        {{if this.isClosing 'is-closing'}}
+        {{if this.isHandedOver 'is-handed-over'}}"
     data-zone={{if this.isFramed (or this.zone "max")}}
     aria-hidden={{if this.isMinimized "true"}}
     data-test-window
@@ -94,7 +95,19 @@
             {{/if}}
         </header>
     {{/if}}
-    <div class="fb-window-body fb-canvas-passthrough">{{yield}}</div>
+    <div class="fb-window-body fb-canvas-passthrough">
+        {{yield}}
+        {{#if (and this.isFramed this.isPageLoading)}}
+            {{! Over the page while the next one is on its way: that page's shape, edge to edge. }}
+            <div class="fb-window-skeleton is-{{this.loadingView}}" data-test-window-skeleton={{this.loadingView}}>
+                {{#if (eq this.loadingView "table")}}
+                    <Skeleton::WindowTable @label="Loading {{this.title}}" />
+                {{else}}
+                    <Skeleton::Page @view={{this.loadingView}} @hideHeader={{true}} @label="Loading {{this.title}}" />
+                {{/if}}
+            </div>
+        {{/if}}
+    </div>
 </div>
 {{#if this.dragZone}}
     <div class="fb-window-preview" data-zone={{this.dragZone}} aria-hidden="true" data-test-window-preview>

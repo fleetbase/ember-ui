@@ -596,6 +596,40 @@ module('Integration | Component | command-palette', function (hooks) {
             assert.dom('[data-test-palette-open-beside]').doesNotExist('in split mode every row opens beside');
         });
 
+        test('"↗ Tab" on a page row, or Cmd+Enter, opens it in a new tab, as from the sidebar; actions and the modes have none', async function (assert) {
+            this.actions = [];
+            await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
+            this.palette.open();
+            await settled();
+            assert.dom('[data-test-palette-tab-hint]').exists();
+            await search('r');
+
+            const rows = findAll('.fb-command-palette-row');
+            assert.deepEqual(
+                rows.map((row) => Boolean(row.querySelector('[data-test-palette-open-tab]'))),
+                [true, true, true, false],
+                'pages offer it, an action does not'
+            );
+
+            await click(rows[1].querySelector('[data-test-palette-open-tab]'));
+            assert.deepEqual(this.workspace.calls, [['openTab', 'console.fleet-ops.drivers', { models: [{ id: 'd1' }], query: {}, title: 'Amara' }]]);
+            assert.deepEqual(this.router.transitions, [], 'the row itself did not open the page');
+            assert.false(this.palette.isOpen);
+
+            this.workspace.calls.length = 0;
+            this.palette.open();
+            await settled();
+            await search('s');
+            await triggerKeyEvent(INPUT, 'keydown', 'Enter', { metaKey: true });
+            assert.deepEqual(this.workspace.calls, [['openTab', 'console.fleet-ops.scheduler', { models: [], query: { view: 'week' }, title: 'Scheduler' }]]);
+
+            this.palette.openInSplit();
+            await settled();
+            await search('r');
+            assert.dom('[data-test-palette-open-tab]').doesNotExist('in split mode every row opens beside');
+            assert.dom('[data-test-palette-tab-hint]').doesNotExist();
+        });
+
         test('without a workspace that splits, rows have no "⧉ Beside"', async function (assert) {
             this.owner.unregister('service:workspace');
             await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);

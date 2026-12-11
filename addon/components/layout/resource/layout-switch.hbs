@@ -1,0 +1,9 @@
+{{#if this.slot}}
+    {{#in-element this.slot insertBefore=null}}
+        <div class="fb-resource-layout-switch" data-test-resource-layout-switch>
+            <Layout::ViewSwitch @label={{this.label}} @views={{this.views}} @selected={{this.selected}} @onChange={{this.select}} />
+        </div>
+    {{/in-element}}
+{{else}}
+    {{yield}}
+{{/if}}

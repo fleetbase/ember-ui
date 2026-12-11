@@ -1,47 +1,50 @@
 {{#each @buttons as |actionButton|}}
     {{#if actionButton.items}}
-        <DropdownButton
-            @text={{or actionButton.text actionButton.label}}
-            @textClass={{actionButton.textClass}}
-            @type={{actionButton.type}}
-            @icon={{or actionButton.icon @dropdownIcon}}
-            @size={{or actionButton.size @dropdownSize}}
-            @iconPrefix={{actionButton.prefix}}
-            @buttonClass={{actionButton.buttonClass}}
-            @buttonWrapperClass={{actionButton.wrapperClass}}
-            @triggerClass={{actionButton.triggerClass}}
-            @renderInPlace={{or actionButton.renderInPlace @renderInPlace}}
-            @horizontalPosition={{or actionButton.horizontalPosition @horizontalPosition}}
-            @isLoading={{actionButton.isLoading}}
-            @disabled={{actionButton.disabled}}
-            @helpText={{actionButton.helpText}}
-            @tooltipPlacement={{actionButton.tooltipPlacement}}
-            as |dd|
-        >
-            <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                {{#each actionButton.items as |item|}}
-                    {{#if item.separator}}
-                        <div class="next-dd-menu-seperator"></div>
-                    {{else}}
-                        <div class="px-1 {{item.wrapperClass}}">
-                            <a
-                                href="javascript:;"
-                                class="next-dd-item {{item.class}} {{if item.disabled 'disabled'}}"
-                                disabled={{item.disabled}}
-                                {{on "click" (dropdown-fn dd (or item.fn item.onClick (noop)))}}
-                            >
-                                {{#if item.icon}}
-                                    <div class="w-7 flex-grow-0 flex-shrink-0">
-                                        <FaIcon @icon={{item.icon}} />
-                                    </div>
-                                {{/if}}
-                                <span>{{or item.text item.label}}</span>
-                            </a>
-                        </div>
-                    {{/if}}
-                {{/each}}
-            </div>
-        </DropdownButton>
+        {{! A layout choice (`layoutSwitch: true`) is the page's floating view switch on the canvas; the dropdown elsewhere. }}
+        <Layout::Resource::LayoutSwitch @button={{actionButton}} @enabled={{actionButton.layoutSwitch}}>
+            <DropdownButton
+                @text={{or actionButton.text actionButton.label}}
+                @textClass={{actionButton.textClass}}
+                @type={{actionButton.type}}
+                @icon={{or actionButton.icon @dropdownIcon}}
+                @size={{or actionButton.size @dropdownSize}}
+                @iconPrefix={{actionButton.prefix}}
+                @buttonClass={{actionButton.buttonClass}}
+                @buttonWrapperClass={{actionButton.wrapperClass}}
+                @triggerClass={{actionButton.triggerClass}}
+                @renderInPlace={{or actionButton.renderInPlace @renderInPlace}}
+                @horizontalPosition={{or actionButton.horizontalPosition @horizontalPosition}}
+                @isLoading={{actionButton.isLoading}}
+                @disabled={{actionButton.disabled}}
+                @helpText={{actionButton.helpText}}
+                @tooltipPlacement={{actionButton.tooltipPlacement}}
+                as |dd|
+            >
+                <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
+                    {{#each actionButton.items as |item|}}
+                        {{#if item.separator}}
+                            <div class="next-dd-menu-seperator"></div>
+                        {{else}}
+                            <div class="px-1 {{item.wrapperClass}}">
+                                <a
+                                    href="javascript:;"
+                                    class="next-dd-item {{item.class}} {{if item.disabled 'disabled'}}"
+                                    disabled={{item.disabled}}
+                                    {{on "click" (dropdown-fn dd (or item.fn item.onClick (noop)))}}
+                                >
+                                    {{#if item.icon}}
+                                        <div class="w-7 flex-grow-0 flex-shrink-0">
+                                            <FaIcon @icon={{item.icon}} />
+                                        </div>
+                                    {{/if}}
+                                    <span>{{or item.text item.label}}</span>
+                                </a>
+                            </div>
+                        {{/if}}
+                    {{/each}}
+                </div>
+            </DropdownButton>
+        </Layout::Resource::LayoutSwitch>
     {{else if actionButton.component}}
         {{#let (if (is-object actionButton.component) (lazy-engine-component actionButton.component) actionButton.component) as |buttonComponent|}}
             {{#if buttonComponent}}

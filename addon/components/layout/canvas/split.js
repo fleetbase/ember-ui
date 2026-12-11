@@ -3,8 +3,9 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { schedule } from '@ember/runloop';
-import { bootSplitPane, destroySplitPane, parkSplitPane, rootInstanceOf } from '../../../utils/split-pane';
+import { later, schedule } from '@ember/runloop';
+import { SPLIT_CLOSE_MS, bootSplitPane, destroySplitPane, parkSplitPane, prefersReducedMotion, rootInstanceOf } from '../../../utils/split-pane';
+import { shellState } from '../../../services/shell';
 import { isRecordOf } from '../../../utils/pop-out';
 import { setWindowControlsSlot } from '../../../utils/window-controls';
 
@@ -238,8 +239,31 @@ export default class LayoutCanvasSplitComponent extends Component {
         this.workspace?.openSplitAsTab();
     }
 
+    /**
+     * × closes the pane: it slides out while the main window grows into its
+     * place (canvas.css `is-split-closing-split`), then the split is gone.
+     */
     @action close() {
-        this.workspace?.closeSplit();
+        const workspace = this.workspace;
+        const tab = workspace?.activeTab;
+        if (!this.split || shellState.splitClosing) {
+            return;
+        }
+
+        if (prefersReducedMotion()) {
+            return workspace?.closeSplit();
+        }
+
+        shellState.splitClosing = 'split';
+        later(() => {
+            if (shellState.splitClosing === 'split') {
+                shellState.splitClosing = null;
+            }
+            // Only the tab whose split was closing, not one focused since.
+            if (tab && workspace.activeTab?.id === tab.id && workspace.activeTab.split) {
+                workspace.closeSplit();
+            }
+        }, SPLIT_CLOSE_MS);
     }
 
     /** ↙ The record goes back to the main window, as a sheet over its list. */

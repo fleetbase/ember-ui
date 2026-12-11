@@ -65,17 +65,32 @@
                                 <span class="fb-command-palette-kbd" aria-hidden="true">⏎</span>
                             {{/if}}
                         </div>
-                        {{#if option.canOpenBeside}}
-                            {{! Pointer access to Shift+Enter: beside the option, not in it (an option holds no controls). }}
-                            <button
-                                type="button"
-                                class="fb-command-palette-beside"
-                                tabindex="-1"
-                                aria-hidden="true"
-                                title="Open {{option.result.title}} beside this page (⇧⏎)"
-                                data-test-palette-open-beside
-                                {{on "click" (fn this.openBeside option.result)}}
-                            >⧉ Beside</button>
+                        {{#if (or option.canOpenTab option.canOpenBeside)}}
+                            {{! Pointer access to ⌘⏎ and ⇧⏎: beside the option, not in it (an option holds no controls). }}
+                            <span class="fb-command-palette-row-actions">
+                                {{#if option.canOpenTab}}
+                                    <button
+                                        type="button"
+                                        class="fb-command-palette-beside"
+                                        tabindex="-1"
+                                        aria-hidden="true"
+                                        title="Open {{option.result.title}} in a new tab ({{this.modKey}}⏎)"
+                                        data-test-palette-open-tab
+                                        {{on "click" (fn this.openInTab option.result)}}
+                                    >↗ Tab</button>
+                                {{/if}}
+                                {{#if option.canOpenBeside}}
+                                    <button
+                                        type="button"
+                                        class="fb-command-palette-beside"
+                                        tabindex="-1"
+                                        aria-hidden="true"
+                                        title="Open {{option.result.title}} beside this page (⇧⏎)"
+                                        data-test-palette-open-beside
+                                        {{on "click" (fn this.openBeside option.result)}}
+                                    >⧉ Beside</button>
+                                {{/if}}
+                            </span>
                         {{/if}}
                     </div>
                 {{/each}}
@@ -89,6 +104,9 @@
         <div class="fb-command-palette-footer" aria-hidden="true">
             <span>↑↓ move</span>
             <span>⏎ open</span>
+            {{#if (and this.canOpenTab (not this.isSplitMode) (not this.isNewTabMode))}}
+                <span data-test-palette-tab-hint>{{this.modKey}}⏎ new tab</span>
+            {{/if}}
             {{#if (and this.canSplit (not this.isSplitMode))}}
                 <span data-test-palette-beside-hint>⇧⏎ open beside</span>
             {{/if}}

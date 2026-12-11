@@ -260,3 +260,11 @@ export function destroySplitPane(instance) {
         console.error('[split-pane] teardown failed:', error);
     }
 }
+
+/** How long the window left behind takes to grow into a closing split window's place, in ms (canvas.css). */
+export const SPLIT_CLOSE_MS = 220;
+
+/** Whether the user asked for less motion: windows then change at once. */
+export function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

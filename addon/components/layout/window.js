@@ -5,9 +5,10 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { later, next, schedule } from '@ember/runloop';
 import { shellState } from '../../services/shell';
-import { isSplitPane, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
+import { SPLIT_CLOSE_MS, isSplitPane, prefersReducedMotion, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
 import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/window-controls';
+import { windowSkeletonView } from '../../utils/window-loading';
 import { toggleSplitMaximized } from './canvas';
 
 /** How long a closing window takes to shrink and fade away, in ms (C2: windows open and close with motion). */
@@ -15,10 +16,6 @@ export const CLOSE_ANIMATION_MS = 150;
 
 /** The longest a closed window stays out of sight waiting for the next page, in ms. */
 export const NEXT_PAGE_TIMEOUT_MS = 4000;
-
-function prefersReducedMotion() {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /** The zone that fills the content area. The workspace stores it as no zone. */
 export const MAXIMIZED = 'max';
@@ -99,10 +96,66 @@ export default class LayoutWindowComponent extends Component {
     /** While the title bar is dragged: the pointer's offset from where the drag started, and the zone under it. */
     @tracked drag = null;
 
+    /** While a new page is on its way: the skeleton the window shows for it, `table` or `form`. */
+    @tracked loadingView = null;
+
     /** The zone a double-click fills from, to go back to. */
     lastZone = null;
     element = null;
     dragOrigin = null;
+    #pageTransition = null;
+
+    constructor() {
+        super(...arguments);
+        if (!isSplitPane(getOwner(this)) && hasMethod(this.router, 'on')) {
+            this.router.on('routeWillChange', this.pageWillChange);
+            this.router.on('routeDidChange', this.pageDidChange);
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        if (hasMethod(this.router, 'off')) {
+            this.router.off('routeWillChange', this.pageWillChange);
+            this.router.off('routeDidChange', this.pageDidChange);
+        }
+    }
+
+    /**
+     * The window is leaving for another page (another tab's, or a page opened
+     * here): it shows that page's shape at once, framed, until the page arrives.
+     * A sheet over the same list, a query change or the home map shows none.
+     */
+    pageWillChange = (transition) => {
+        if (!shellState.isCanvas) {
+            return;
+        }
+        const view = windowSkeletonView(transition, (name) => hasMethod(this.workspace, 'isHomeRoute') && this.workspace.isHomeRoute(name));
+        if (!view) {
+            return;
+        }
+        // An aborted or redirected transition draws nothing: settle with the last one started.
+        this.#pageTransition = transition;
+        this.loadingView = view;
+        transition.finally?.(() => {
+            if (this.#pageTransition === transition && !this.isDestroying && !this.isDestroyed) {
+                this.#pageTransition = null;
+                this.loadingView = null;
+            }
+        });
+    };
+
+    pageDidChange = () => {
+        this.#pageTransition = null;
+        if (this.loadingView !== null && !this.isDestroying && !this.isDestroyed) {
+            this.loadingView = null;
+        }
+    };
+
+    /** A new page is on its way: its skeleton covers the body. */
+    get isPageLoading() {
+        return this.loadingView !== null;
+    }
 
     get workspace() {
         return optionalService(getOwner(this), 'workspace');
@@ -112,8 +165,9 @@ export default class LayoutWindowComponent extends Component {
         return this.workspace?.activeTab ?? null;
     }
 
+    /** A page claims the frame (`window-claim`); a page on its way has it already, for its skeleton. */
     get isFramed() {
-        return shellState.isCanvas && shellState.hasWindow && !isSplitPane(getOwner(this));
+        return shellState.isCanvas && (shellState.hasWindow || this.isPageLoading) && !isSplitPane(getOwner(this));
     }
 
     get hasControls() {
@@ -155,17 +209,17 @@ export default class LayoutWindowComponent extends Component {
     }
 
     /**
-     * The tab whose page the window shows. A focused tab's page takes a moment
-     * to arrive; until it has, the bar keeps naming the page still on screen
-     * (and shows that the next one is loading, `isLoading`).
+     * The tab the window names: the focused one, at once. Its page may take a
+     * moment to arrive; the bar shows it is loading (`isLoading`) and, for a
+     * page of its own, the body its skeleton.
      */
     get shownTab() {
-        return this.workspace?.shownTab ?? this.tab;
+        return this.tab ?? this.workspace?.shownTab ?? null;
     }
 
-    /** A tab's page is on its way. */
+    /** A tab's page, or a page opened here, is on its way. */
     get isLoading() {
-        return this.workspace?.isSwitching === true;
+        return this.workspace?.isSwitching === true || this.isPageLoading;
     }
 
     /** The home tab's window stays: it has no ×, unless × closes a split's first window. */
@@ -209,6 +263,12 @@ export default class LayoutWindowComponent extends Component {
 
     /** Fading out on its way to closing. */
     @tracked isClosing = false;
+    /**
+     * Back on screen at once, neither fading nor rising: the split pane that
+     * stood in for it has just gone. Until it next closes or minimizes, so its
+     * open animation does not play again when this comes off.
+     */
+    @tracked isHandedOver = false;
 
     @action registerElement(element) {
         this.element = element;
@@ -232,6 +292,7 @@ export default class LayoutWindowComponent extends Component {
 
     @action minimize() {
         this.isSnapMenuOpen = false;
+        this.isHandedOver = false;
         if (this.tab && hasMethod(this.workspace, 'minimizeTab')) {
             this.workspace.minimizeTab(this.tab.id);
         }
@@ -252,9 +313,13 @@ export default class LayoutWindowComponent extends Component {
         if (!tab || !hasMethod(this.workspace, 'closeTab') || this.isClosing) {
             return;
         }
+        this.isHandedOver = false;
 
-        const isSplit = this.isSplit;
-        const finish = () => (isSplit ? this.#closeSplitMain() : this.#closeTab(tab));
+        if (this.isSplit) {
+            return this.#closeSplitMain(tab);
+        }
+
+        const finish = () => this.#closeTab(tab);
 
         if (this.isFramed && !prefersReducedMotion()) {
             this.isClosing = true;
@@ -307,10 +372,66 @@ export default class LayoutWindowComponent extends Component {
         return result;
     }
 
-    /** The first window of a split closes: the second window's page becomes the tab's own. */
-    #closeSplitMain() {
-        this.workspace.swapSplit();
-        this.workspace.closeSplit();
+    /**
+     * The first window of a split closes: the second window's page becomes the
+     * tab's own. This window fades out while the split pane grows into the whole
+     * area (canvas.css `is-split-closing-main`); then this window goes to the
+     * pane's page out of sight, and once it has arrived the pane gives way to it
+     * at once, so a window is on screen throughout.
+     */
+    #closeSplitMain(tab) {
+        if (shellState.splitClosing) {
+            return;
+        }
+
+        const split = tab.split;
+        const animate = this.isFramed && !prefersReducedMotion();
+        let settled = false;
+        const settle = () => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            this.router.off?.('routeDidChange', settle);
+            if (shellState.splitClosing === 'main') {
+                shellState.splitClosing = null;
+            }
+            if (this.workspace.activeTab?.id === tab.id && this.workspace.activeTab.split) {
+                this.workspace.closeSplit();
+            }
+            if (this.isDestroying || this.isDestroyed || !this.isClosing) {
+                return;
+            }
+            this.isHandedOver = true;
+            this.isClosing = false;
+        };
+        const handOver = () => {
+            if (this.workspace.activeTab?.id !== tab.id || !this.workspace.activeTab.split) {
+                return settle();
+            }
+            if (split.title && hasMethod(this.workspace, 'updateTab')) {
+                this.workspace.updateTab(tab.id, { title: split.title });
+            }
+            if (!split.url || split.url === this.router.currentURL) {
+                return settle();
+            }
+            this.router.on?.('routeDidChange', settle);
+            later(this, settle, NEXT_PAGE_TIMEOUT_MS);
+            try {
+                this.router.transitionTo(split.url)?.catch?.(settle);
+            } catch (_) {
+                settle();
+            }
+        };
+
+        if (animate) {
+            this.isClosing = true;
+            shellState.splitClosing = 'main';
+            later(this, handOver, SPLIT_CLOSE_MS);
+            return;
+        }
+
+        handOver();
     }
 
     #closeTab(tab) {
