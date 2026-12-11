@@ -17,7 +17,8 @@
     {{#if this.isFramed}}
         {{! template-lint-disable no-invalid-interactive }}
         <header
-            class="fb-window-bar"
+            class="fb-window-bar {{if this.isLoading 'is-loading'}}"
+            aria-busy={{if this.isLoading "true"}}
             data-test-window-bar
             {{on "pointerdown" this.startDrag}}
             {{on "pointermove" this.moveDrag}}
@@ -87,7 +88,9 @@
                         {{/if}}
                     </div>
                 {{/if}}
-                <button type="button" class="fb-window-control is-close" aria-label="Close" title="Close" data-test-window-close {{on "click" this.close}}>×</button>
+                {{#if this.canClose}}
+                    <button type="button" class="fb-window-control is-close" aria-label="Close" title="Close" data-test-window-close {{on "click" this.close}}>×</button>
+                {{/if}}
             {{/if}}
         </header>
     {{/if}}

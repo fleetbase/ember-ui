@@ -40,27 +40,38 @@ class ShellState {
         return this.windowClaims > 0;
     }
 
+    /** The claims themselves, kept at once and in order; `windowClaims` follows their count. */
+    #claims = new Set();
+
     /**
      * A page layout (a table, a settings page) asks for a window frame while it
-     * is rendered. Like the canvas count, the change waits for the runloop's
-     * actions queue so it never lands mid-render.
+     * is rendered, with a token of its own (its element), and gives it back
+     * when it goes. The set changes at once, so claims and releases can never
+     * cross; the tracked count follows in the runloop's actions queue, so it
+     * never changes mid-render.
      */
-    claimWindow() {
-        schedule('actions', this, this.#adjustClaims, 1);
+    claimWindow(token = {}) {
+        this.#claims.add(token);
+        schedule('actions', this, this.#syncClaims);
+        return token;
     }
 
-    releaseWindow() {
-        schedule('actions', this, this.#adjustClaims, -1);
+    releaseWindow(token) {
+        this.#claims.delete(token);
+        schedule('actions', this, this.#syncClaims);
     }
 
-    #adjustClaims(step) {
-        this.windowClaims = Math.max(0, this.windowClaims + step);
+    #syncClaims() {
+        if (this.windowClaims !== this.#claims.size) {
+            this.windowClaims = this.#claims.size;
+        }
     }
 
     reset() {
         this.explicitLayout = 'classic';
         this.mountedCanvases = 0;
         this.isFocusMode = false;
+        this.#claims.clear();
         this.windowClaims = 0;
         this.splitMaximizedTabId = null;
     }

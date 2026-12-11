@@ -18,6 +18,23 @@ module('Integration | Component | taskbar/tab', function (hooks) {
         assert.dom('.fb-taskbar-tab-close').hasAttribute('aria-label', 'Close Orders · Table').hasAttribute('tabindex', '-1');
     });
 
+    test('the home tab: a house for its dot, pinned, no close button', async function (assert) {
+        this.tab = { id: 'home', title: 'Orders · Map', pinned: true, isHome: true };
+        await render(hbs`<Taskbar::Tab @tab={{this.tab}} />`);
+        assert.dom('.fb-taskbar-tab').hasClass('is-home').hasClass('is-pinned');
+        assert.dom('.fb-taskbar-tab-home').exists();
+        assert.dom('.fb-taskbar-tab-main > .fb-taskbar-tab-dot').doesNotExist();
+        assert.dom('[role="tab"]').includesText('Home:');
+        assert.dom('.fb-taskbar-tab-close').doesNotExist();
+    });
+
+    test('a tab whose page is on its way says so', async function (assert) {
+        this.tab = { id: 'x', title: 'X', isLoading: true };
+        await render(hbs`<Taskbar::Tab @tab={{this.tab}} />`);
+        assert.dom('.fb-taskbar-tab').hasClass('is-loading');
+        assert.dom('[role="tab"]').hasAttribute('aria-busy', 'true');
+    });
+
     test('an untitled tab, empty badges and drag styles', async function (assert) {
         this.tab = { id: 'x', badge: '' };
         await render(hbs`<Taskbar::Tab @tab={{this.tab}} @isDragging={{true}} @dropSide="before" />`);

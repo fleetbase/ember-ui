@@ -293,6 +293,22 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('.fb-window').doesNotHaveClass('is-framed');
     });
 
+    test('while the next tab loads the bar keeps the shown page and says the next is loading', async function (assert) {
+        this.workspace.shownTab = this.workspace.tabs.find((tab) => tab.id === 'scheduler');
+        this.workspace.isSwitching = true;
+        await renderPage(this);
+
+        assert.dom('[data-test-window-title]').hasText('Scheduler', 'the page on screen, not the tab just clicked');
+        assert.dom('[data-test-window-bar]').hasClass('is-loading').hasAttribute('aria-busy', 'true');
+    });
+
+    test('the home tab has no ×, unless × closes a split', async function (assert) {
+        this.workspace.activeTab.isHome = true;
+        await renderPage(this);
+        assert.dom('[data-test-window-close]').doesNotExist();
+        assert.dom('[data-test-window-bar]').doesNotHaveClass('is-loading').doesNotHaveAttribute('aria-busy');
+    });
+
     test('without a tab the bar has no controls and the title is empty', async function (assert) {
         this.workspace.activeTabId = null;
         await renderPage(this);

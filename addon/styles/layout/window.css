@@ -223,6 +223,43 @@
     touch-action: none;
 }
 
+/* The next page is loading: a sweep along the bar's foot, in the module's colour. */
+.fb-window-bar {
+    position: relative;
+}
+
+.fb-window-bar.is-loading::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--fb-module-color, var(--fb-accent)), transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: fb-window-loading 900ms ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes fb-window-loading {
+    from {
+        background-position: -40% 0;
+    }
+
+    to {
+        background-position: 140% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-window-bar.is-loading::after {
+        animation: none;
+        background: var(--fb-module-color, var(--fb-accent));
+        opacity: 0.6;
+    }
+}
+
 .fb-window.is-dragging .fb-window-bar {
     cursor: grabbing;
 }

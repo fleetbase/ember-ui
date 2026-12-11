@@ -238,6 +238,50 @@
     background-color: var(--fb-module-color);
 }
 
+/* Its page is on its way: a sweep along the tab's foot, in its module's colour (the window bar has the same). */
+.fb-taskbar-tab.is-loading::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    bottom: 3px;
+    left: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--fb-module-color, var(--fb-accent)), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: fb-taskbar-tab-loading 900ms ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes fb-taskbar-tab-loading {
+    from {
+        background-position: -50% 0;
+    }
+
+    to {
+        background-position: 150% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-taskbar-tab.is-loading::after {
+        animation: none;
+        background: var(--fb-module-color, var(--fb-accent));
+        opacity: 0.6;
+    }
+}
+
+/* The home tab (always first, never closed): a house in the module's colour for its dot. */
+.fb-taskbar-tab-home {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    background-color: var(--fb-module-color, var(--fb-accent));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.2 0.8 7.6l1.1 1.2L3 7.8V15h4v-4h2v4h4V7.8l1.1 1 1.1-1.2z'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+}
+
 .fb-taskbar-tab-pin {
     color: var(--fb-muted);
 }

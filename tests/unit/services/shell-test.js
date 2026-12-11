@@ -67,4 +67,32 @@ module('Unit | Service | shell', function (hooks) {
         assert.strictEqual(shell.state, shellState);
         assert.true(shellState.isCanvas);
     });
+
+    test('window claims are counted by token, so a release can never cross its claim', function (assert) {
+        shellState.reset();
+        const page = {};
+        const next = {};
+
+        run(() => {
+            // A page torn down and the next one drawn in one runloop, in either order.
+            shellState.releaseWindow(page);
+            shellState.claimWindow(page);
+            shellState.releaseWindow(page);
+            shellState.claimWindow(next);
+        });
+        assert.strictEqual(shellState.windowClaims, 1);
+        assert.true(shellState.hasWindow);
+
+        run(() => shellState.releaseWindow(next));
+        assert.strictEqual(shellState.windowClaims, 0, 'nothing left behind');
+        assert.false(shellState.hasWindow);
+
+        run(() => shellState.releaseWindow(next));
+        assert.strictEqual(shellState.windowClaims, 0, 'a second release changes nothing');
+
+        const token = run(() => shellState.claimWindow());
+        assert.strictEqual(shellState.windowClaims, 1, 'a claim without a token gets one');
+        run(() => shellState.releaseWindow(token));
+        assert.strictEqual(shellState.windowClaims, 0);
+    });
 });

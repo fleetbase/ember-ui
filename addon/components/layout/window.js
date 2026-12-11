@@ -154,16 +154,35 @@ export default class LayoutWindowComponent extends Component {
         return this.isFramed && this.tab?.window?.minimized === true;
     }
 
+    /**
+     * The tab whose page the window shows. A focused tab's page takes a moment
+     * to arrive; until it has, the bar keeps naming the page still on screen
+     * (and shows that the next one is loading, `isLoading`).
+     */
+    get shownTab() {
+        return this.workspace?.shownTab ?? this.tab;
+    }
+
+    /** A tab's page is on its way. */
+    get isLoading() {
+        return this.workspace?.isSwitching === true;
+    }
+
+    /** The home tab's window stays: it has no ×, unless × closes a split's first window. */
+    get canClose() {
+        return !this.tab?.isHome || this.isSplit;
+    }
+
     get title() {
-        return this.tab?.title || '';
+        return this.shownTab?.title || '';
     }
 
     get module() {
-        return this.tab?.module ?? null;
+        return this.shownTab?.module ?? null;
     }
 
     get color() {
-        return this.tab?.color ?? null;
+        return this.shownTab?.color ?? null;
     }
 
     get snapZones() {

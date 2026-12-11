@@ -23,9 +23,9 @@ export default modifier(function windowClaim(element, [enabled = true]) {
         return () => element.removeAttribute('data-window-claim');
     }
 
-    shellState.claimWindow();
+    const claim = shellState.claimWindow(element);
     return () => {
         element.removeAttribute('data-window-claim');
-        shellState.releaseWindow();
+        shellState.releaseWindow(claim);
     };
 });
