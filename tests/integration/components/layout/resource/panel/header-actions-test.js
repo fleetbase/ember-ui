@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, findAll } from '@ember/test-helpers';
+import { render, click, find, findAll } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { task } from 'ember-concurrency';
 import EmberObject from '@ember/object';
@@ -154,6 +154,7 @@ module('Integration | Component | layout/resource/panel/header-actions', functio
                 ['Duplicate', 'Archive']
             );
             assert.dom('.next-dd-menu-seperator').exists();
+            assert.false(find('.my-trigger').parentElement.contains(items[0]), "drawn out of the panel, where its window can't clip it");
 
             await click(items[1]);
             assert.deepEqual(pressed, ['archive']);

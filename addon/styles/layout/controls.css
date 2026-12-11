@@ -509,6 +509,28 @@ body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-selec
     line-height: 1.3;
 }
 
+/* An option with a title and a description under it (`.hide-from-trigger`, which the
+   trigger hides): the two stack, the description smaller and muted. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option:has(> .hide-from-trigger) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option > .hide-from-trigger {
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-current='true'] .hide-from-trigger {
+    color: inherit;
+    opacity: 0.8;
+}
+
 body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-current='true'] {
     background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
     color: var(--fb-text);
