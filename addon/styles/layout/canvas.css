@@ -288,6 +288,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     pointer-events: none;
 }
 
+/* A table page is full bleed in a window, and so is its skeleton. */
+.fb-split-pane-skeleton:has(> .ui-skeleton-window-table) {
+    padding: 0;
+}
+
 .fb-split-pane:has(.fb-split-pane-body [data-window-claim]) .fb-split-pane-map-note,
 .fb-split-pane:has(.fb-split-pane-skeleton) .fb-split-pane-map-note,
 .fb-split-pane:has(.fb-split-pane-error) .fb-split-pane-map-note {

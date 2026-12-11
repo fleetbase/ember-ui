@@ -57,7 +57,11 @@
     {{#if this.isLoading}}
         {{! Over the body while its page is on its way: the shape of the page, not a message over another window. }}
         <div class="fb-split-pane-skeleton" data-test-split-pane-skeleton>
-            <Skeleton::Page @view={{this.skeletonView}} @hideHeader={{true}} @label="Loading {{this.title}}" />
+            {{#if (eq this.skeletonView "table")}}
+                <Skeleton::WindowTable @label="Loading {{this.title}}" />
+            {{else}}
+                <Skeleton::Page @view={{this.skeletonView}} @hideHeader={{true}} @label="Loading {{this.title}}" />
+            {{/if}}
         </div>
     {{/if}}
 </section>

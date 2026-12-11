@@ -38,6 +38,22 @@ module('Integration | Component | skeleton', function (hooks) {
         assert.dom('.ui-skeleton-identity').doesNotExist();
     });
 
+    test("a window's table: its controls and filter rows and a full-bleed table, at the window's heights", async function (assert) {
+        await render(hbs`<Skeleton::WindowTable @label="Loading vehicles" />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-table').hasAttribute('aria-busy', 'true');
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading vehicles');
+        assert.dom('.ui-skeleton-window-table-controls .is-primary').exists({ count: 1 }, 'the new button, in the accent');
+        assert.dom('.ui-skeleton-window-table-filters .is-dashed').exists({ count: 1 }, 'the filter chip');
+        assert.dom('.ui-skeleton-window-table tbody tr').exists({ count: 16 });
+        assert.dom('.ui-skeleton-window-table thead .ui-skeleton-table-check').exists('a selection column');
+
+        await render(hbs`<Skeleton::WindowTable @rows={{3}} @columns={{2}} />`);
+        assert.dom('.ui-skeleton-window-table tbody tr').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-table thead th').exists({ count: 3 }, 'two columns and the selection column');
+        assert.dom('.ui-skeleton-sr-only').hasAnyText('a default label');
+    });
+
     test('table defaults and caps its counts', async function (assert) {
         await render(hbs`<Skeleton::Table />`);
         assert.dom('.ui-skeleton-table tbody tr').exists({ count: 8 });

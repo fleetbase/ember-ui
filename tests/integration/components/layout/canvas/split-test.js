@@ -238,7 +238,7 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} />`);
             assert.dom('[data-test-pane-title]').hasText('Scheduler');
             assert.dom('[data-test-pane-subtitle]').hasText('loading…');
-            assert.dom('[data-test-split-pane-skeleton] .ui-skeleton-page').hasAttribute('data-skeleton-view', 'table', "a list's shape while it loads");
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-table', "a window's table while it loads");
             assert.dom('[data-test-split-map-note]').doesNotExist();
 
             this.setSplit({ ...SPLIT, title: null });

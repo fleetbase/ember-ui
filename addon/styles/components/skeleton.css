@@ -523,3 +523,116 @@ body[data-theme='dark'] .ui-skeleton-tabs {
     align-items: center;
     gap: 0.375rem;
 }
+
+/* ── Window table (Map-Canvas+) ──
+   A table page as a window draws it, edge to edge: the 52px controls row, the 48px
+   filter row on the subtle fill, a 34px header and 40px rows with the window's rules.
+   Blocks are tints of the window's text so they sit on its surface in either theme. */
+
+.ui-skeleton-window-table {
+    --ui-skeleton-window-block: color-mix(in srgb, var(--fb-text, #e5e7eb) 9%, transparent);
+    --ui-skeleton-window-shine: color-mix(in srgb, var(--fb-text, #e5e7eb) 6%, transparent);
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--fb-surface, transparent);
+}
+
+.ui-skeleton-window-table .ui-skeleton,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton {
+    background-color: var(--ui-skeleton-window-block);
+}
+
+.ui-skeleton-window-table .ui-skeleton::after,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton::after {
+    background: linear-gradient(90deg, transparent, var(--ui-skeleton-window-shine), transparent);
+}
+
+.ui-skeleton-window-table-controls,
+.ui-skeleton-window-table-filters {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 0 18px;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-table-controls {
+    height: 52px;
+    gap: 4px;
+}
+
+.ui-skeleton-window-table-filters {
+    height: 48px;
+    background-color: var(--fb-subtle, transparent);
+}
+
+.ui-skeleton-window-table-spacer {
+    flex: 1;
+    min-width: 0;
+}
+
+.ui-skeleton-window-table .ui-skeleton.is-control {
+    height: 30px;
+    border-radius: 9px;
+}
+
+/* The search field gives way first when the window is narrow, as the real one does. */
+.ui-skeleton-window-table .ui-skeleton.is-search {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.ui-skeleton-window-table .ui-skeleton.is-primary,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton.is-primary {
+    background-color: color-mix(in srgb, var(--fb-accent, #3b82f6) 32%, transparent);
+}
+
+.ui-skeleton-window-table .ui-skeleton.is-dashed,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton.is-dashed {
+    border: 1px dashed var(--fb-border, #2d3748);
+    background-color: transparent;
+}
+
+.ui-skeleton-window-table-grid {
+    flex: 1;
+    min-height: 0;
+}
+
+.ui-skeleton-window-table .ui-skeleton-table th,
+.ui-skeleton-window-table .ui-skeleton-table td,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton-table th,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton-table td {
+    padding: 0 8px;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-table .ui-skeleton-table th,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton-table th {
+    height: 34px;
+    background-color: var(--fb-subtle, transparent);
+}
+
+.ui-skeleton-window-table .ui-skeleton-table td {
+    height: 40px;
+}
+
+.ui-skeleton-window-table .ui-skeleton-table .ui-skeleton-table-check {
+    width: 40px;
+    padding: 0 12px 0 8px;
+}
+
+.ui-skeleton-window-table .ui-skeleton-table .ui-skeleton-table-check .ui-skeleton {
+    border-radius: 4px;
+}
+
+.ui-skeleton-window-table .ui-skeleton-table th .ui-skeleton {
+    height: 8px;
+}
+
+.ui-skeleton-window-table .ui-skeleton-table td .ui-skeleton-text {
+    height: 10px;
+}
