@@ -25,9 +25,18 @@ const RANGE_FORMATS = {
     eventTimeFormat: { hour: 'numeric', minute: '2-digit' },
 };
 
-/** The label formats, as formatters pinned to the zone the browser's clock runs in. */
+/**
+ * The label formats, as formatters pinned to the zone the browser's clock runs
+ * in; none (the calendar's own) if this Intl cannot format in that zone.
+ */
 export function clockFormats(locale) {
     const timeZone = browserTimezone();
+    try {
+        new Intl.DateTimeFormat(locale, { timeZone });
+    } catch {
+        return {};
+    }
+
     const formats = {};
     for (const [key, options] of Object.entries(LABEL_FORMATS)) {
         const intl = new Intl.DateTimeFormat(locale, { ...options, timeZone });

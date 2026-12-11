@@ -374,6 +374,21 @@ module('Integration | Component | event-calendar', function (hooks) {
             assert.strictEqual(typeof formats.dayHeaderFormat(a), 'string');
         });
 
+        test('an Intl that cannot format in the clock zone leaves the labels to the calendar', function (assert) {
+            const RealDateTimeFormat = Intl.DateTimeFormat;
+            Intl.DateTimeFormat = function (locale, options) {
+                if (options?.timeZone) {
+                    throw new RangeError('Invalid timeZoneName');
+                }
+                return new RealDateTimeFormat(locale, options);
+            };
+            try {
+                assert.deepEqual(clockFormats('en-US'), {});
+            } finally {
+                Intl.DateTimeFormat = RealDateTimeFormat;
+            }
+        });
+
         test('no zone, or an unknown one, leaves the calendar local', async function (assert) {
             this.setProperties({ timeZone: 'Nowhere/Else', view: 'timeGridDay', date: new Date(2026, 2, 12), events: [{ id: 'a', start: new Date(2026, 2, 12, 9) }] });
             await render(TEMPLATE);
