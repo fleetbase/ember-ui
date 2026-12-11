@@ -26,7 +26,7 @@
     <Layout::Canvas::PaneHeader @title={{this.title}} @subtitle={{this.subtitle}} data-test-split-pane-header>
         <:controls>
             {{! The pane's page's own controls (Layout::Window::Controls) land here. }}
-            <div class="fb-window-controls" data-test-split-pane-controls {{did-insert this.registerControlsSlot}} {{will-destroy this.unregisterControlsSlot}}></div>
+            <Layout::Window::ControlsSlot data-test-split-pane-controls @onInsert={{this.registerControlsSlot}} @onDestroy={{this.unregisterControlsSlot}} />
         </:controls>
         <:default>
             {{#if this.isRecord}}

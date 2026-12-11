@@ -1,0 +1,23 @@
+{{! Where a page's own controls (Layout::Window::Controls) land, and the ⋯ they fold into when they do not fit (window.css). }}
+<div
+    class="fb-window-overflow {{if this.isFolded 'is-folded'}} {{if this.isOpen 'is-open'}}"
+    data-test-window-overflow
+    {{did-insert this.observe}}
+    {{will-destroy this.unobserve}}
+    {{on "focusout" this.onFocusOut}}
+    {{on "keydown" this.onKeydown}}
+>
+    {{#if this.isFolded}}
+        <button
+            type="button"
+            class="fb-window-control fb-window-overflow-toggle"
+            aria-label="Page controls"
+            title="Page controls"
+            aria-haspopup="true"
+            aria-expanded={{if this.isOpen "true" "false"}}
+            data-test-window-overflow-toggle
+            {{on "click" this.toggle}}
+        >⋯</button>
+    {{/if}}
+    <div class="fb-window-controls" ...attributes {{did-insert @onInsert}} {{will-destroy @onDestroy}}></div>
+</div>

@@ -4,6 +4,7 @@ import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
 import { inject as service } from '@ember/service';
 import { initials, modifierKeyLabel } from '../../utils/shell';
+import { userTimezone } from '../../utils/zoned-time';
 
 export const THEMES = Object.freeze([
     { value: 'light', label: 'Light' },
@@ -188,7 +189,8 @@ export default class LayoutTopBarComponent extends Component {
     }
 
     get currentTimezone() {
-        return this.currentUser.getOption('timezone') || this.currentUser.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+        // The same zone every calendar shows (utils/zoned-time).
+        return userTimezone(this.currentUser);
     }
 
     get themes() {

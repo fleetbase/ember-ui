@@ -393,7 +393,8 @@ export default class LayoutWindowComponent extends Component {
     // ── Dragging the title bar ─────────────────────────────────────────
 
     @action startDrag(event) {
-        if (event.button !== 0 || !this.tab || this.isSplit || event.target.closest('button')) {
+        // Not from a button, nor from a page's controls (they may be text, a field, a segment).
+        if (event.button !== 0 || !this.tab || this.isSplit || event.target.closest('button, .fb-window-controls')) {
             return;
         }
 

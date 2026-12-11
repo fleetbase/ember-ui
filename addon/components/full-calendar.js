@@ -5,6 +5,7 @@ import { classify } from '@ember/string';
 import { Calendar } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import { isValidTimezone, toWallClock } from '../utils/zoned-time';
 
 export default class FullCalendarComponent extends Component {
     /**
@@ -57,6 +58,9 @@ export default class FullCalendarComponent extends Component {
             },
             ...(this.args.height ? { height: this.args.height } : {}),
             ...(this.args.firstDay !== undefined ? { firstDay: this.args.firstDay } : {}),
+            // `@timeZone`: the zone the event dates are wall-clock times in (`toWallClock`);
+            // today follows it, not the browser's. Read on each call, so a new zone takes.
+            ...(this.args.timeZone ? { now: () => this.now() } : {}),
         });
 
         // trigger callback on initialize
@@ -69,6 +73,12 @@ export default class FullCalendarComponent extends Component {
 
         // listen for events
         this.createCalendarEventListeners();
+    }
+
+    /** Now on a clock in `@timeZone` (as it is when that is no zone). */
+    now() {
+        const timeZone = this.args.timeZone;
+        return isValidTimezone(timeZone) ? toWallClock(new Date(), timeZone) : new Date();
     }
 
     triggerCalendarEvent(eventName, ...params) {

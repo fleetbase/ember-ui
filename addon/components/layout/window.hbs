@@ -31,7 +31,7 @@
                 <span class="fb-window-sub" data-test-window-module>{{this.module}}</span>
             {{/if}}
             {{! A page's own controls (Layout::Window::Controls) land here. }}
-            <div class="fb-window-controls" data-test-window-controls {{did-insert this.registerControlsSlot}} {{will-destroy this.unregisterControlsSlot}}></div>
+            <Layout::Window::ControlsSlot data-test-window-controls @onInsert={{this.registerControlsSlot}} @onDestroy={{this.unregisterControlsSlot}} />
             <span class="fb-window-spacer"></span>
             {{#if this.hasControls}}
                 {{#if this.canDock}}

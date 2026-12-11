@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, findAll, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
 const CALENDAR = '#fleetbase-full-calendar';
 
@@ -28,6 +29,18 @@ module('Integration | Component | full-calendar', function (hooks) {
         // FullCalendar attaches document-level listeners; destroying it keeps a later test in the
         // same run from inheriting them (the same failure mode seen with Leaflet).
         calendar?.destroy();
+    });
+
+    test('@timeZone: today is now on a clock in that zone', async function (assert) {
+        this.set('timeZone', 'Pacific/Kiritimati');
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @timeZone={{this.timeZone}} />`);
+
+        const now = calendar.getOption('now')();
+        const expected = toWallClock(new Date(), 'Pacific/Kiritimati');
+        assert.true(Math.abs(now - expected) < 5000, 'the zone, not the browser');
+
+        this.set('timeZone', 'Nowhere/Else');
+        assert.true(Math.abs(calendar.getOption('now')() - new Date()) < 5000, 'an unknown zone is the browser');
     });
 
     test('it renders a month calendar', async function (assert) {

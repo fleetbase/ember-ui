@@ -253,16 +253,16 @@
 }
 
 /* ── A page's own controls (Layout::Window::Controls) ──────────────────
-   Between the title and the system controls, after a rule; gone while empty,
-   and in windows too narrow to hold them beside the title. */
-.fb-window-bar {
-    container: fb-window-bar / inline-size;
+   Between the title and the system controls, after a rule; gone while empty.
+   They keep their width, the title gives way; when it would give way past
+   readable they fold into ⋯ (controls-slot.js measures it). */
+.fb-window-overflow {
+    display: contents;
 }
 
 .fb-window-controls {
     display: flex;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: none;
     align-items: center;
 }
 
@@ -279,10 +279,45 @@
     background: var(--fb-border);
 }
 
-@container fb-window-bar (max-width: 560px) {
-    .fb-window-controls {
-        display: none;
-    }
+.fb-window-overflow.is-folded {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.fb-window-overflow.is-folded .fb-window-controls {
+    display: none;
+}
+
+/* Open: the controls as a menu card under ⋯, a group to a row. */
+.fb-window-overflow.is-folded.is-open .fb-window-controls:not(:empty) {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: max-content;
+    max-width: 320px;
+    padding: 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    cursor: default;
+}
+
+.fb-window-overflow.is-open .fb-window-controls::before {
+    display: none;
+}
+
+.fb-window-overflow.is-open .fb-window-controls-group {
+    flex-wrap: wrap;
+    overflow: visible;
 }
 
 .fb-window-controls-group {

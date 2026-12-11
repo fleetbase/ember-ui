@@ -3,6 +3,8 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, settled, clearRender, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { DayGrid } from '@event-calendar/core';
+import { floatingString, offsetString, toWallClock, zoneOffsetMinutes } from '@fleetbase/ember-ui/utils/zoned-time';
+import { clockFormats } from '@fleetbase/ember-ui/components/event-calendar';
 
 const RESOURCES = [
     { id: 'drv_1', title: 'Alex Driver' },
@@ -54,6 +56,7 @@ module('Integration | Component | event-calendar', function (hooks) {
             @locale={{this.locale}}
             @scrollTime={{this.scrollTime}}
             @date={{this.date}}
+            @timeZone={{this.timeZone}}
             @options={{this.options}}
             @onEventClick={{this.onEventClick}}
             @onDateClick={{this.onDateClick}}
@@ -304,6 +307,79 @@ module('Integration | Component | event-calendar', function (hooks) {
             await settled();
 
             assert.strictEqual(option('dayMaxEvents'), 5);
+        });
+    });
+
+    module('@timeZone', function () {
+        const wall = (date) => floatingString(date);
+
+        test('wall-clock dates are placed as given and now follows the zone, not the browser', async function (assert) {
+            const zone = 'Asia/Kathmandu';
+            this.setProperties({
+                timeZone: zone,
+                view: 'timeGridDay',
+                date: new Date(2026, 2, 12),
+                events: [
+                    { id: 'a', title: 'A', start: new Date(2026, 2, 12, 9, 15), end: new Date(2026, 2, 12, 10, 0) },
+                    { id: 'b', title: 'B', start: '2026-03-12T11:00:00' },
+                ],
+            });
+            await render(TEMPLATE);
+
+            assert.strictEqual(option('timeZone'), offsetString(zoneOffsetMinutes(zone)), "the zone's offset now");
+            const [a, b] = calendar.getEvents();
+            assert.strictEqual(wall(a.start), '2026-03-12T09:15:00', 'a wall-clock Date, as given');
+            assert.strictEqual(wall(a.end), '2026-03-12T10:00:00');
+            assert.strictEqual(wall(b.start), '2026-03-12T11:00:00', 'a floating string, as given');
+            assert.strictEqual(wall(option('date')).slice(0, 10), '2026-03-12');
+
+            this.set('timeZone', 'America/New_York');
+            this.set('events', [{ id: 'a', title: 'A', start: new Date(2026, 2, 12, 9, 15) }]);
+            await settled();
+            assert.strictEqual(option('timeZone'), offsetString(zoneOffsetMinutes('America/New_York')));
+            assert.strictEqual(wall(calendar.getEvents()[0].start), '2026-03-12T09:15:00', 'a new zone moves nothing given after it');
+        });
+
+        test('without a date it opens on today in the zone', async function (assert) {
+            this.setProperties({ timeZone: 'Pacific/Kiritimati', view: 'timeGridDay' });
+            await render(TEMPLATE);
+
+            assert.strictEqual(wall(option('date')).slice(0, 10), wall(toWallClock(new Date(), 'Pacific/Kiritimati')).slice(0, 10));
+        });
+
+        test("where Intl misnames the clock's zone, labels are formatted in the clock's", async function (assert) {
+            const named = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const realOffset = Date.prototype.getTimezoneOffset;
+            // A clock at +08:00, or -05:00 where Intl's zone is +08:00 itself.
+            const clock = zoneOffsetMinutes(named) === 480 ? -300 : 480;
+            Date.prototype.getTimezoneOffset = () => -clock;
+            try {
+                this.setProperties({ view: 'timeGridDay', date: new Date(2026, 2, 12) });
+                await render(TEMPLATE);
+                const instant = new Date('2026-03-12T01:30:00Z');
+                const zone = clock === 480 ? 'Etc/GMT-8' : 'Etc/GMT+5';
+                const expected = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(instant);
+                assert.strictEqual(option('slotLabelFormat')(instant), expected);
+                assert.strictEqual(typeof option('titleFormat'), 'function');
+            } finally {
+                Date.prototype.getTimezoneOffset = realOffset;
+            }
+        });
+
+        test('the clock formats: labels, and ranges either way round', function (assert) {
+            const formats = clockFormats('en-US');
+            const a = new Date('2026-03-12T01:30:00Z');
+            const b = new Date('2026-03-14T01:30:00Z');
+            assert.strictEqual(formats.titleFormat(a, b), formats.titleFormat(b, a));
+            assert.strictEqual(typeof formats.dayHeaderFormat(a), 'string');
+        });
+
+        test('no zone, or an unknown one, leaves the calendar local', async function (assert) {
+            this.setProperties({ timeZone: 'Nowhere/Else', view: 'timeGridDay', date: new Date(2026, 2, 12), events: [{ id: 'a', start: new Date(2026, 2, 12, 9) }] });
+            await render(TEMPLATE);
+
+            assert.strictEqual(option('timeZone'), 'local');
+            assert.strictEqual(wall(calendar.getEvents()[0].start), '2026-03-12T09:00:00');
         });
     });
 

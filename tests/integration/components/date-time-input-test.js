@@ -173,4 +173,31 @@ module('Integration | Component | date-time-input', function (hooks) {
 
         assert.dom('[aria-label="Date Input"]').hasValue('');
     });
+
+    module('@timeZone', function () {
+        test('an instant shows on a clock in the zone, and a typed time is the instant it means there', async function (assert) {
+            const changes = [];
+            this.setProperties({ value: '2026-06-18T03:15:00Z', onChange: (instant, dateTime) => changes.push([instant.toISOString(), dateTime]) });
+
+            await render(hbs`<DateTimeInput @value={{this.value}} @timeZone="Asia/Kathmandu" @onChange={{this.onChange}} />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('2026-06-18');
+            assert.dom('[aria-label="Time Input"]').hasValue('09:00', 'Kathmandu is +05:45');
+
+            await fillIn('[aria-label="Time Input"]', '10:30');
+            assert.deepEqual(changes, [['2026-06-18T04:45:00.000Z', '2026-06-18 10:30']]);
+        });
+
+        test('a Date is an instant too; anything else is empty', async function (assert) {
+            this.set('value', new Date('2026-06-18T23:30:00Z'));
+            await render(hbs`<DateTimeInput @value={{this.value}} @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('2026-06-18');
+            assert.dom('[aria-label="Time Input"]').hasValue('19:30');
+
+            await render(hbs`<DateTimeInput @value={{42}} @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('');
+
+            await render(hbs`<DateTimeInput @value="nope" @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Time Input"]').hasValue('');
+        });
+    });
 });

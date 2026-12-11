@@ -2,7 +2,8 @@
     class="fleetbase-event-calendar"
     ...attributes
     {{did-insert this.setup}}
-    {{did-update this.update
+    {{did-update
+        this.update
         @view
         @resources
         @events
@@ -20,6 +21,7 @@
         @scrollTime
         @nowIndicator
         @date
+        @timeZone
         @eventContent
         @resourceLabelContent
         @dayCellContent

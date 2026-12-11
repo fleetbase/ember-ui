@@ -4,6 +4,41 @@ import { action } from '@ember/object';
 import { scheduleOnce } from '@ember/runloop';
 import { createCalendar, destroyCalendar, ResourceTimeline, ResourceTimeGrid, TimeGrid, DayGrid, List, Interaction } from '@event-calendar/core';
 import '@event-calendar/core/index.css';
+import { browserTimezone, floatingString, intlMatchesClock, isValidTimezone, offsetString, toWallClock, zoneOffsetMinutes } from '../utils/zoned-time';
+
+/**
+ * The library's own label formats (its defaults), for browsers whose `Intl` names
+ * another zone than their clock runs in: there they are given as formatters in
+ * the clock's zone (`clockFormats`). Ranges are formatted as ranges.
+ */
+const LABEL_FORMATS = {
+    dayHeaderFormat: { weekday: 'short', month: 'numeric', day: 'numeric' },
+    dayHeaderAriaLabelFormat: { dateStyle: 'full' },
+    slotLabelFormat: { hour: 'numeric', minute: '2-digit' },
+    dayCellFormat: { day: 'numeric' },
+    dayPopoverFormat: { month: 'long', day: 'numeric', year: 'numeric' },
+    listDayFormat: { weekday: 'long' },
+    listDaySideFormat: { year: 'numeric', month: 'long', day: 'numeric' },
+};
+const RANGE_FORMATS = {
+    titleFormat: { year: 'numeric', month: 'short', day: 'numeric' },
+    eventTimeFormat: { hour: 'numeric', minute: '2-digit' },
+};
+
+/** The label formats, as formatters pinned to the zone the browser's clock runs in. */
+export function clockFormats(locale) {
+    const timeZone = browserTimezone();
+    const formats = {};
+    for (const [key, options] of Object.entries(LABEL_FORMATS)) {
+        const intl = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+        formats[key] = (date) => intl.format(date);
+    }
+    for (const [key, options] of Object.entries(RANGE_FORMATS)) {
+        const intl = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+        formats[key] = (start, end) => (start <= end ? intl.formatRange(start, end) : intl.formatRange(end, start));
+    }
+    return formats;
+}
 
 /**
  * EventCalendar component wrapping @event-calendar/core (MIT licensed).
@@ -41,6 +76,13 @@ import '@event-calendar/core/index.css';
  * ```
  *
  * The `@options` arg is merged last, allowing full override of any option.
+ *
+ * Time zones: `@timeZone` (an IANA zone, e.g. the user's from `userTimezone`)
+ * is the zone the calendar shows. Give it wall-clock Dates in that zone
+ * (`toWallClock` from `utils/zoned-time`) for event start/end and `@date`; it
+ * places them as given, and its now line and today follow that zone, not the
+ * browser's. What it hands back (a drop, a clicked slot, `dateFromPoint`) is
+ * wall-clock in that zone too: `fromWallClock` turns it into the instant.
  *
  * Callback args:
  *   @onEventDrop(info)        — info.event, info.oldResource, info.newResource, info.revert
@@ -195,9 +237,13 @@ export default class EventCalendarComponent extends Component {
         } = this.args;
 
         const base = {
+            // Where Intl misnames the clock's zone, labels in the clock's zone.
+            ...(intlMatchesClock() ? {} : clockFormats(locale)),
+            // The zone first: the dates after it are read in it.
+            ...this._zoneOption(),
             view: view ?? 'resourceTimelineDay',
             resources: resources ?? [],
-            events: events ?? [],
+            events: this._zonedEvents(events ?? []),
             editable: editable !== false,
             // No `droppable` here: @event-calendar/core has no such option (it configures
             // external drag-and-drop through the Interaction plugin and `editable`), so the
@@ -220,7 +266,12 @@ export default class EventCalendarComponent extends Component {
         if (slotDuration !== undefined) base.slotDuration = slotDuration;
         if (slotLabelInterval !== undefined) base.slotLabelInterval = slotLabelInterval;
         if (slotWidth !== undefined) base.slotWidth = slotWidth;
-        if (date !== undefined) base.date = date;
+        if (date !== undefined) {
+            base.date = this._zonedDate(date);
+        } else if (this._timeZone) {
+            // Today in the zone, not the browser's.
+            base.date = floatingString(toWallClock(new Date(), this._timeZone)).slice(0, 10);
+        }
 
         // Wire up callback args (@onEventDrop → eventDrop option)
         for (const name of this.callbackOptions) {
@@ -251,6 +302,12 @@ export default class EventCalendarComponent extends Component {
             return;
         }
 
+        // The zone before the dates read in it: a zone set after them would move them.
+        const zone = this._zoneOption();
+        if (zone.timeZone) {
+            this._setOption('timeZone', zone.timeZone);
+        }
+
         const dynamicKeys = [
             'view',
             'resources',
@@ -270,7 +327,7 @@ export default class EventCalendarComponent extends Component {
 
         for (const key of dynamicKeys) {
             if (this.args[key] !== undefined) {
-                this._setOption(key, this.args[key]);
+                this._setOption(key, this._zonedArg(key, this.args[key]));
             }
         }
 
@@ -295,6 +352,54 @@ export default class EventCalendarComponent extends Component {
                 this._setOption(key, value);
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Time zone
+    // -------------------------------------------------------------------------
+
+    /** `@timeZone` when it is a zone `Intl` knows. */
+    get _timeZone() {
+        return isValidTimezone(this.args.timeZone) ? this.args.timeZone : null;
+    }
+
+    /**
+     * The calendar's own zone: the offset `@timeZone` has now, which moves its
+     * now line and today there. (The library takes offsets, not zone names; the
+     * dates themselves come as wall-clock times, so daylight-saving changes
+     * inside the range shift nothing.)
+     */
+    _zoneOption() {
+        return this._timeZone ? { timeZone: offsetString(zoneOffsetMinutes(this._timeZone)) } : {};
+    }
+
+    /**
+     * A wall-clock Date as a floating time ('2026-05-04T09:30:00'), which the
+     * library places as written under any zone; anything else as it is.
+     */
+    _zonedDate(value) {
+        return this._timeZone && value instanceof Date ? floatingString(value) : value;
+    }
+
+    _zonedEvents(events) {
+        if (!this._timeZone) {
+            return events;
+        }
+        return events.map((event) => {
+            if (!(event?.start instanceof Date) && !(event?.end instanceof Date)) {
+                return event;
+            }
+            const zoned = { ...event };
+            if ('start' in event) zoned.start = this._zonedDate(event.start);
+            if ('end' in event) zoned.end = this._zonedDate(event.end);
+            return zoned;
+        });
+    }
+
+    _zonedArg(key, value) {
+        if (key === 'events') return this._zonedEvents(value);
+        if (key === 'date') return this._zonedDate(value);
+        return value;
     }
 
     /**

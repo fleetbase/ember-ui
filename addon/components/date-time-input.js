@@ -2,7 +2,16 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { parse, parseISO, format, isValid } from 'date-fns';
+import { fromWallClock, isValidTimezone, toWallClock } from '../utils/zoned-time';
 
+/**
+ * A date and a time field.
+ *
+ * With `@timeZone` (an IANA zone, e.g. the user's from `userTimezone`) the
+ * value is an instant (a Date, or an ISO string with its offset): the fields
+ * show it on a clock in that zone, and what they hand back is the instant
+ * the typed time means there. Without it, the fields are the browser's.
+ */
 export default class DateTimeInputComponent extends Component {
     @tracked timeFormat = 'HH:mm';
     @tracked dateFormat = 'yyyy-MM-dd';
@@ -16,11 +25,21 @@ export default class DateTimeInputComponent extends Component {
         this.syncValue(this.args.value);
     }
 
+    get timeZone() {
+        return isValidTimezone(this.args.timeZone) ? this.args.timeZone : null;
+    }
+
     syncValue(value) {
-        const parsedValue = this.parseValue(value);
+        const parsedValue = this.timeZone ? this.parseInstant(value) : this.parseValue(value);
 
         this.date = parsedValue ? format(parsedValue, this.dateFormat) : null;
         this.time = parsedValue ? format(parsedValue, this.timeFormat) : null;
+    }
+
+    /** An instant, on a clock in `@timeZone`. */
+    parseInstant(value) {
+        const instant = value instanceof Date ? value : typeof value === 'string' ? parseISO(value) : null;
+        return instant && isValid(instant) ? toWallClock(instant, this.timeZone) : null;
     }
 
     parseValue(value) {
@@ -85,6 +104,10 @@ export default class DateTimeInputComponent extends Component {
         }
 
         const dateTime = format(dateTimeInstance, dateTimeFormat);
+        if (this.timeZone) {
+            // The typed time is on the zone's clock; hand back the instant it means.
+            dateTimeInstance = fromWallClock(dateTimeInstance, this.timeZone);
+        }
 
         if (typeof onUpdate === 'function') {
             onUpdate(dateTimeInstance, dateTime);

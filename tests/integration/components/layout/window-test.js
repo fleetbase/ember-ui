@@ -8,6 +8,36 @@ import { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/co
 import { RouterStub, setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
 import { WorkspaceStub } from '../../../helpers/workspace-stub';
 
+/**
+ * Stands in for ResizeObserver, so a test says when the bar has resized: a
+ * page out of sight (a test runner in the background) runs no observers.
+ */
+function stubResizeObserver(hooks) {
+    let real;
+    hooks.beforeEach(function () {
+        real = window.ResizeObserver;
+        const observers = (this.resizeObservers = []);
+        window.ResizeObserver = class {
+            constructor(callback) {
+                this.callback = callback;
+                observers.push(this);
+            }
+            observe() {}
+            disconnect() {
+                observers.splice(observers.indexOf(this), 1);
+            }
+        };
+        this.resized = async () => {
+            await settled();
+            observers.forEach((observer) => observer.callback([]));
+            await settled();
+        };
+    });
+    hooks.afterEach(function () {
+        window.ResizeObserver = real;
+    });
+}
+
 /** A page that claims the frame, as a table layout does. */
 const PAGE = hbs`
     <div class="area" style="position: relative; width: 1000px; height: 600px">
@@ -38,6 +68,7 @@ async function dragBar(x, y, { drop = true } = {}) {
 module('Integration | Component | layout/window (D)', function (hooks) {
     setupRenderingTest(hooks);
     setupShellStubs(hooks);
+    stubResizeObserver(hooks);
 
     hooks.beforeEach(function () {
         shellState.reset();
@@ -103,12 +134,110 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('[data-test-window-controls] [data-test-today]').hasText('Today');
         assert.dom('.fb-window-body [data-test-today]').doesNotExist('not in the page');
         const bar = [...find('[data-test-window-bar]').children];
-        assert.true(bar.indexOf(find('[data-test-window-controls]')) < bar.indexOf(find('.fb-window-spacer')), 'between the title and the system controls');
+        assert.true(bar.indexOf(find('[data-test-window-overflow]')) > bar.indexOf(find('[data-test-window-title]')), 'after the title');
+        assert.true(bar.indexOf(find('[data-test-window-overflow]')) < bar.indexOf(find('.fb-window-spacer')), 'before the system controls');
+        assert.dom('[data-test-window-controls]').isVisible('the bar holds them');
+        assert.dom('[data-test-window-overflow-toggle]').doesNotExist('so there is no ⋯');
 
         this.set('show', false);
         await settled();
         assert.dom('[data-test-window-controls]').hasNoText().exists({ count: 1 });
         assert.dom('[data-test-today]').doesNotExist();
+    });
+
+    test('where they do not fit beside the title they fold into ⋯, which opens them as a menu and closes on Escape or when the focus leaves', async function (assert) {
+        this.set('claims', true);
+        this.set('width', 420);
+        await render(hbs`
+            <div class="area" style="position: relative; width: {{this.width}}px; height: 600px">
+                <Layout::Window>
+                    <div class="page" {{window-claim this.claims}}>
+                        <Layout::Window::Controls>
+                            <button type="button" class="fb-window-tool" data-test-today>Today</button>
+                            <span class="fb-window-label" style="width: 400px" data-test-range>May 4 – 10</span>
+                        </Layout::Window::Controls>
+                        <button type="button" data-test-outside>Outside</button>
+                    </div>
+                </Layout::Window>
+            </div>
+        `);
+        await waitFor('[data-test-window-overflow-toggle]');
+
+        assert.dom('[data-test-window-controls]').isNotVisible('too narrow to hold them');
+        assert.dom('[data-test-window-overflow-toggle]').isVisible().hasAttribute('aria-expanded', 'false');
+
+        await click('[data-test-window-overflow-toggle]');
+        assert.dom('[data-test-window-overflow-toggle]').hasAttribute('aria-expanded', 'true');
+        assert.dom('[data-test-window-overflow]').hasClass('is-open');
+        assert.dom('[data-test-today]').isVisible('open under ⋯');
+
+        const bar = find('[data-test-window-bar]');
+        const rect = find('[data-test-range]').getBoundingClientRect();
+        await triggerEvent('[data-test-range]', 'pointerdown', { button: 0, pointerId: 1, clientX: rect.left + 2, clientY: rect.top + 2 });
+        await triggerEvent(bar, 'pointermove', { pointerId: 1, clientX: rect.left + 5, clientY: rect.top + 200 });
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging', 'a press in the controls does not drag the window');
+        await triggerEvent(bar, 'pointerup', { pointerId: 1 });
+
+        await triggerKeyEvent('[data-test-today]', 'keydown', 'Enter');
+        assert.dom('[data-test-window-overflow]').hasClass('is-open', 'only Escape closes it from the keyboard');
+        await triggerKeyEvent('[data-test-today]', 'keydown', 'Escape');
+        assert.dom('[data-test-window-overflow]').doesNotHaveClass('is-open');
+        assert.dom('[data-test-window-overflow-toggle]').isFocused('focus goes back to ⋯');
+        await triggerKeyEvent('[data-test-window-overflow-toggle]', 'keydown', 'Escape');
+        assert.dom('[data-test-window-overflow]').doesNotHaveClass('is-open', 'Escape when closed does nothing');
+
+        await click('[data-test-window-overflow-toggle]');
+        await focus('[data-test-today]');
+        assert.dom('[data-test-window-overflow]').hasClass('is-open', 'the focus moving inside keeps it open');
+        await focus('[data-test-outside]');
+        assert.dom('[data-test-window-overflow]').doesNotHaveClass('is-open', 'the focus leaving closes it');
+        assert.dom('[data-test-window-controls]').isNotVisible();
+
+        await focus('[data-test-window-overflow-toggle]');
+        await focus('[data-test-outside]');
+        assert.dom('[data-test-window-overflow]').doesNotHaveClass('is-open', 'closed stays closed');
+
+        await click('[data-test-window-overflow-toggle]');
+        this.set('width', 1000);
+        await this.resized();
+        assert.dom('[data-test-window-controls]').isVisible('room again: back in the bar');
+        assert.dom('[data-test-window-overflow]').doesNotHaveClass('is-open', 'and the menu is gone');
+
+        this.set('width', 420);
+        await this.resized();
+        assert.dom('[data-test-window-overflow-toggle]').exists('folded again');
+        this.set('width', 440);
+        await this.resized();
+        assert.dom('[data-test-window-overflow-toggle]').exists('still short of the room they need');
+    });
+
+    test('a long title gives way to the controls until it would no longer read', async function (assert) {
+        this.set('claims', true);
+        this.workspace.tabs[0].title = 'A rather long page title that will not fit beside its controls in this window';
+        await render(hbs`
+            <div class="area" style="position: relative; width: 600px; height: 600px">
+                <Layout::Window>
+                    <div class="page" {{window-claim this.claims}}>
+                        <Layout::Window::Controls><span class="fb-window-label" style="width: 200px" data-test-range>Range</span></Layout::Window::Controls>
+                    </div>
+                </Layout::Window>
+            </div>
+        `);
+        await this.resized();
+        assert.dom('[data-test-window-overflow-toggle]').doesNotExist('the title truncates, the controls stay');
+        assert.dom('[data-test-range]').isVisible();
+        assert.true(find('[data-test-window-title]').clientWidth >= 96, 'and the title still reads');
+    });
+
+    test('a narrow window with no page controls shows no ⋯', async function (assert) {
+        this.set('claims', true);
+        await render(hbs`
+            <div class="area" style="position: relative; width: 420px; height: 600px">
+                <Layout::Window><div class="page" {{window-claim this.claims}}>Page</div></Layout::Window>
+            </div>
+        `);
+        await this.resized();
+        assert.dom('[data-test-window-overflow-toggle]').doesNotExist();
     });
 
     test('without a window bar the controls render nowhere, or in place with @inPlace', async function (assert) {
