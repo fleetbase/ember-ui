@@ -4,6 +4,7 @@
     {{#if @subtitle}}
         <span class="fb-pane-header-subtitle" data-test-pane-subtitle>{{@subtitle}}</span>
     {{/if}}
+    {{yield to="controls"}}
     <div class="fb-pane-header-spacer"></div>
     {{yield}}
 </div>

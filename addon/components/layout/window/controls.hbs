@@ -1,0 +1,7 @@
+{{#if this.target}}
+    {{#in-element this.target insertBefore=null}}
+        <div class="fb-window-controls-group" role="group" aria-label={{or @label "Page controls"}} data-test-window-controls-group ...attributes>{{yield}}</div>
+    {{/in-element}}
+{{else if @inPlace}}
+    <div class="fb-window-controls-group is-in-place" role="group" aria-label={{or @label "Page controls"}} data-test-window-controls-group ...attributes>{{yield}}</div>
+{{/if}}

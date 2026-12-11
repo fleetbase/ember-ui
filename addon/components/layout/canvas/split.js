@@ -6,6 +6,7 @@ import { getOwner } from '@ember/application';
 import { schedule } from '@ember/runloop';
 import { bootSplitPane, destroySplitPane, parkSplitPane, rootInstanceOf } from '../../../utils/split-pane';
 import { isRecordOf } from '../../../utils/pop-out';
+import { setWindowControlsSlot } from '../../../utils/window-controls';
 
 /** How far one arrow key press moves the divider. */
 export const SPLIT_KEY_STEP = 0.05;
@@ -51,6 +52,7 @@ export default class LayoutCanvasSplitComponent extends Component {
 
     #router = null;
     #drag = null;
+    #controlsSlot = null;
 
     get split() {
         return this.args.split;
@@ -113,6 +115,7 @@ export default class LayoutCanvasSplitComponent extends Component {
             }
 
             this.instance = instance;
+            setWindowControlsSlot(instance, this.#controlsSlot);
             this.#router = instance.lookup('service:router');
             this.#router.on('routeDidChange', this, this.paneRouteDidChange);
             this.paneRouteDidChange();
@@ -159,7 +162,19 @@ export default class LayoutCanvasSplitComponent extends Component {
         }
     }
 
+    /** The header's slot for the pane's page's own controls: drawn before the pane boots, which registers it. */
+    @action registerControlsSlot(element) {
+        this.#controlsSlot = element;
+    }
+
+    @action unregisterControlsSlot() {
+        this.#controlsSlot = null;
+    }
+
     #teardown() {
+        if (this.instance && !this.instance.isDestroyed) {
+            setWindowControlsSlot(this.instance, null);
+        }
         this.#router?.off('routeDidChange', this, this.paneRouteDidChange);
         this.#router = null;
         // A booted pane is kept for the next split, out of the document (utils/split-pane).

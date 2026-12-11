@@ -24,17 +24,23 @@
     {{on "focusin" this.focusPane}}
 >
     <Layout::Canvas::PaneHeader @title={{this.title}} @subtitle={{this.subtitle}} data-test-split-pane-header>
-        {{#if this.isRecord}}
-            <button type="button" class="fb-pane-header-button" aria-label="Dock back: show it over the list" data-test-split-dock {{on "click" this.dockBack}}>↙ Dock back</button>
-        {{/if}}
-        <button
-            type="button"
-            class="fb-pane-header-button"
-            aria-label={{if this.isRecord "Open as its own window" "Open as its own tab"}}
-            data-test-split-own-tab
-            {{on "click" this.openAsTab}}
-        >{{if this.isRecord "↗ Own window" "↗ Own tab"}}</button>
-        <button type="button" class="fb-pane-header-icon" aria-label="Close pane" title="Close pane" data-test-split-close {{on "click" this.close}}>×</button>
+        <:controls>
+            {{! The pane's page's own controls (Layout::Window::Controls) land here. }}
+            <div class="fb-window-controls" data-test-split-pane-controls {{did-insert this.registerControlsSlot}} {{will-destroy this.unregisterControlsSlot}}></div>
+        </:controls>
+        <:default>
+            {{#if this.isRecord}}
+                <button type="button" class="fb-pane-header-button" aria-label="Dock back: show it over the list" data-test-split-dock {{on "click" this.dockBack}}>↙ Dock back</button>
+            {{/if}}
+            <button
+                type="button"
+                class="fb-pane-header-button"
+                aria-label={{if this.isRecord "Open as its own window" "Open as its own tab"}}
+                data-test-split-own-tab
+                {{on "click" this.openAsTab}}
+            >{{if this.isRecord "↗ Own window" "↗ Own tab"}}</button>
+            <button type="button" class="fb-pane-header-icon" aria-label="Close pane" title="Close pane" data-test-split-close {{on "click" this.close}}>×</button>
+        </:default>
     </Layout::Canvas::PaneHeader>
     {{#if this.bootError}}
         <div class="fb-split-pane-error" role="alert" data-test-split-pane-error>This page could not open here: {{this.bootError}}</div>

@@ -81,6 +81,49 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.false(shellState.hasWindow);
     });
 
+    test("a page's own controls go into its window's bar, before the system controls, and leave with it", async function (assert) {
+        this.set('claims', true);
+        this.set('show', true);
+        await render(hbs`
+            <div class="area" style="position: relative; width: 1000px; height: 600px">
+                <Layout::Window>
+                    <div class="page" {{window-claim this.claims}}>
+                        {{#if this.show}}
+                            <Layout::Window::Controls @label="Schedule">
+                                <button type="button" class="fb-window-tool" data-test-today>Today</button>
+                            </Layout::Window::Controls>
+                        {{/if}}
+                        Page
+                    </div>
+                </Layout::Window>
+            </div>
+        `);
+
+        assert.dom('[data-test-window-bar] [data-test-window-controls] [data-test-window-controls-group]').hasAttribute('aria-label', 'Schedule');
+        assert.dom('[data-test-window-controls] [data-test-today]').hasText('Today');
+        assert.dom('.fb-window-body [data-test-today]').doesNotExist('not in the page');
+        const bar = [...find('[data-test-window-bar]').children];
+        assert.true(bar.indexOf(find('[data-test-window-controls]')) < bar.indexOf(find('.fb-window-spacer')), 'between the title and the system controls');
+
+        this.set('show', false);
+        await settled();
+        assert.dom('[data-test-window-controls]').hasNoText().exists({ count: 1 });
+        assert.dom('[data-test-today]').doesNotExist();
+    });
+
+    test('without a window bar the controls render nowhere, or in place with @inPlace', async function (assert) {
+        await render(hbs`
+            <Layout::Window>
+                <Layout::Window::Controls><button type="button" data-test-hidden>A</button></Layout::Window::Controls>
+                <Layout::Window::Controls @inPlace={{true}}><button type="button" data-test-in-place>B</button></Layout::Window::Controls>
+            </Layout::Window>
+        `);
+
+        assert.dom('[data-test-window-bar]').doesNotExist();
+        assert.dom('[data-test-hidden]').doesNotExist();
+        assert.dom('.fb-window-body .is-in-place [data-test-in-place]').exists();
+    });
+
     test('a claiming page is framed: the bar names the tab and its module, filling the area', async function (assert) {
         await renderPage(this);
 

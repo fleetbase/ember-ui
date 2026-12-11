@@ -7,6 +7,7 @@ import { later, next, schedule } from '@ember/runloop';
 import { shellState } from '../../services/shell';
 import { isSplitPane, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
 import { hasMethod, optionalService } from '../../utils/shell';
+import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/window-controls';
 import { toggleSplitMaximized } from './canvas';
 
 /** How long a closing window takes to shrink and fade away, in ms (C2: windows open and close with motion). */
@@ -192,6 +193,22 @@ export default class LayoutWindowComponent extends Component {
 
     @action registerElement(element) {
         this.element = element;
+    }
+
+    /** The bar's slot for the page's own controls; set after this render, which may have read it. */
+    @action registerControlsSlot(element) {
+        next(() => {
+            /* istanbul ignore else -- a window torn down before the next turn */
+            if (!this.isDestroying && !this.isDestroyed && element.isConnected) {
+                setWindowControlsSlot(getOwner(this), element);
+            }
+        });
+    }
+
+    @action unregisterControlsSlot(element) {
+        // Read by this render too: let go of it after it.
+        const owner = getOwner(this);
+        next(() => clearWindowControlsSlot(owner, element));
     }
 
     @action minimize() {

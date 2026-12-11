@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, settled, triggerEvent, triggerKeyEvent, find, focus, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { windowControlsSlot } from '@fleetbase/ember-ui/utils/window-controls';
 import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { setupShellTheme } from '@fleetbase/ember-ui/test-support';
@@ -42,7 +43,7 @@ function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { l
         context.paneContextBar = contextBar;
         element.innerHTML = page;
 
-        return {
+        return (context.paneInstance = {
             isDestroyed: false,
             lookup(name) {
                 return { 'service:router': router, 'service:context-bar': contextBar }[name] ?? null;
@@ -51,7 +52,7 @@ function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { l
                 this.isDestroyed = true;
                 context.destroyed++;
             },
-        };
+        });
     };
 }
 
@@ -290,6 +291,21 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             await settled();
             assert.deepEqual(this.paneRouter.transitions, ['/fleet-ops/operations/orders']);
             assert.strictEqual(this.booted.length, 1, 'the same instance');
+        });
+
+        test("the pane header is the pane page's window bar: its own controls land there", async function (assert) {
+            this.setSplit({ ...SPLIT });
+            this.show = true;
+            await render(hbs`{{#if this.show}}<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />{{/if}}`);
+            await waitForPane(this);
+
+            const slot = find('[data-test-split-pane-header] [data-test-split-pane-controls]');
+            assert.strictEqual(windowControlsSlot(this.paneInstance).element, slot, 'the pane instance fills the header');
+            assert.strictEqual(windowControlsSlot(this.owner).element, null, 'not the main window bar');
+
+            this.set('show', false);
+            await settled();
+            assert.strictEqual(windowControlsSlot(this.paneInstance).element, null, 'let go with the pane');
         });
 
         test('own tab and close; the instance goes with the pane', async function (assert) {
