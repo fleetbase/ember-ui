@@ -6,7 +6,8 @@
             @type={{actionButton.type}}
             @icon={{or actionButton.icon @dropdownIcon}}
             @size={{or actionButton.size @dropdownSize}}
-            @iconPrefix={{actionButton.prefix}}
+            @iconPrefix={{or actionButton.iconPrefix actionButton.prefix}}
+            @permission={{actionButton.permission}}
             @buttonClass={{actionButton.buttonClass}}
             @buttonWrapperClass={{actionButton.wrapperClass}}
             @triggerClass={{actionButton.triggerClass}}
