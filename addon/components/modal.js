@@ -13,6 +13,8 @@ import { tracked } from '@glimmer/tracking';
 import { ref } from 'ember-ref-bucket';
 import window from 'ember-window-mock';
 import { modalZIndex } from '../utils/layers';
+import { getOwner } from '@ember/application';
+import { splitPaneConfig } from '../utils/split-pane';
 
 function nextRunloop() {
     return new Promise((resolve) => next(resolve));
@@ -20,6 +22,20 @@ function nextRunloop() {
 
 function afterRender() {
     return new Promise((resolve) => schedule('afterRender', resolve));
+}
+
+/**
+ * Where a modal renders: the wormhole, if the page has one. Without one it
+ * renders in place, which is right for the main window; a split pane's page
+ * lives inside the pane, whose transform would hold a fixed modal inside it
+ * and cut it off, so a pane's modal goes to the document body instead.
+ */
+export function modalDestination(component, findWormhole = getDestinationElement) {
+    const wormhole = findWormhole(component);
+    if (wormhole) {
+        return wormhole;
+    }
+    return splitPaneConfig(getOwner(component)) && typeof document !== 'undefined' ? document.body : null;
 }
 
 /**
@@ -295,7 +311,7 @@ export default class Modal extends Component {
     // the component, so `this.args._fade` was always undefined and `@fade={{false}}` was ignored.
     @usesTransition('fade') usesTransition;
 
-    destinationElement = getDestinationElement(this);
+    destinationElement = modalDestination(this);
 
     /**
      * The DOM element of the `.flb--modal` element.

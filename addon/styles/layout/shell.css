@@ -2541,6 +2541,11 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
     color: var(--fb-muted);
 }
 
+/* The field's ring is the search box's own border: no second ring on the input inside it. */
+.fb-account-picker-search input:focus-visible {
+    outline: 0;
+}
+
 .fb-account-picker-search input {
     flex: 1;
     min-width: 0;

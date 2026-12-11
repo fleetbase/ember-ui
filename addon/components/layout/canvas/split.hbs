@@ -54,4 +54,10 @@
         </div>
     {{/unless}}
     <div class="fb-split-pane-body" data-test-split-pane-body {{did-insert this.bootPane}} {{did-update this.followUrl @split.url}}></div>
+    {{#if this.isLoading}}
+        {{! Over the body while its page is on its way: the shape of the page, not a message over another window. }}
+        <div class="fb-split-pane-skeleton" data-test-split-pane-skeleton>
+            <Skeleton::Page @view={{this.skeletonView}} @hideHeader={{true}} @label="Loading {{this.title}}" />
+        </div>
+    {{/if}}
 </section>

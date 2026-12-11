@@ -652,7 +652,7 @@ body.fleetbase-console .ember-basic-dropdown-content.fb-popover {
 }
 
 .next-table-wrapper.fb-table-density-comfortable table tbody tr td {
-    height: 46px;
+    height: 40px;
 }
 
 /* Loading, error and no results (K10) ----------------------------------- */

@@ -269,7 +269,7 @@ export default class EventCalendarComponent extends Component {
                 end: 'resourceTimelineDay,resourceTimelineWeek',
             },
             locale: locale ?? 'en',
-            scrollTime: scrollTime ?? '06:00:00',
+            scrollTime: scrollTime ?? this._scrollToNow(),
         };
 
         if (slotDuration !== undefined) base.slotDuration = slotDuration;
@@ -378,6 +378,16 @@ export default class EventCalendarComponent extends Component {
      * dates themselves come as wall-clock times, so daylight-saving changes
      * inside the range shift nothing.)
      */
+    /**
+     * Where the calendar opens: the hour before now, in its zone, so the now
+     * line is in view rather than at 06:00 with now an afternoon's scroll away.
+     */
+    _scrollToNow(now = new Date()) {
+        const wall = this._timeZone ? toWallClock(now, this._timeZone) : now;
+        const hour = Math.max(0, wall.getHours() - 1);
+        return `${String(hour).padStart(2, '0')}:00:00`;
+    }
+
     _zoneOption() {
         return this._timeZone ? { timeZone: offsetString(zoneOffsetMinutes(this._timeZone)) } : {};
     }

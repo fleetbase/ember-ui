@@ -274,7 +274,22 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     font-size: 14px;
 }
 
+/* A pane's page on its way: its skeleton fills the body, under the 40px header. */
+.fb-split-pane-skeleton {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    padding: 12px;
+    overflow: hidden;
+    background-color: var(--fb-surface);
+    pointer-events: none;
+}
+
 .fb-split-pane:has(.fb-split-pane-body [data-window-claim]) .fb-split-pane-map-note,
+.fb-split-pane:has(.fb-split-pane-skeleton) .fb-split-pane-map-note,
 .fb-split-pane:has(.fb-split-pane-error) .fb-split-pane-map-note {
     display: none;
 }
@@ -446,7 +461,7 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 }
 
 /* ── Tables on the canvas (C2_Table, CmpTable) ───────────────────────────
-   A 38px header row in small uppercase, 46px rows of 13px text. Scoped to the
+   A 34px header row in small uppercase, 40px rows of 13px text. Scoped to the
    canvas so the classic layout's tables keep their density. */
 
 /* Sticky cells carry z-indexes up to 15; keep them inside the table so a sheet
@@ -456,7 +471,7 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 }
 
 .fb-canvas .next-table-wrapper > table > thead > tr > th {
-    height: 38px;
+    height: 34px;
     padding-top: 0;
     padding-bottom: 0;
     font-size: 11px;
@@ -466,7 +481,7 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
 }
 
 .fb-canvas .next-table-wrapper > table > tbody > tr > td {
-    height: 46px;
+    height: 40px;
     padding-top: 0;
     padding-bottom: 0;
     font-size: 13px;

@@ -48,9 +48,11 @@ export default class LayoutCanvasSplitComponent extends Component {
 
     @tracked instance = null;
     @tracked isBooting = false;
+    @tracked isNavigating = false;
     @tracked bootError = null;
 
     #router = null;
+    #pending = null;
     #drag = null;
     #controlsSlot = null;
 
@@ -77,8 +79,18 @@ export default class LayoutCanvasSplitComponent extends Component {
         return last?.tabTitle || last?.label || this.split?.title || this.split?.url || '';
     }
 
+    /** The pane's page is on its way: booting, or moving to another page. */
+    get isLoading() {
+        return this.isBooting || this.isNavigating;
+    }
+
+    /** The shape the pane's skeleton takes: a record's details, or a list. */
+    get skeletonView() {
+        return /\/[a-z]+_[A-Za-z0-9]{6,}(?:[/?#]|$)/.test(this.split?.url ?? '') ? 'panel' : 'table';
+    }
+
     get subtitle() {
-        if (this.isBooting) return 'loading…';
+        if (this.isLoading) return 'loading…';
         return this.isFocused ? 'focused' : null;
     }
 
@@ -117,6 +129,7 @@ export default class LayoutCanvasSplitComponent extends Component {
             this.instance = instance;
             setWindowControlsSlot(instance, this.#controlsSlot);
             this.#router = instance.lookup('service:router');
+            this.#router.on('routeWillChange', this, this.paneRouteWillChange);
             this.#router.on('routeDidChange', this, this.paneRouteDidChange);
             this.paneRouteDidChange();
         } catch (error) {
@@ -131,8 +144,26 @@ export default class LayoutCanvasSplitComponent extends Component {
         }
     }
 
+    /** The pane is leaving for another page: its skeleton shows until the page arrives. */
+    paneRouteWillChange(transition) {
+        if (!transition?.to || transition.to.name === transition.from?.name) {
+            return;
+        }
+        this.isNavigating = true;
+        // An aborted or redirected transition draws nothing: settle with the last one started.
+        this.#pending = transition;
+        transition.finally?.(() => {
+            if (this.#pending === transition && !this.isDestroying && !this.isDestroyed) {
+                this.#pending = null;
+                this.isNavigating = false;
+            }
+        });
+    }
+
     /** The pane moved: the split keeps its URL now, and its title once the page has drawn its crumbs. */
     paneRouteDidChange() {
+        this.#pending = null;
+        this.isNavigating = false;
         const url = this.#router?.currentURL;
         if (typeof url === 'string' && url.startsWith('/')) {
             this.workspace?.updateSplit({ url });
@@ -175,6 +206,7 @@ export default class LayoutCanvasSplitComponent extends Component {
         if (this.instance && !this.instance.isDestroyed) {
             setWindowControlsSlot(this.instance, null);
         }
+        this.#router?.off('routeWillChange', this, this.paneRouteWillChange);
         this.#router?.off('routeDidChange', this, this.paneRouteDidChange);
         this.#router = null;
         // A booted pane is kept for the next split, out of the document (utils/split-pane).

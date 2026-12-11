@@ -238,6 +238,8 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} />`);
             assert.dom('[data-test-pane-title]').hasText('Scheduler');
             assert.dom('[data-test-pane-subtitle]').hasText('loading…');
+            assert.dom('[data-test-split-pane-skeleton] .ui-skeleton-page').hasAttribute('data-skeleton-view', 'table', "a list's shape while it loads");
+            assert.dom('[data-test-split-map-note]').doesNotExist();
 
             this.setSplit({ ...SPLIT, title: null });
             await settled();
@@ -245,6 +247,45 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             resolve();
             await settled();
             assert.dom('[data-test-pane-subtitle]').doesNotExist();
+            assert.dom('[data-test-split-pane-skeleton]').doesNotExist();
+        });
+
+        test("a pane moving to another page shows that page's shape until it arrives, and none for an aborted move", async function (assert) {
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/manage/drivers/driver_qT49LFY3yn' });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+            assert.dom('[data-test-split-pane-skeleton]').doesNotExist();
+
+            const transition = (to, from = 'a') => {
+                const settledBy = [];
+                return { to: { name: to }, from: { name: from }, finally: (callback) => settledBy.push(callback), settle: () => settledBy.forEach((callback) => callback()) };
+            };
+
+            const move = transition('b');
+            this.paneRouter.trigger('routeWillChange', move);
+            await settled();
+            assert.dom('[data-test-pane-subtitle]').hasText('loading…');
+            assert.dom('[data-test-split-pane-skeleton] .ui-skeleton-page').hasAttribute('data-skeleton-view', 'panel', "a record's shape");
+            this.paneRouter.trigger('routeDidChange');
+            move.settle();
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton]').doesNotExist();
+
+            const aborted = transition('c');
+            const next = transition('d');
+            this.paneRouter.trigger('routeWillChange', aborted);
+            this.paneRouter.trigger('routeWillChange', next);
+            aborted.settle();
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton]').exists('an earlier, aborted move does not end a later one');
+            next.settle();
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton]').doesNotExist('the last move settled without arriving');
+
+            this.paneRouter.trigger('routeWillChange', transition('a', 'a'));
+            this.paneRouter.trigger('routeWillChange', {});
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton]').doesNotExist('query params, or no destination, are no move');
         });
 
         test('crumbs with a tab title, and none at all', async function (assert) {

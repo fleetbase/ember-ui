@@ -411,7 +411,7 @@
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     padding: 20px 20px 0;
@@ -422,16 +422,35 @@
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header .flb--modal-title {
+    min-width: 0;
+    margin: 0;
     font-size: 16px;
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 22px;
     color: var(--fb-text);
 }
 
+/* A 28px square on the title's centre line; the × glyph centred in it, not on a text baseline. */
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header button.close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: -3px -6px -3px auto;
+    padding: 0;
+    border-radius: 8px;
     color: var(--fb-muted);
-    line-height: 20px;
-    @apply text-2xl outline-none;
+    font-size: 22px;
+    line-height: 1;
+    @apply outline-none;
+}
+
+.flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header button.close > span {
+    display: block;
+    line-height: 1;
+    transform: translateY(-1px);
 }
 
 .flb--modal.flb--default-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header button.close:hover,
@@ -495,6 +514,8 @@
 }
 
 .flb--default-modal.flb-resource-modal > .flb--modal-dialog > .flb--modal-content > .flb--modal-header {
+    /* A bordered title band: as much room below the title as above it. */
+    padding-bottom: 20px;
     @apply border-b border-gray-200 dark:border-gray-700;
 }
 

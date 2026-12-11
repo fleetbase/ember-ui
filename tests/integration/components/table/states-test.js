@@ -147,7 +147,7 @@ module('Integration | Component | table (states and tools)', function (hooks) {
 
             this.set('density', 'comfortable');
             assert.dom('.next-table-wrapper').hasClass('fb-table-density-comfortable');
-            assert.strictEqual(find('tbody td').offsetHeight, 46, 'comfortable rows are 46px');
+            assert.strictEqual(find('tbody td').offsetHeight, 40, 'comfortable rows are 40px');
         });
     });
 

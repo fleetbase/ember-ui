@@ -339,15 +339,42 @@ body[data-theme]:has(.fb-canvas) .ember-power-select-trigger {
     line-height: 1.3;
 }
 
+/* A single select is one line, centred in the field like an input's text, with
+   room on the right for the field's arrow (or the loading spinner). */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger) {
+    display: flex;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-right: 30px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger) > :is(.ember-power-select-placeholder, .ember-power-select-selected-item) {
+    min-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* The field draws its own arrow. */
 body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-status-icon {
     display: none;
 }
 
+/* The same placeholder as an input's: colour, size and weight. */
 body[data-theme]:has(.fb-canvas) .ember-power-select-placeholder,
 body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input::placeholder {
     color: var(--fb-muted);
+    font-size: 13px;
+    font-weight: 400;
     opacity: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-selected-item {
+    color: var(--fb-text);
 }
 
 /* A multiple select grows with its chips. */
@@ -522,16 +549,17 @@ body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-selec
     text-transform: uppercase;
 }
 
-/* model-select: the spinner sits in the field's arrow corner, on its fill. */
+/* model-select: the spinner sits in the field's arrow corner, on its fill,
+   inside the 2px focus border (1px border, 1px inset ring) so the ring stays whole. */
 body[data-theme]:has(.fb-canvas) .fleetbase-power-select .ember-model-select__loading,
 body[data-theme]:has(.fb-canvas) .filter-multi-option .ember-model-select__loading,
 body[data-theme]:has(.fb-canvas) .ember-model-select > .ember-model-select__loading {
-    top: 1px;
-    right: 1px;
-    height: calc(100% - 2px);
-    padding: 0 10px;
+    top: 2px;
+    right: 2px;
+    height: calc(100% - 4px);
+    padding: 0 8px;
     border: 0;
-    border-radius: 0 8px 8px 0;
+    border-radius: 0 7px 7px 0;
     background: var(--fb-surface);
 }
 

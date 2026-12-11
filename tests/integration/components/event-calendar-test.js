@@ -98,7 +98,7 @@ module('Integration | Component | event-calendar', function (hooks) {
             assert.deepEqual(option('events'), []);
             assert.strictEqual(seconds('slotMinTime'), 0, 'midnight');
             assert.strictEqual(seconds('slotMaxTime'), 24 * 3600, 'through to midnight');
-            assert.strictEqual(seconds('scrollTime'), 6 * 3600, 'scrolled to 6am');
+            assert.strictEqual(seconds('scrollTime'), Math.max(0, new Date().getHours() - 1) * 3600, 'scrolled to the hour before now');
             assert.strictEqual(option('locale'), 'en');
             assert.strictEqual(option('height'), '100%');
             assert.strictEqual(option('firstDay'), 0);
@@ -387,6 +387,18 @@ module('Integration | Component | event-calendar', function (hooks) {
             } finally {
                 Intl.DateTimeFormat = RealDateTimeFormat;
             }
+        });
+
+        test('it opens on the hour before now in its zone, and just after midnight on midnight', async function (assert) {
+            this.setProperties({ timeZone: 'Asia/Kathmandu', view: 'timeGridDay' });
+            await render(TEMPLATE);
+            const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kathmandu' }).format(new Date()));
+            assert.strictEqual(seconds('scrollTime'), Math.max(0, hour - 1) * 3600);
+
+            const component = { _timeZone: null };
+            const scroll = (date) => this.owner.factoryFor('component:event-calendar').class.prototype._scrollToNow.call(component, date);
+            assert.strictEqual(scroll(new Date(2026, 11, 11, 0, 20)), '00:00:00');
+            assert.strictEqual(scroll(new Date(2026, 11, 11, 17, 47)), '16:00:00');
         });
 
         test('no zone, or an unknown one, leaves the calendar local', async function (assert) {
