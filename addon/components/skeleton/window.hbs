@@ -1,0 +1,10 @@
+{{! The shape a window or split pane draws while its next page is on its way (`WINDOW_SKELETONS`). }}
+{{#if (eq @view "timeline")}}
+    <Skeleton::WindowTimeline @label={{@label}} ...attributes />
+{{else if (eq @view "week")}}
+    <Skeleton::WindowWeek @label={{@label}} ...attributes />
+{{else if (or (eq @view "table") (not @view))}}
+    <Skeleton::WindowTable @label={{@label}} ...attributes />
+{{else}}
+    <Skeleton::Page @view={{@view}} @hideHeader={{true}} @label={{@label}} ...attributes />
+{{/if}}

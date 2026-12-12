@@ -14,10 +14,54 @@ export function pageKeyOf(routeName) {
 
 const FORM_PAGE = /(^|\.)(settings|account)(\.|$)/;
 
+/** The skeletons a window can draw (`Skeleton::Window`). */
+export const WINDOW_SKELETONS = ['table', 'form', 'panel', 'timeline', 'week'];
+
+/** Pages that registered a shape of their own, by route. */
+const registered = new Map();
+
 /**
- * Which skeleton a window shows while `transition` brings it a new page:
- * `form` for settings and account pages, `table` (the window's full-bleed
- * table) for the rest. Null when the window keeps its page: only the query
+ * Give a page a skeleton of its own: while a window goes to `route` or a route
+ * within it, it draws `view` instead of the table, e.g. a scheduler's timeline.
+ *
+ * @param {String} route e.g. `console.fleet-ops.operations.scheduler.index`
+ * @param {String} view One of `WINDOW_SKELETONS`
+ * @returns {Function} Undoes the registration
+ */
+export function registerWindowSkeleton(route, view) {
+    if (!route || !WINDOW_SKELETONS.includes(view)) {
+        return () => {};
+    }
+    registered.set(route, view);
+    return () => {
+        if (registered.get(route) === view) {
+            registered.delete(route);
+        }
+    };
+}
+
+/**
+ * The skeleton a route registered: its own, or the nearest route it is within.
+ *
+ * @param {String} routeName
+ * @returns {String|null}
+ */
+export function registeredWindowSkeleton(routeName) {
+    let best = null;
+    let bestLength = 0;
+    for (const [route, view] of registered) {
+        if ((routeName === route || String(routeName ?? '').startsWith(`${route}.`)) && route.length > bestLength) {
+            best = view;
+            bestLength = route.length;
+        }
+    }
+    return best;
+}
+
+/**
+ * Which skeleton a window shows while `transition` brings it a new page: the
+ * one its route registered (`registerWindowSkeleton`), else `form` for settings
+ * and account pages and `table` (the window's full-bleed table) for the rest. Null when the window keeps its page: only the query
  * changes, a sheet opens or closes over the same list, or the page is the home
  * page, a map behind the windows.
  *
@@ -40,5 +84,5 @@ export function windowSkeletonView(transition, isHomeRoute = () => false) {
         return null;
     }
 
-    return FORM_PAGE.test(to) ? 'form' : 'table';
+    return registeredWindowSkeleton(to) ?? (FORM_PAGE.test(to) ? 'form' : 'table');
 }

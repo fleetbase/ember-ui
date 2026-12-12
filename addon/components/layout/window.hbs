@@ -100,11 +100,7 @@
         {{#if (and this.isFramed this.isPageLoading)}}
             {{! Over the page while the next one is on its way: that page's shape, edge to edge. }}
             <div class="fb-window-skeleton is-{{this.loadingView}}" data-test-window-skeleton={{this.loadingView}}>
-                {{#if (eq this.loadingView "table")}}
-                    <Skeleton::WindowTable @label="Loading {{this.title}}" />
-                {{else}}
-                    <Skeleton::Page @view={{this.loadingView}} @hideHeader={{true}} @label="Loading {{this.title}}" />
-                {{/if}}
+                <Skeleton::Window @view={{this.loadingView}} @label="Loading {{this.title}}" />
             </div>
         {{/if}}
     </div>

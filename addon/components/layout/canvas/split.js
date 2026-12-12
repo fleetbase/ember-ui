@@ -8,6 +8,7 @@ import { SPLIT_CLOSE_MS, bootSplitPane, destroySplitPane, parkSplitPane, prefers
 import { shellState } from '../../../services/shell';
 import { isRecordOf } from '../../../utils/pop-out';
 import { setWindowControlsSlot } from '../../../utils/window-controls';
+import { registeredWindowSkeleton } from '../../../utils/window-loading';
 
 /** How far one arrow key press moves the divider. */
 export const SPLIT_KEY_STEP = 0.05;
@@ -85,9 +86,25 @@ export default class LayoutCanvasSplitComponent extends Component {
         return this.isBooting || this.isNavigating;
     }
 
-    /** The shape the pane's skeleton takes: a record's details, or a list. */
+    /** The shape the pane's skeleton takes: the one its page registered, a record's details, or a list. */
     get skeletonView() {
-        return /\/[a-z]+_[A-Za-z0-9]{6,}(?:[/?#]|$)/.test(this.split?.url ?? '') ? 'panel' : 'table';
+        const url = this.split?.url ?? '';
+        const registered = registeredWindowSkeleton(this.#routeNameOf(url));
+        if (registered) {
+            return registered;
+        }
+        return /\/[a-z]+_[A-Za-z0-9]{6,}(?:[/?#]|$)/.test(url) ? 'panel' : 'table';
+    }
+
+    #routeNameOf(url) {
+        if (!url || typeof this.router?.recognize !== 'function') {
+            return null;
+        }
+        try {
+            return this.router.recognize(url)?.name ?? null;
+        } catch (_) {
+            return null;
+        }
     }
 
     get subtitle() {

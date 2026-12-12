@@ -529,24 +529,37 @@ body[data-theme='dark'] .ui-skeleton-tabs {
    filter row on the subtle fill, a 34px header and 40px rows with the window's rules.
    Blocks are tints of the window's text so they sit on its surface in either theme. */
 
-.ui-skeleton-window-table {
+.ui-skeleton-window-table,
+.ui-skeleton-window-timeline,
+.ui-skeleton-window-week {
     --ui-skeleton-window-block: color-mix(in srgb, var(--fb-text, #e5e7eb) 9%, transparent);
     --ui-skeleton-window-shine: color-mix(in srgb, var(--fb-text, #e5e7eb) 6%, transparent);
 
-    display: flex;
-    flex-direction: column;
     height: 100%;
     overflow: hidden;
     background-color: var(--fb-surface, transparent);
 }
 
+.ui-skeleton-window-table {
+    display: flex;
+    flex-direction: column;
+}
+
 .ui-skeleton-window-table .ui-skeleton,
-body[data-theme] .ui-skeleton-window-table .ui-skeleton {
+.ui-skeleton-window-timeline .ui-skeleton,
+.ui-skeleton-window-week .ui-skeleton,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton,
+body[data-theme] .ui-skeleton-window-timeline .ui-skeleton,
+body[data-theme] .ui-skeleton-window-week .ui-skeleton {
     background-color: var(--ui-skeleton-window-block);
 }
 
 .ui-skeleton-window-table .ui-skeleton::after,
-body[data-theme] .ui-skeleton-window-table .ui-skeleton::after {
+.ui-skeleton-window-timeline .ui-skeleton::after,
+.ui-skeleton-window-week .ui-skeleton::after,
+body[data-theme] .ui-skeleton-window-table .ui-skeleton::after,
+body[data-theme] .ui-skeleton-window-timeline .ui-skeleton::after,
+body[data-theme] .ui-skeleton-window-week .ui-skeleton::after {
     background: linear-gradient(90deg, transparent, var(--ui-skeleton-window-shine), transparent);
 }
 
@@ -635,4 +648,230 @@ body[data-theme] .ui-skeleton-window-table .ui-skeleton-table th {
 
 .ui-skeleton-window-table .ui-skeleton-table td .ui-skeleton-text {
     height: 10px;
+}
+
+/* A scheduler as a window draws it (`Skeleton::WindowTimeline`): a 300px list of what is
+   still to plan, a 14px strip, then 200px lane heads beside an hourly track, a 30px day
+   row and a 23px hour row over 66px lanes. */
+.ui-skeleton-window-timeline {
+    display: flex;
+}
+
+.ui-skeleton-window-timeline .ui-skeleton-text {
+    height: 10px;
+}
+
+.ui-skeleton-window-timeline .ui-skeleton.is-control {
+    height: 30px;
+    border-radius: 9px;
+}
+
+.ui-skeleton-window-timeline .ui-skeleton.is-check,
+.ui-skeleton-window-week .ui-skeleton.is-check {
+    flex: none;
+    border-radius: 4px;
+}
+
+.ui-skeleton-window-timeline-list {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 300px;
+    overflow: hidden;
+    border-right: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-list-head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
+    height: 75px;
+    padding: 10px 12px 0;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-count,
+.ui-skeleton-window-timeline-card-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ui-skeleton-window-timeline-card-top {
+    justify-content: space-between;
+}
+
+.ui-skeleton-window-timeline-card {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    height: 92px;
+    padding: 11px 12px 0;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-card-lines {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ui-skeleton-window-timeline-gutter {
+    flex: none;
+    width: 14px;
+    border-right: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-board {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-skeleton-window-timeline-head,
+.ui-skeleton-window-timeline-lane {
+    display: flex;
+    flex: none;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-head {
+    height: 53px;
+}
+
+.ui-skeleton-window-timeline-corner,
+.ui-skeleton-window-timeline-lane-head {
+    flex: none;
+    width: 200px;
+    border-right: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-scale {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-skeleton-window-timeline-day {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-hours {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ui-skeleton-window-timeline-hours > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-timeline-hours .ui-skeleton-text {
+    height: 8px;
+}
+
+.ui-skeleton-window-timeline-lane {
+    height: 66px;
+}
+
+.ui-skeleton-window-timeline-lane-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+}
+
+.ui-skeleton-window-timeline-lane-text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* The hour lines run down every lane, as the timeline's own do. */
+.ui-skeleton-window-timeline-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    background-image: linear-gradient(to right, var(--fb-border, #2d3748) 1px, transparent 1px);
+    background-size: calc(100% / 6) 100%;
+}
+
+.ui-skeleton-window-timeline-track .ui-skeleton.is-event {
+    position: absolute;
+    top: 5px;
+    bottom: 9px;
+    border-radius: 8px;
+}
+
+/* A week of lanes as a window draws it (`Skeleton::WindowWeek`): a 220px lane column and
+   seven days, a 33px header, 52px rows and a 31px totals row. */
+.ui-skeleton-window-week {
+    display: flex;
+    flex-direction: column;
+}
+
+.ui-skeleton-window-week .ui-skeleton-text {
+    height: 10px;
+}
+
+.ui-skeleton-window-week-row {
+    display: grid;
+    flex: none;
+    grid-template-columns: 220px repeat(7, minmax(0, 1fr));
+    height: 52px;
+    border-bottom: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-week-row.is-head {
+    height: 33px;
+    background-color: var(--fb-subtle, transparent);
+}
+
+.ui-skeleton-window-week-row.is-foot {
+    height: 31px;
+    background-color: var(--fb-subtle, transparent);
+}
+
+.ui-skeleton-window-week-row > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 8px;
+    border-left: 1px solid var(--fb-border, #2d3748);
+}
+
+.ui-skeleton-window-week-row > span:first-child {
+    border-left: 0;
+}
+
+.ui-skeleton-window-week-row.is-head .ui-skeleton-text,
+.ui-skeleton-window-week-row.is-foot .ui-skeleton-text {
+    height: 8px;
+}
+
+.ui-skeleton-window-week-lane-text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ui-skeleton-window-week-row .ui-skeleton.is-shift {
+    width: 100%;
+    height: 30px;
+    border-radius: 7px;
 }

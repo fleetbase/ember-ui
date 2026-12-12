@@ -1,0 +1,40 @@
+{{! A week of lanes as a window draws it: each driver's row across the seven days, shifts on some, the day totals at the foot. }}
+<div class="ui-skeleton-window-week {{@class}}" role="status" aria-busy="true" aria-live="polite" data-skeleton-view="window-week" ...attributes>
+    <span class="ui-skeleton-sr-only">
+        {{#if @label}}
+            {{@label}}
+        {{else}}
+            {{t "common.loading"}}
+        {{/if}}
+    </span>
+    <div class="ui-skeleton-window-week-row is-head" aria-hidden="true">
+        <span><Skeleton @width="3rem" /></span>
+        {{#each this.days}}
+            <span><Skeleton @width="1.75rem" /><Skeleton @width="0.75rem" /></span>
+        {{/each}}
+    </div>
+    {{#each this.rows as |row|}}
+        <div class="ui-skeleton-window-week-row" aria-hidden="true">
+            <span class="ui-skeleton-window-week-lane">
+                <Skeleton @variant="circle" @width="24px" @height="24px" />
+                <span class="ui-skeleton-window-week-lane-text">
+                    <Skeleton @width={{row.name}} />
+                    <Skeleton @width="4.5rem" />
+                </span>
+            </span>
+            {{#each row.days as |shift|}}
+                <span>
+                    {{#if shift}}
+                        <Skeleton @variant="rect" class="is-shift" />
+                    {{/if}}
+                </span>
+            {{/each}}
+        </div>
+    {{/each}}
+    <div class="ui-skeleton-window-week-row is-foot" aria-hidden="true">
+        <span><Skeleton @width="3.5rem" /></span>
+        {{#each this.days}}
+            <span><Skeleton @width="0.75rem" /></span>
+        {{/each}}
+    </div>
+</div>
