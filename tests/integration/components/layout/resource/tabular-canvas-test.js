@@ -328,6 +328,24 @@ module('Integration | Component | layout/resource/tabular (canvas)', function (h
             assert.dom('[data-test-column-summary]').doesNotExist('only on the canvas');
         });
 
+        test('a view of its own in the body (a card grid) has no column chips or density', async function (assert) {
+            this.set('columns', [{ label: 'Name', valuePath: 'name', sticky: true }]);
+            await render(hbs`
+                <Layout::Resource::Tabular @layout="canvas" @title="Drivers" @data={{this.rows}} @columns={{this.columns}} as |data|>
+                    {{#each data as |row|}}<p class="custom">{{row.name}}</p>{{/each}}
+                </Layout::Resource::Tabular>
+            `);
+
+            assert.dom('p.custom').hasText('Ada');
+            assert.dom('.fb-filter-bar').exists('filters still apply to it');
+            assert.dom('[data-test-column-summary]').doesNotExist();
+            assert.dom('.fb-density-toggle').doesNotExist();
+
+            await render(CANVAS);
+            assert.dom('[data-test-column-summary="pinned"]').hasText('1 pinned left', 'the table keeps them');
+            assert.dom('.fb-density-toggle').exists();
+        });
+
         test('the column picker sets hidden in the state', async function (assert) {
             this.set('persistKey', 'orders-list');
             await render(CANVAS);

@@ -20,12 +20,15 @@
                     @allLabel={{@allViewsLabel}}
                 />
             {{/if}}
-            {{#if this.columnSummary.pinned}}
-                <span class="fb-table-column-chip is-pinned" data-test-column-summary="pinned">{{this.columnSummary.pinned}}</span>
-            {{/if}}
-            {{#if this.columnSummary.columns}}
-                <span class="fb-table-column-chip" data-test-column-summary="columns">{{this.columnSummary.columns}}</span>
-            {{/if}}
+            {{! A view of its own in the body (a card grid) has no columns to sum up. }}
+            {{#unless (has-block)}}
+                {{#if this.columnSummary.pinned}}
+                    <span class="fb-table-column-chip is-pinned" data-test-column-summary="pinned">{{this.columnSummary.pinned}}</span>
+                {{/if}}
+                {{#if this.columnSummary.columns}}
+                    <span class="fb-table-column-chip" data-test-column-summary="columns">{{this.columnSummary.columns}}</span>
+                {{/if}}
+            {{/unless}}
         </:afterTitle>
         <:default>
             {{! Extra controls a view needs in its header, before the standard ones. }}
@@ -39,16 +42,18 @@
             {{#if this.isCanvas}}
                 {{! S1: while rows are checked, their actions sit on a dark bar in the header. }}
                 <Layout::Resource::SelectionBar @table={{this.table}} @actions={{this.bulkActions}} @columns={{this.columns}} />
-                <button
-                    type="button"
-                    class="fb-density-toggle"
-                    aria-label="Row density: {{this.density}}"
-                    title="Row density: {{this.density}}"
-                    aria-pressed={{if (eq this.density "compact") "true" "false"}}
-                    {{on "click" this.toggleDensity}}
-                >
-                    <FaIcon @icon={{if (eq this.density "compact") "bars" "bars-staggered"}} />
-                </button>
+                {{#unless (has-block)}}
+                    <button
+                        type="button"
+                        class="fb-density-toggle"
+                        aria-label="Row density: {{this.density}}"
+                        title="Row density: {{this.density}}"
+                        aria-pressed={{if (eq this.density "compact") "true" "false"}}
+                        {{on "click" this.toggleDensity}}
+                    >
+                        <FaIcon @icon={{if (eq this.density "compact") "bars" "bars-staggered"}} />
+                    </button>
+                {{/unless}}
             {{else}}
                 <FiltersPicker
                     @columns={{this.columns}}
