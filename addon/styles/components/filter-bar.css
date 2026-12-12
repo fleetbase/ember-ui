@@ -32,6 +32,16 @@
     padding: 0;
 }
 
+/* The ⋯ menu the header's secondary buttons fold into when the window is too narrow
+   for them (`Layout::Resource::OverflowActions`): there only while something folds. */
+.fb-overflow-actions {
+    display: inline-flex;
+}
+
+.fb-overflow-actions.is-empty {
+    display: none;
+}
+
 .fb-density-toggle:focus-visible,
 .fb-table-views-trigger:focus-visible,
 .fb-filter-bar button:focus-visible,

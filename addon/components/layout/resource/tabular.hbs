@@ -90,6 +90,9 @@
                     @onClick={{@onPressExport}}
                 />
             {{/if}}
+            {{#if this.isCanvas}}
+                <Layout::Resource::OverflowActions />
+            {{/if}}
         </:default>
     </Layout::Section::Header>
 {{/unless}}

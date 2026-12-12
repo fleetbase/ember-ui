@@ -1,0 +1,22 @@
+<span class="fb-overflow-actions {{unless this.items.length 'is-empty'}}" data-test-overflow-actions {{did-insert this.watch}} {{will-destroy this.unwatch}}>
+    <DropdownButton @icon="ellipsis" @size="sm" @helpText="More actions" @horizontalPosition="auto-right" @triggerClass="fb-overflow-actions-trigger" as |dd|>
+        <div class="next-dd-menu mt-1 mx-0">
+            {{#each this.items as |item|}}
+                <div class="px-1">
+                    <a
+                        href="javascript:;"
+                        class="next-dd-item {{if item.disabled 'disabled'}}"
+                        aria-disabled={{if item.disabled "true"}}
+                        data-test-overflow-action={{item.label}}
+                        {{on "click" (dropdown-fn dd (if item.disabled (noop) item.action))}}
+                    >
+                        {{#if item.icon}}
+                            <div class="w-7 flex-grow-0 flex-shrink-0"><FaIcon @icon={{item.icon}} @prefix={{item.prefix}} /></div>
+                        {{/if}}
+                        <span>{{item.label}}</span>
+                    </a>
+                </div>
+            {{/each}}
+        </div>
+    </DropdownButton>
+</span>

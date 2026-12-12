@@ -113,6 +113,17 @@ module('Integration | Component | button', function (hooks) {
             assert.dom('.ember-attacher').exists();
         });
 
+        test('an icon-only button is named by its help text; one with text keeps its text as its name', async function (assert) {
+            await render(hbs`<Button @icon="refresh" @helpText="Refresh" />`);
+            assert.dom(BUTTON).hasAttribute('aria-label', 'Refresh');
+
+            await render(hbs`<Button @text="Save" @helpText="Persists the order" />`);
+            assert.dom(BUTTON).doesNotHaveAttribute('aria-label');
+
+            await render(hbs`<Button @icon="refresh" @helpText="Refresh" aria-label="Reload drivers" />`);
+            assert.dom(BUTTON).hasAttribute('aria-label', 'Reload drivers', 'an explicit label wins');
+        });
+
         test('onInsert is called once the button is in the DOM', async function (assert) {
             let inserted = 0;
             this.set('onInsert', () => inserted++);
