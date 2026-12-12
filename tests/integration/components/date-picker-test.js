@@ -1,7 +1,8 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, find, findAll, fillIn, settled, triggerEvent } from '@ember/test-helpers';
+import { render, click, find, findAll, fillIn, settled, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 const INPUT = '.fleetbase-date-picker';
 const DAY = '.air-datepicker-cell.-day-:not(.-other-month-)';
@@ -341,6 +342,87 @@ module('Integration | Component | date-picker', function (hooks) {
             }
 
             assert.deepEqual(changes, [], 'none of it is reported');
+        });
+    });
+
+    module('on the canvas', function (hooks) {
+        hooks.beforeEach(function () {
+            shellState.reset();
+            shellState.explicitLayout = 'canvas';
+        });
+
+        // A calendar open over the page closes with its picker and takes itself out once it has
+        // faded: the next test starts after that.
+        hooks.afterEach(async function () {
+            shellState.reset();
+            await new Promise((resolve) => setTimeout(resolve, 400));
+        });
+
+        test('the calendar opens over the page, so a window or a sheet cannot clip it, and goes with the picker', async function (assert) {
+            this.set('shown', true);
+            await render(hbs`{{#if this.shown}}<DatePicker @value="2026-03-12" />{{/if}}`);
+            await click(INPUT);
+
+            const calendar = document.querySelector('body > .air-datepicker');
+            assert.ok(calendar, 'the calendar is a child of the page body');
+            assert.notOk(find('.date-picker-container .air-datepicker'), 'not of the picker');
+
+            this.set('shown', false);
+            await settled();
+            assert.dom(calendar).doesNotHaveClass('-active-', 'it closes with the picker');
+        });
+
+        test('it opens below its field, or above it when there is no room below, and keeps to it as the page scrolls', async function (assert) {
+            await render(hbs`<div class="scroller" style="height: 200px; overflow: auto;"><div style="height: 1200px;"><DatePicker /></div></div>`);
+            const field = find(INPUT);
+            const calendar = () => document.querySelector('body > .air-datepicker');
+            const top = () => parseFloat(calendar().style.top) - window.scrollY;
+            let fieldTop;
+            const at = (value) => {
+                fieldTop = value;
+                const top = value;
+                field.getBoundingClientRect = () => ({ top, bottom: top + 34, left: 20, right: 220, width: 200, height: 34, x: 20, y: top });
+            };
+
+            at(20);
+            await click(INPUT);
+            assert.true(top() >= fieldTop + 34, 'below the field');
+
+            // The window scrolls the field to the bottom of the viewport: no room below.
+            at(window.innerHeight - 40);
+            await triggerEvent(find('.scroller'), 'scroll');
+            assert.true(top() < fieldTop, 'above the field');
+            const above = top();
+
+            // A scroll within the calendar moves nothing.
+            at(20);
+            calendar().dispatchEvent(new Event('scroll'));
+            assert.strictEqual(top(), above, 'still above');
+
+            await triggerEvent(find('.scroller'), 'scroll');
+            assert.true(top() >= fieldTop + 34, 'below again');
+        });
+
+        test("it still calls a caller's onShow and onHide", async function (assert) {
+            const calls = [];
+            this.set('onShow', (finished) => calls.push(['show', finished]));
+            this.set('onHide', (finished) => calls.push(['hide', finished]));
+            await render(hbs`<DatePicker @onShow={{this.onShow}} @onHide={{this.onHide}} />`);
+
+            await click(INPUT);
+            assert.deepEqual(calls[0], ['show', false]);
+
+            await triggerKeyEvent(INPUT, 'keydown', 'Escape');
+            assert.deepEqual(calls.at(-1), ['hide', false]);
+        });
+
+        test('in a modal, or drawn inline, the calendar stays with its field', async function (assert) {
+            await render(hbs`<div class="flb--modal"><DatePicker /></div>`);
+            await click(INPUT);
+            assert.ok(find('.date-picker-container .air-datepicker'), 'in a modal');
+
+            await render(hbs`<DatePicker @inline={{true}} />`);
+            assert.ok(find('.date-picker-container .air-datepicker'), 'inline');
         });
     });
 });

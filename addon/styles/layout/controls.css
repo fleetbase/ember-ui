@@ -237,6 +237,182 @@ body[data-theme]:has(.fb-canvas) .form-select:disabled {
     cursor: not-allowed;
 }
 
+/* ── Dates and times ──────────────────────────────────────────────────── */
+
+/* The browser's own date and time controls take the theme: their calendar and clock
+   icons, and the picker they open, are drawn light on dark and dark on light. */
+body[data-theme='dark']:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
+    color-scheme: dark;
+}
+
+body[data-theme='light']:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
+    color-scheme: light;
+}
+
+/* Their icon is a quiet control at the end of the field, full strength under the pointer.
+   The theme draws it, so the dark theme's inverting filter would turn it dark again. */
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-calendar-picker-indicator {
+    margin-left: 6px;
+    filter: none;
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+/* A date and a time (DateTimeInput) are one field: its box is the field's, and it rings
+   when either half has the focus. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:hover:not(:focus-within) {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input > input {
+    height: 100%;
+    min-width: 0;
+    padding: 0 10px;
+    color: inherit;
+    font-size: 13px;
+    line-height: 32px;
+}
+
+/* A rule between the date and the time. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input > input + input {
+    border-left: 1px solid var(--fb-border);
+}
+
+/* An empty half shows its format the way a placeholder shows: muted. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input > input.is-empty:not(:focus)::-webkit-datetime-edit,
+body[data-theme]:has(.fb-canvas) input:is([type='date'], [type='time'], [type='datetime-local']).form-input:not(:focus):invalid::-webkit-datetime-edit {
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input > input::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+}
+
+/* The fields of a date or time, one at a time under the keyboard: the accent's tint. */
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-day-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-month-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-year-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-hour-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-minute-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-ampm-field:focus {
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--fb-accent) 32%, transparent);
+    color: var(--fb-text);
+}
+
+/* The calendar a date picker opens: a popover in the window's surface, its days on a
+   7px-rounded grid, today in the accent's text, the chosen day filled with it. */
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker {
+    --adp-width: 252px;
+    --adp-padding: 6px;
+    --adp-font-size: 13px;
+    --adp-border-radius: 12px;
+    --adp-cell-border-radius: 7px;
+    --adp-day-cell-height: 30px;
+    --adp-month-cell-height: 40px;
+    --adp-year-cell-height: 52px;
+    --adp-nav-height: 34px;
+    --adp-background-color: var(--fb-surface);
+    --adp-font-family: inherit;
+    --adp-background-color-hover: color-mix(in srgb, var(--fb-text) 8%, transparent);
+    --adp-cell-background-color-hover: color-mix(in srgb, var(--fb-text) 8%, transparent);
+    --adp-btn-color: var(--fb-accent);
+    --adp-btn-color-hover: var(--fb-accent);
+    --adp-btn-background-color-hover: color-mix(in srgb, var(--fb-accent) 12%, transparent);
+    --adp-btn-border-radius: 7px;
+    --adp-background-color-active: color-mix(in srgb, var(--fb-text) 12%, transparent);
+    --adp-border-color: var(--fb-border);
+    --adp-border-color-inner: var(--fb-border);
+    --adp-border-color-inline: var(--fb-border);
+    --adp-color: var(--fb-text);
+    --adp-color-secondary: var(--fb-muted);
+    --adp-accent-color: var(--fb-accent);
+    --adp-color-current-date: var(--fb-accent);
+    --adp-color-other-month: color-mix(in srgb, var(--fb-muted) 55%, transparent);
+    --adp-color-other-month-hover: var(--fb-muted);
+    --adp-color-disabled: color-mix(in srgb, var(--fb-muted) 45%, transparent);
+    --adp-day-name-color: var(--fb-muted);
+    --adp-nav-arrow-color: var(--fb-muted);
+    --adp-nav-color-secondary: var(--fb-muted);
+    --adp-cell-background-color-selected: var(--fb-accent);
+    --adp-cell-background-color-selected-hover: color-mix(in srgb, var(--fb-accent) 86%, #ffffff);
+    --adp-cell-background-color-in-range: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    --adp-cell-background-color-in-range-hover: color-mix(in srgb, var(--fb-accent) 24%, transparent);
+    --adp-background-color-in-range-focused: color-mix(in srgb, var(--fb-accent) 24%, transparent);
+    --adp-background-color-selected-other-month: color-mix(in srgb, var(--fb-accent) 60%, transparent);
+    --adp-background-color-selected-other-month-focused: var(--fb-accent);
+
+    border: 1px solid var(--fb-border);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker--pointer {
+    display: none;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker--navigation {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--title {
+    border-radius: 7px;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--title i {
+    margin-left: 4px;
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--action {
+    border-radius: 7px;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-body--day-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-cell.-current- {
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-cell.-selected- {
+    color: #ffffff;
+    font-weight: 600;
+}
+
 /* ── Menus ────────────────────────────────────────────────────────────── */
 
 body[data-theme]:has(.fb-canvas) .next-dd-menu {

@@ -5,6 +5,10 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { isArray } from '@ember/array';
 import { parse, format, isValid } from 'date-fns';
+import { shellState } from '../services/shell';
+
+/** Room a calendar keeps from the viewport's edge when it chooses to open above its field. */
+const EDGE = 12;
 
 export default class DatePickerComponent extends Component {
     @tracked nodeRef;
@@ -125,7 +129,7 @@ export default class DatePickerComponent extends Component {
         /* istanbul ignore next -- `nodeRef` is assigned by the insert hook before the picker is
            ever configured. */
         if (this.nodeRef) {
-            options.container = this.nodeRef.parentNode;
+            options.container = this.containerFor(this.nodeRef, options.inline);
         }
 
         Object.keys(this.args).forEach((key) => {
@@ -140,7 +144,67 @@ export default class DatePickerComponent extends Component {
 
         options.onSelect = (selection) => this.report(selection);
 
+        if (options.container === document.body) {
+            // Over the page it is a popover: no pointer, close to its field.
+            options.offset = 6;
+            const { onShow, onHide } = options;
+            options.onShow = (finished) => {
+                if (!finished) this.follow();
+                onShow?.(finished);
+            };
+            options.onHide = (finished) => {
+                if (!finished) this.unfollow();
+                onHide?.(finished);
+            };
+        }
+
         return options;
+    }
+
+    /**
+     * Where the calendar is drawn. On the canvas a window or a sheet would clip it, so it opens
+     * over the page, as menus do; in a modal, or drawn inline, it stays with its field.
+     */
+    containerFor(node, inline) {
+        if (!inline && shellState.isCanvas && !node.closest('.flb--modal')) {
+            return document.body;
+        }
+        return node.parentNode;
+    }
+
+    /** While the calendar is open over the page it keeps to its field: below it, or above when there is no room below, and with it as its window scrolls. */
+    follow() {
+        this.place();
+        // Adding a listener that is already there adds nothing.
+        document.addEventListener('scroll', this.place, { capture: true, passive: true });
+        window.addEventListener('resize', this.place, { passive: true });
+    }
+
+    unfollow() {
+        document.removeEventListener('scroll', this.place, { capture: true });
+        window.removeEventListener('resize', this.place);
+    }
+
+    place = (event) => {
+        const picker = this.airDatePickerRef;
+        // It listens only while open. A scroll inside the calendar (its years) moves nothing.
+        if (picker.$datepicker.contains(event?.target ?? null)) {
+            return;
+        }
+        const field = this.nodeRef.getBoundingClientRect();
+        const below = window.innerHeight - field.bottom;
+        const fitsBelow = below >= picker.$datepicker.offsetHeight + EDGE;
+        picker.setPosition(fitsBelow || field.top < below ? 'bottom left' : 'top left');
+    };
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.unfollow();
+        // A calendar open over the page would outlive its field: it closes, and takes itself out
+        // of the page as it does when it closes any other way.
+        if (this.airDatePickerRef.visible) {
+            this.airDatePickerRef.hide();
+        }
     }
 
     /** Reports a selection through every handler the consumer gave, as the calendar does. */

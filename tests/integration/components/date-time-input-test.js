@@ -12,6 +12,16 @@ module('Integration | Component | date-time-input', function (hooks) {
         assert.dom(this.element).hasText('');
     });
 
+    test('an empty half is marked, so it shows its format muted', async function (assert) {
+        await render(hbs`<DateTimeInput />`);
+        assert.dom('[aria-label="Date Input"]').hasClass('is-empty');
+        assert.dom('[aria-label="Time Input"]').hasClass('is-empty');
+
+        await fillIn('[aria-label="Date Input"]', '2026-06-18');
+        assert.dom('[aria-label="Date Input"]').doesNotHaveClass('is-empty');
+        assert.dom('[aria-label="Time Input"]').hasClass('is-empty');
+    });
+
     test('it renders a date instance value', async function (assert) {
         this.set('value', new Date(2026, 5, 18, 18, 47));
 
