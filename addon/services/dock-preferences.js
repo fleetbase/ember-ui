@@ -9,11 +9,13 @@ export const DOCK_PREFERENCE_DEFAULTS = Object.freeze({
     pinRail: false,
     position: 'left',
     size: 'default',
+    settingsRail: 'open',
 });
 
 const CHOICES = Object.freeze({
     position: ['left', 'right', 'auto-hide'],
     size: ['default', 'compact'],
+    settingsRail: ['open', 'collapsed'],
 });
 
 /**
@@ -30,6 +32,8 @@ export default class DockPreferencesService extends Service {
     @tracked pinRail = DOCK_PREFERENCE_DEFAULTS.pinRail;
     @tracked position = DOCK_PREFERENCE_DEFAULTS.position;
     @tracked size = DOCK_PREFERENCE_DEFAULTS.size;
+    // A module's settings rail: its full list of pages, or collapsed to their icons.
+    @tracked settingsRail = DOCK_PREFERENCE_DEFAULTS.settingsRail;
 
     constructor() {
         super(...arguments);
@@ -87,6 +91,7 @@ export default class DockPreferencesService extends Service {
             pinRail: this.pinRail,
             position: this.position,
             size: this.size,
+            settingsRail: this.settingsRail,
         };
     }
 }

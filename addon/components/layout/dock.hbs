@@ -38,7 +38,7 @@
     {{/if}}
 </nav>
 {{#if this.showsSettingsRail}}
-    <Layout::Dock::SettingsRail @entry={{this.activeEntry}} @pages={{this.settingsPages}} />
+    <Layout::Dock::SettingsRail @entry={{this.activeEntry}} @pages={{this.settingsPages}} @onShowModule={{fn this.openFlyout this.activeEntry}} />
 {{/if}}
 <Layout::Dock::Flyout
     @entry={{this.flyoutEntry}}

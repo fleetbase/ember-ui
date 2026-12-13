@@ -241,6 +241,8 @@ export default class CustomFieldsManagerComponent extends Component {
             for: subject.type,
             required: 0,
             options: [],
+            // A new field takes the whole row; narrow it from the editor or its width chip.
+            meta: { colSpan: 3 },
         });
 
         this.#addCustomFieldToGroup(subject, customField, group);

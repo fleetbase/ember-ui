@@ -30,6 +30,75 @@
     font-size: 13px;
 }
 
+/* Collapsed: an icon strip, and the settings window takes the room. */
+.fb-canvas.is-settings-page:has(.fb-settings-rail.is-collapsed) {
+    --fb-settings-rail-width: 48px;
+}
+
+.fb-settings-rail.is-collapsed {
+    width: 48px;
+}
+
+.fb-settings-rail.is-collapsed .fb-settings-rail-header {
+    justify-content: center;
+    padding: 0;
+}
+
+.fb-settings-rail.is-collapsed .fb-settings-rail-pages {
+    padding: 0 6px 8px;
+}
+
+.fb-settings-rail.is-collapsed .fb-settings-rail-page,
+.fb-settings-rail > .fb-settings-rail-page.is-module {
+    justify-content: center;
+    padding: 0;
+}
+
+.fb-settings-rail > .fb-settings-rail-page.is-module {
+    flex: none;
+    width: 36px;
+    margin: 0 6px 6px;
+    color: var(--fb-muted);
+}
+
+.fb-settings-rail.is-collapsed .fb-settings-rail-group {
+    height: 1px;
+    margin: 6px 4px;
+    padding: 0;
+    background-color: var(--fb-border);
+}
+
+.fb-settings-rail-back,
+.fb-settings-rail-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-settings-rail-back {
+    margin-left: -8px;
+}
+
+.fb-settings-rail-back:hover,
+.fb-settings-rail-toggle:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-settings-rail-back:focus-visible,
+.fb-settings-rail-toggle:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: -2px;
+}
+
 .fb-settings-rail-stripe {
     position: absolute;
     top: 18px;

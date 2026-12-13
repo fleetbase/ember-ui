@@ -16,7 +16,8 @@ export default class CustomFieldFormComponent extends Component {
      * the field filled in: 1 column, 2 columns, or the full row.
      */
     get widthOptions() {
-        const current = Number(this.args.resource?.meta?.colSpan) || 1;
+        // No width yet is the whole row, as a new field is made.
+        const current = Number(this.args.resource?.meta?.colSpan) || 3;
         return this.colSpanSizeOptions.map((span) => ({
             span,
             label: span === 3 ? 'Full row' : `${span} column${span > 1 ? 's' : ''}`,

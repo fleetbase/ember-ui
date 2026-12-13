@@ -1,17 +1,32 @@
-<div class="rounded-lg border border-gray-200 dark:border-gray-700" ...attributes>
-    <div class="flex flex-row items-center justify-between px-4 py-2">
-        <div class="mr-2 text-sm">Field Options</div>
-        <Button @type="magic" @icon="plus" @text="Add new option" @size="xs" @onClick={{this.addOption}} />
+<div class="fb-cf-options" ...attributes>
+    <div class="fb-cf-options-head">
+        <span class="fb-cf-options-title">Options</span>
+        <span class="fb-cf-options-count">{{this.options.length}}</span>
     </div>
-    {{#each-in this.options as |index option|}}
-        <div class="border-t border-gray-200 dark:border-gray-700 flex flex-row items-center pr-2 py-1">
-            <input
-                value={{option}}
-                {{on "input" (fn this.updateOptionValue index)}}
-                {{on "blur" this.updateOptions}}
-                class="w-full bg-white dark:bg-gray-900 text-sm leading-4 text-black dark:text-gray-200 p-2"
-            />
-            <Button @type="danger" @icon="times" @onClick={{fn this.removeOption index}} @size="xs" />
-        </div>
-    {{/each-in}}
+    {{#if this.options.length}}
+        <ol class="fb-cf-options-list">
+            {{#each-in this.options as |index option|}}
+                <li class="fb-cf-option" data-test-cf-option>
+                    <span class="fb-cf-option-index" aria-hidden="true">{{add index 1}}</span>
+                    <input
+                        class="fb-cf-option-input"
+                        value={{option}}
+                        placeholder="Option {{add index 1}}"
+                        aria-label="Option {{add index 1}}"
+                        {{on "input" (fn this.updateOptionValue index)}}
+                        {{on "blur" this.updateOptions}}
+                    />
+                    <button type="button" class="fb-cf-option-remove" aria-label="Remove option {{add index 1}}" title="Remove" {{on "click" (fn this.removeOption index)}}>
+                        <FaIcon @icon="xmark" @size="xs" aria-hidden="true" />
+                    </button>
+                </li>
+            {{/each-in}}
+        </ol>
+    {{else}}
+        <div class="fb-cf-options-empty">No options yet. Add the choices people pick from.</div>
+    {{/if}}
+    <button type="button" class="fb-cf-options-add" data-test-cf-add-option {{on "click" this.addOption}}>
+        <FaIcon @icon="plus" @size="xs" aria-hidden="true" />
+        Add option
+    </button>
 </div>

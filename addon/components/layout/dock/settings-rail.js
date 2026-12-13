@@ -19,7 +19,13 @@ import { activateItem, isRouteActive, moveFocus } from '../../../utils/shell';
 export default class LayoutDockSettingsRailComponent extends Component {
     @service router;
     @service settingsDraft;
+    @service dockPreferences;
     @tracked query = '';
+
+    /** Collapsed to an icon strip, so the settings window gets the room. */
+    get isCollapsed() {
+        return this.dockPreferences.settingsRail === 'collapsed';
+    }
 
     get title() {
         return `${this.args.entry?.title ?? ''} settings`.trim();
@@ -54,6 +60,15 @@ export default class LayoutDockSettingsRailComponent extends Component {
 
     @action updateQuery(event) {
         this.query = event.target.value;
+    }
+
+    @action toggleCollapsed() {
+        this.dockPreferences.update('settingsRail', this.isCollapsed ? 'open' : 'collapsed');
+    }
+
+    /** The module's own menu (its pages), over the rail, to leave its settings. */
+    @action showModule() {
+        this.args.onShowModule?.();
     }
 
     @action open(page) {
