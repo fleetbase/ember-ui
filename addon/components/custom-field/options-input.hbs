@@ -1,9 +1,9 @@
 <div class="fb-cf-options" ...attributes>
     <div class="fb-cf-options-head">
         <span class="fb-cf-options-title">Options</span>
-        <span class="fb-cf-options-count">{{this.options.length}}</span>
+        <span class="fb-cf-options-count">{{this.count}}</span>
     </div>
-    {{#if this.options.length}}
+    {{#if this.count}}
         <ol class="fb-cf-options-list">
             {{#each-in this.options as |index option|}}
                 <li class="fb-cf-option" data-test-cf-option>

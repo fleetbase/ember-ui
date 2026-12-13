@@ -345,7 +345,7 @@
     align-items: stretch;
     gap: 8px;
     width: max-content;
-    max-width: 320px;
+    max-width: min(420px, calc(100vw - 32px));
     padding: 8px;
     border: 1px solid var(--fb-border);
     border-radius: 12px;
@@ -362,6 +362,25 @@
 .fb-window-overflow.is-open .fb-window-controls-group {
     flex-wrap: wrap;
     overflow: visible;
+}
+
+/* A segmented control wider than the menu scrolls in it instead of spilling out. */
+.fb-window-overflow.is-open .fb-window-segment {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* A control marked [data-window-pin] (a page's ‹ back) stays in the bar, before
+   ⋯, when the rest fold; it is not repeated in the menu. */
+.fb-window-overflow.is-folded:has([data-window-pin]) .fb-window-controls {
+    display: flex;
+    order: -1;
+}
+
+.fb-window-overflow.is-folded:not(.is-open) .fb-window-controls::before,
+.fb-window-overflow.is-folded:not(.is-open) .fb-window-controls-group > :not([data-window-pin]),
+.fb-window-overflow.is-open .fb-window-controls-group > [data-window-pin] {
+    display: none;
 }
 
 .fb-window-controls-group {

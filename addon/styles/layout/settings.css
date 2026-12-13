@@ -12,6 +12,10 @@
     --fb-settings-column: 760px;
 }
 
+/* The legacy-page rules below restyle a page's own InputGroups (label beside a
+   narrow control). A sheet opened over a settings page, such as the custom
+   field editor, lays its forms out itself, so they leave its input groups be. */
+
 /* ── The rail ─────────────────────────────────────────────────────────── */
 
 .fb-settings-rail {
@@ -391,7 +395,7 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
 }
 
 /* Fields: a row each, label and help on the left, divided by a hairline. */
-.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .input-group {
+.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .input-group:not(.fb-sheet *) {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -400,13 +404,13 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
     border-top: 1px solid var(--fb-subtle);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child:has(> label) {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child:has(> label) {
     flex-direction: column;
     gap: 2px;
 }
 
 /* A switch that carries its own label: the label on the left, the switch on the right. */
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex.items-center:first-child:has(> [role='checkbox']) {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex.items-center:first-child:has(> [role='checkbox']) {
     display: flex;
     align-items: center;
     flex-direction: row-reverse;
@@ -414,25 +418,25 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
     gap: 16px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex.items-center:first-child:has(> [role='checkbox']) > .flex > span {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex.items-center:first-child:has(> [role='checkbox']) > .flex > span {
     margin-left: 0;
     color: var(--fb-text);
     font-size: 13px;
     font-weight: 500;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child > label {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child > label {
     margin: 0;
     color: var(--fb-text);
     font-size: 13px;
     font-weight: 500;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child > .ml-2 {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child > .ml-2 {
     display: none;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group .input-label-help {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) .input-label-help {
     display: block;
     color: var(--fb-muted);
     font-size: 12px;
@@ -440,23 +444,23 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
 }
 
 /* A switch, a select or a one-line input sits on the right of its label. */
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:has(> .flex:first-child + :is(select, input.form-input, .flex.items-center):last-child) {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *):has(> .flex:first-child + :is(select, input.form-input, .flex.items-center):last-child) {
     flex-direction: row;
     align-items: center;
     gap: 16px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:has(> .flex:first-child + :last-child) > .flex:first-child {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *):has(> .flex:first-child + :last-child) > .flex:first-child {
     flex: 1;
     min-width: 0;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child + :is(select, input.form-input):last-child {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child + :is(select, input.form-input):last-child {
     flex: none;
     width: 240px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group > .flex:first-child + .flex.items-center:last-child {
+.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child + .flex.items-center:last-child {
     flex: none;
     width: auto;
 }
@@ -642,13 +646,13 @@ body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-conten
     text-transform: uppercase;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group {
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group:not(.fb-sheet *) {
     gap: 6px;
     padding: 7px 0;
     border-top: 0;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group + .input-group {
+body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group:not(.fb-sheet *) + .input-group:not(.fb-sheet *) {
     border-top: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
 }
 
@@ -657,7 +661,7 @@ body
     .fb-canvas.is-settings-page
     .fb-canvas-content
     .fb-window-body
-    .input-group:has(> .flex:first-child + :is(.fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child) {
+    .input-group:not(.fb-sheet *):has(> .flex:first-child + :is(.fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child) {
     flex-direction: row;
     align-items: center;
     gap: 16px;
@@ -667,7 +671,7 @@ body
     .fb-canvas.is-settings-page
     .fb-canvas-content
     .fb-window-body
-    .input-group
+    .input-group:not(.fb-sheet *)
     > .flex:first-child
     + :is(select, input.form-input, .fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child {
     flex: none;
