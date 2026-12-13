@@ -130,10 +130,11 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.strictEqual(zoneAt(10, 590, rect), 'bottom-left');
         assert.strictEqual(zoneAt(990, 590, rect), 'bottom-right');
         assert.strictEqual(zoneAt(500, 20, rect), MAXIMIZED);
+        assert.strictEqual(zoneAt(500, 590, rect), 'bottom-half');
         assert.strictEqual(zoneAt(500, 300, rect), null);
         assert.strictEqual(zoneAt(100, 300, rect, 120), 'left-half', 'the edge is configurable');
         assert.strictEqual(zoneAt(100, 300, rect), null);
-        assert.strictEqual(SNAP_ZONES.length, 12);
+        assert.strictEqual(SNAP_ZONES.length, 14);
     });
 
     test('a page that claims nothing is bare: no bar, no zone, the page in the body', async function (assert) {

@@ -26,7 +26,7 @@ export const SNAP_EDGE = 48;
 
 /**
  * The snap menu's zones, in its 4-column grid: halves and thirds, two thirds
- * and filling the area, then the quarters.
+ * and filling the area, the top and bottom halves, then the quarters.
  *
  * @type {Array<{zone: String, label: String}>}
  */
@@ -39,6 +39,8 @@ export const SNAP_ZONES = [
     { zone: 'right-two-thirds', label: 'Right two thirds' },
     { zone: 'center-third', label: 'Centre third' },
     { zone: MAXIMIZED, label: 'Fill the screen' },
+    { zone: 'top-half', label: 'Top half' },
+    { zone: 'bottom-half', label: 'Bottom half' },
     { zone: 'top-left', label: 'Top left quarter' },
     { zone: 'top-right', label: 'Top right quarter' },
     { zone: 'bottom-left', label: 'Bottom left quarter' },
@@ -48,7 +50,7 @@ export const SNAP_ZONES = [
 /**
  * The zone a title bar dragged to `(x, y)` would snap to, or null away from
  * the edges. Left and right edges snap to halves, their top and bottom ends to
- * quarters; the top edge fills the area.
+ * quarters; the top edge fills the area and the bottom edge takes the bottom half.
  *
  * @param {Number} x Pointer x, in the same frame as `rect`
  * @param {Number} y Pointer y
@@ -66,6 +68,10 @@ export function zoneAt(x, y, rect, edge = SNAP_EDGE) {
 
     if (x > rect.right - edge) {
         return nearTop ? 'top-right' : nearBottom ? 'bottom-right' : 'right-half';
+    }
+
+    if (y > rect.bottom - edge) {
+        return 'bottom-half';
     }
 
     return y < rect.top + edge ? MAXIMIZED : null;

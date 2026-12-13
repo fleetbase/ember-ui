@@ -44,6 +44,15 @@
     --fb-zone-w: 0.6667;
 }
 
+[data-zone='top-half'] {
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='bottom-half'] {
+    --fb-zone-y: 0.5;
+    --fb-zone-h: 0.5;
+}
+
 [data-zone='top-left'] {
     --fb-zone-w: 0.5;
     --fb-zone-h: 0.5;
