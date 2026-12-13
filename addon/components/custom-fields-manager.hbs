@@ -1,103 +1,147 @@
-<div class="rounded-md border border-gray-200 dark:border-gray-700 shadow-sm">
-    <div>
-        <div class="rounded-md px-3 py-2">{{or @title "Custom Fields Manager"}}</div>
-        <TabNavigation @tabs={{this.tabs}} @onTabChange={{this.onTabChange}} @contentClass="bg-gray-100 dark:bg-gray-800 px-4 py-2" as |activeTab|>
-            {{#each this.subjects as |subject|}}
-                <div class="subject-custom-fields {{if (eq activeTab.id subject.model) 'block' 'hidden'}}">
-                    <div class="flex flex-row justify-end mb-4 space-x-4">
-                        <Button @type="primary" @icon="square-plus" @text="New field group" @onClick={{fn this.createGroup subject}} @permission="fleet-ops update custom-field" />
-                    </div>
-                    <div class="space-y-4">
-                        {{#each subject.groups as |group|}}
-                            <ContentPanel @title={{group.name}} @open={{true}} @wrapperClass="bordered">
-                                <div class="flex flex-row items-center space-x-2 mb-4">
-                                    <Button
-                                        @type="primary"
-                                        @icon="square-plus"
-                                        @text="Create new custom field"
-                                        @onClick={{fn this.createCustomField subject group}}
-                                        @permission="fleet-ops update custom-field"
-                                    />
-                                    <DropdownButton
-                                        @text={{concat "Grid Size : " (or group.meta.grid_size 1)}}
-                                        @textClass="text-sm mr-2"
-                                        @buttonClass="flex-row-reverse w-44 justify-between"
-                                        @icon="caret-down"
-                                        @iconClass="mr-0i"
-                                        @size="sm"
-                                        @iconPrefix="fas"
-                                        @triggerClass="hidden md:flex"
-                                        @permission="fleet-ops update custom-field"
-                                        as |dd|
-                                    >
-                                        <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                                            <div class="p-1">
-                                                {{#each this.gridSizeOptions as |size|}}
-                                                    <a
-                                                        href="javascript:;"
-                                                        class="next-dd-item"
-                                                        {{on "click" (dropdown-fn dd (perform this.setGridSize group size))}}
-                                                        disabled={{cannot "fleet-ops update custom-field"}}
-                                                    >
-                                                        <div class="flex-1 flex flex-row items-center">
-                                                            <div class="w-6">
-                                                                <FaIcon @icon="grip" />
-                                                            </div>
-                                                            <span>{{size}}</span>
-                                                        </div>
-                                                        <div>
-                                                            {{#if (eq size (or group.meta.grid_size 1))}}
-                                                                <FaIcon @icon="check" class="text-green-500" />
-                                                            {{/if}}
-                                                        </div>
-                                                    </a>
-                                                {{/each}}
-                                            </div>
-                                        </div>
-                                    </DropdownButton>
-                                    <Button @type="danger" @icon="trash" @onClick={{fn this.deleteGroup group subject}} @permission="fleet-ops update custom-field" />
-                                </div>
-                                <div class="grid grid-cols-{{or group.meta.grid_size 1}} gap-2">
-                                    {{#each group.customFields as |customField|}}
-                                        <div
-                                            class="rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 flex flex-row items-center justify-between
-                                                {{unless customField.id 'opacity-50'}}"
-                                        >
-                                            <div class="flex items-center space-x-2">
-                                                <div class="font-semibold text-sm">{{customField.label}}</div>
-                                                <div
-                                                    class="custom-field-custom-field-type-pill rounded-lg bg-gray-300 dark:bg-gray-700 text-black dark:text-gray-300 px-1.5 py-0.5 text-xs truncate font-mono"
-                                                >
-                                                    {{customField.type}}
-                                                </div>
-                                            </div>
-                                            <div class="flex flex-row items-center space-x-2">
-                                                <Button @type="default" @icon="pencil" @onClick={{fn this.editCustomField customField}} @permission="fleet-ops update custom-field" />
-                                                <Button @type="danger" @icon="trash" @onClick={{fn this.deleteCustomField customField subject}} @permission="fleet-ops update custom-field" />
-                                            </div>
-                                        </div>
-                                    {{/each}}
-                                </div>
-                            </ContentPanel>
+{{! Custom fields: the record types on the left, the chosen one's field groups in the middle (columns, and each field's width), and its form as it will render on the right. }}
+<div class="fb-cf-manager" data-settings-ignore ...attributes>
+    <nav class="fb-cf-records" aria-label={{or @title "Records"}}>
+        <div class="fb-cf-pane-title">{{or @title "Records"}}</div>
+        {{#each this.records as |record|}}
+            <button
+                type="button"
+                class="fb-cf-record {{if record.isActive 'is-active'}}"
+                aria-current={{if record.isActive "true"}}
+                data-test-cf-record={{record.subject.model}}
+                {{on "click" (fn this.selectSubject record.subject)}}
+            >
+                <span class="fb-cf-record-name">{{record.subject.label}}</span>
+                {{#if record.count}}<span class="fb-cf-record-count">{{record.count}}</span>{{/if}}
+            </button>
+        {{/each}}
+    </nav>
+
+    <div class="fb-cf-groups">
+        {{#if this.currentSubject}}
+            {{#each this.layout as |entry|}}
+                <Settings::Section @title={{entry.group.name}} @count={{entry.fields.length}} class="fb-cf-group" data-test-cf-group={{entry.group.name}}>
+                    <:actions>
+                        <span class="fb-settings-muted">Columns</span>
+                        <Settings::Choice
+                            @label="Columns"
+                            @value={{entry.columns}}
+                            @options={{this.gridSizeOptions}}
+                            @onChange={{perform this.setGridSize entry.group}}
+                            @disabled={{cannot "fleet-ops update custom-field"}}
+                        />
+                        <Button
+                            @size="xs"
+                            @icon="plus"
+                            @helpText="New field"
+                            @onClick={{fn this.createCustomField this.currentSubject entry.group}}
+                            @permission="fleet-ops update custom-field"
+                            data-test-cf-add-field
+                        />
+                        <Button
+                            @size="xs"
+                            @icon="trash"
+                            @helpText="Delete group"
+                            @onClick={{fn this.deleteGroup entry.group this.currentSubject}}
+                            @permission="fleet-ops update custom-field"
+                            data-test-cf-delete-group
+                        />
+                    </:actions>
+                    <:default>
+                        {{#each entry.fields as |item|}}
+                            <div class="fb-settings-row fb-cf-field {{if item.isSelected 'is-selected'}} {{unless item.field.id 'is-pending'}}" data-test-cf-field={{item.field.label}}>
+                                <button
+                                    type="button"
+                                    class="fb-cf-field-main"
+                                    aria-pressed={{if item.isSelected "true" "false"}}
+                                    data-test-cf-select-field
+                                    {{on "click" (fn this.selectField item.field)}}
+                                >
+                                    <span class="fb-cf-field-icon"><FaIcon @icon={{item.icon}} @size="sm" /></span>
+                                    <span class="fb-cf-field-label">
+                                        {{item.field.label}}
+                                        {{#if item.field.required}}<span class="fb-cf-required" aria-label="Required">*</span>{{/if}}
+                                    </span>
+                                    <span class="custom-field-custom-field-type-pill fb-cf-field-type">{{item.field.type}}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="fb-settings-tag fb-cf-width"
+                                    title="Width in the form: click to change"
+                                    disabled={{cannot "fleet-ops update custom-field"}}
+                                    data-test-cf-width
+                                    {{on "click" (perform this.cycleFieldSpan item entry.columns)}}
+                                >{{if item.isFullRow "Full row" (concat item.span " col")}}</button>
+                                <Button
+                                    @size="xs"
+                                    @icon="pencil"
+                                    @helpText="Edit field"
+                                    @onClick={{fn this.editCustomField item.field}}
+                                    @permission="fleet-ops update custom-field"
+                                    data-test-cf-edit-field
+                                />
+                                <Button
+                                    @size="xs"
+                                    @icon="trash"
+                                    @helpText="Delete field"
+                                    @onClick={{fn this.deleteCustomField item.field this.currentSubject}}
+                                    @permission="fleet-ops update custom-field"
+                                    data-test-cf-delete-field
+                                />
+                            </div>
                         {{else}}
-                            <div class="min-h-24 p-4">
-                                <div class="flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-600 p-6 rounded-xl bg-gray-50 dark:bg-gray-800">
-                                    <div class="text-center">
-                                        <FaIcon @icon="layer-group" @size="2x" class="text-gray-400 mb-2" />
-                                        <div class="text-sm text-gray-600 dark:text-gray-400 font-medium">
-                                            No custom field groups
-                                        </div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                                            Add your first field group to start adding custom fields for
-                                            {{pluralize subject.label}}
-                                        </div>
-                                    </div>
-                                </div>
+                            <div class="fb-settings-empty">No fields in this group yet.</div>
+                        {{/each}}
+                    </:default>
+                </Settings::Section>
+            {{else}}
+                <div class="fb-settings-card fb-settings-hero">
+                    <span class="fb-settings-hero-icon"><FaIcon @icon="layer-group" /></span>
+                    <strong>No custom field groups</strong>
+                    <span class="fb-settings-muted">Add your first field group to start adding custom fields for {{pluralize this.currentSubject.label}}</span>
+                </div>
+            {{/each}}
+            <button type="button" class="fb-cf-add-group" data-test-cf-add-group {{on "click" (fn this.createGroup this.currentSubject)}}>
+                <FaIcon @icon="plus" @size="sm" />
+                Field group
+            </button>
+        {{/if}}
+    </div>
+
+    <aside class="fb-cf-preview" aria-label="Form preview">
+        <div class="fb-cf-pane-title">
+            <FaIcon @icon="eye" @size="sm" />
+            Form preview
+            {{#if this.currentSubject}}<span class="fb-cf-preview-for">{{this.previewFor}}</span>{{/if}}
+        </div>
+        <div class="fb-cf-preview-body">
+            {{#each this.layout as |entry|}}
+                {{#if entry.fields.length}}
+                    <div class="fb-cf-preview-group">{{entry.group.name}}</div>
+                    <div class="fb-cf-preview-grid" {{set-css-var "--fb-cf-columns" entry.columns}}>
+                        {{#each entry.fields as |item|}}
+                            <div class="fb-cf-preview-cell {{if item.isSelected 'is-selected'}}" {{set-css-var "--fb-cf-span" item.span}} data-test-cf-preview-cell={{item.field.label}}>
+                                <span class="fb-cf-preview-label">{{item.field.label}}{{#if item.field.required}} *{{/if}}</span>
+                                <span class="fb-cf-preview-control is-{{item.previewKind}}">
+                                    {{#if (eq item.previewKind "date")}}
+                                        dd/mm/yyyy
+                                    {{else if (eq item.previewKind "select")}}
+                                        Choose
+                                        <FaIcon @icon="chevron-down" @size="xs" />
+                                    {{else if (eq item.previewKind "file")}}
+                                        <FaIcon @icon="file-arrow-up" @size="xs" />
+                                        Upload
+                                    {{else if (eq item.previewKind "choice")}}
+                                        <span class="fb-cf-preview-radio"></span>
+                                        <span class="fb-cf-preview-radio"></span>
+                                    {{/if}}
+                                </span>
                             </div>
                         {{/each}}
                     </div>
-                </div>
+                {{/if}}
+            {{else}}
+                <span class="fb-settings-muted">The form shows here as you add fields.</span>
             {{/each}}
-        </TabNavigation>
-    </div>
+        </div>
+    </aside>
 </div>

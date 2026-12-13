@@ -118,6 +118,23 @@ module('Unit | Service | docs-panel', function (hooks) {
         });
     });
 
+    test('the guide shows beside the window only while open with a canvas to host it that is not split', function (assert) {
+        const service = this.owner.lookup('service:docs-panel');
+        assert.strictEqual(service.besideHost, null, 'no canvas yet');
+
+        service.besideHost = { isSplit: false };
+        assert.false(service.isBeside, 'closed');
+
+        service.open('fleet-ops/overview');
+        assert.true(service.isBeside, 'open, on an unsplit canvas');
+
+        service.besideHost = { isSplit: true };
+        assert.false(service.isBeside, 'the split already holds the right window');
+
+        service.besideHost = null;
+        assert.false(service.isBeside, 'without a canvas it is the classic overlay');
+    });
+
     module('embedding', function () {
         test('nothing is embeddable before a document is opened', function (assert) {
             const service = this.owner.lookup('service:docs-panel');

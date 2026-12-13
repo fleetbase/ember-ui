@@ -86,6 +86,7 @@ module('Unit | Utility | settings-page', function (hooks) {
             <input>
             <input type="search" aria-label="Find">
             <div data-settings-ignore><input aria-label="Ignored"></div>
+            <div class="fb-settings-row"><label data-settings-label="Grace period">Grace period <span>ⓘ The minutes after pickup</span></label><input id="e"></div>
         `);
         const inputs = host.querySelectorAll('select, input');
 
@@ -93,6 +94,7 @@ module('Unit | Utility | settings-page', function (hooks) {
         assert.strictEqual(settingsFieldOf(inputs[1]), 'Max stops', 'its own label');
         assert.strictEqual(settingsFieldOf(inputs[2]), 'unit', 'its name');
         assert.strictEqual(settingsFieldOf(inputs[3]), 'd', 'its id');
+        assert.strictEqual(settingsFieldOf(host.querySelector('#e')), 'Grace period', 'a settings row’s label, without its tooltip');
         assert.strictEqual(settingsFieldOf(inputs[4]), null, 'nothing to name it by');
         assert.strictEqual(settingsFieldOf(inputs[5]), null, 'a search is not a setting');
         assert.strictEqual(settingsFieldOf(inputs[6]), null, 'left out');

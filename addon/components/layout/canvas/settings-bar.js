@@ -7,7 +7,8 @@ import { currentRouteController, settingsActions, settingsFieldOf } from '../../
 import { hasCommandModifier, modifierKeyLabel, optionalService } from '../../../utils/shell';
 
 /** Controls whose clicks are edits (custom switches, radios and checkboxes). */
-const CLICK_CONTROLS = '[role="checkbox"], [role="switch"], [role="radio"], [role="menuitemradio"]';
+/** Clicks that change a setting: switches and choices, and any button a page marks `data-settings-edit` (a chip's ×). */
+const CLICK_CONTROLS = '[role="checkbox"], [role="switch"], [role="radio"], [role="menuitemradio"], [data-settings-edit]';
 
 /**
  * `Layout::Canvas::SettingsBar` — the unsaved-changes bar of a settings page (B1).

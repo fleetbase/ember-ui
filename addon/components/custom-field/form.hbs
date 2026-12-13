@@ -41,37 +41,29 @@
             </select>
         </InputGroup>
     {{/if}}
-    <InputGroup @name="Meta: Column-Span">
-        <DropdownButton
-            @text={{concat "Column Span Size :" (n-a @resource.meta.colSpan)}}
-            @textClass="text-sm mr-2"
-            @buttonClass="flex-row-reverse w-64 justify-between"
-            @icon="caret-down"
-            @iconClass="mr-0i"
-            @size="sm"
-            @iconPrefix="fas"
-            @triggerClass="hidden md:flex"
-            as |dd|
-        >
-            <div class="next-dd-menu mt-1 mx-0" aria-labelledby="user-menu">
-                <div class="p-1">
-                    {{#each this.colSpanSizeOptions as |size|}}
-                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.setCustomFieldMetaProperty "colSpan" size)}}>
-                            <div class="flex-1 flex flex-row items-center">
-                                <div class="w-6">
-                                    <FaIcon @icon="grip" />
-                                </div>
-                                <span>{{size}}</span>
-                            </div>
-                            <div>
-                                {{#if (eq size @resource.meta.colSpan)}}
-                                    <FaIcon @icon="check" class="text-green-500" />
-                                {{/if}}
-                            </div>
-                        </a>
-                    {{/each}}
-                </div>
-            </div>
-        </DropdownButton>
-    </InputGroup>
+    <div class="fb-cf-width-picker" role="radiogroup" aria-label="Width in the form">
+        <span class="fb-cf-width-picker-title">Width in the form</span>
+        <div class="fb-cf-width-picker-options">
+            {{#each this.widthOptions as |option|}}
+                <button
+                    type="button"
+                    role="radio"
+                    class="fb-cf-width-option {{if option.isSelected 'is-selected'}}"
+                    aria-checked={{if option.isSelected "true" "false"}}
+                    data-test-cf-width-option={{option.span}}
+                    {{on "click" (fn this.setCustomFieldMetaProperty "colSpan" option.span)}}
+                >
+                    <span class="fb-cf-width-mini">
+                        {{#each option.cells as |cell|}}
+                            <span class="fb-cf-width-mini-cell {{if cell.isField 'is-field'}}" {{set-css-var "--fb-cf-span" cell.span}}></span>
+                        {{/each}}
+                    </span>
+                    <span class="fb-cf-width-option-text">
+                        <span class="fb-cf-width-option-label">{{option.label}}</span>
+                        <span>{{option.hint}}</span>
+                    </span>
+                </button>
+            {{/each}}
+        </div>
+    </div>
 </div>

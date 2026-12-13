@@ -1,0 +1,18 @@
+<div class="fb-settings-row {{if @indent 'is-indented'}} {{if @stacked 'is-stacked'}} {{@class}}" data-settings-row ...attributes>
+    {{#if (or @label (has-block "label"))}}
+        <div class="fb-settings-row-label">
+            <label class="fb-settings-row-name" for={{@for}} data-settings-label={{@label}}>
+                {{#if (has-block "label")}}{{yield to="label"}}{{else}}{{@label}}{{/if}}
+                {{#if @tip}}
+                    <Settings::Tip @text={{@tip}} />
+                {{/if}}
+            </label>
+            {{#if @sub}}
+                <span class="fb-settings-row-sub">{{@sub}}</span>
+            {{/if}}
+        </div>
+    {{/if}}
+    {{#if (has-block)}}
+        <div class="fb-settings-row-control">{{yield}}</div>
+    {{/if}}
+</div>

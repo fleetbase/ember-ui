@@ -31,6 +31,7 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         assert.dom('.fb-settings-rail-title').hasText('Fleet-Ops settings');
         assert.strictEqual(find('.fb-settings-rail').style.getPropertyValue('--fb-module-color'), '#3b82f6');
         assert.deepEqual(pageTitles(), ['Settings Hub', 'Routing', 'Map']);
+        assert.dom('.fb-settings-rail-group').doesNotExist('ungrouped pages have no headers');
         assert.dom('[data-settings-page="console.fleet-ops.settings.routing"]').hasClass('is-current').hasAttribute('aria-current', 'page');
         assert.dom('[data-settings-page="console.fleet-ops.settings.map"]').doesNotHaveClass('is-current').doesNotHaveAttribute('aria-current');
         assert.dom('.fb-settings-rail-search-input').hasAttribute('placeholder', 'Find a setting').hasAttribute('aria-label', 'Find a setting');
@@ -74,6 +75,36 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         assert.dom('.fb-settings-rail-search-input').isFocused();
         await triggerKeyEvent('.fb-settings-rail', 'keydown', 'Enter');
         assert.dom('.fb-settings-rail-search-input').isFocused('other keys are left alone');
+    });
+
+    test('pages are listed under their groups, in order, with their icons', async function (assert) {
+        this.pages = [
+            { id: 'hub', title: 'Settings Hub', route: 'console.fleet-ops.settings.index', icon: 'gauge' },
+            { id: 'routing', title: 'Routing', route: 'console.fleet-ops.settings.routing', group: 'Operations', icon: 'route' },
+            { id: 'orders', title: 'Orders', route: 'console.fleet-ops.settings.orders', group: 'Operations' },
+            { id: 'map', title: 'Map', route: 'console.fleet-ops.settings.map', group: 'Display' },
+            { id: 'notifications', title: 'Notifications', route: 'console.fleet-ops.settings.notifications', group: 'Operations' },
+        ];
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);
+
+        const items = findAll('.fb-settings-rail-pages > li').map((li) => (li.classList.contains('fb-settings-rail-group') ? `# ${li.textContent.trim()}` : li.textContent.trim()));
+        assert.deepEqual(
+            items,
+            ['Settings Hub', '# Operations', 'Routing', 'Orders', '# Display', 'Map', '# Operations', 'Notifications'],
+            'an ungrouped page has no header; a group returning after another is headed again'
+        );
+        assert.dom('.fb-settings-rail-group').hasAttribute('role', 'presentation');
+        assert.dom('[data-settings-page="console.fleet-ops.settings.index"] .fb-settings-rail-page-icon').exists();
+        assert.dom('[data-settings-page="console.fleet-ops.settings.routing"] .fb-settings-rail-page-icon').exists();
+        assert.dom('[data-settings-page="console.fleet-ops.settings.orders"] .fb-settings-rail-page-icon').doesNotExist('a page without an icon has none');
+
+        await fillIn('.fb-settings-rail-search-input', 'map');
+        assert.deepEqual(pageTitles(), ['Map']);
+        assert.deepEqual(
+            findAll('.fb-settings-rail-group').map((li) => li.textContent.trim()),
+            ['Display'],
+            'only the groups of matching pages'
+        );
     });
 
     test('without an entry or pages it is an empty rail', async function (assert) {

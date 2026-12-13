@@ -11,6 +11,21 @@ export default class CustomFieldFormComponent extends Component {
     @tracked colSpanSizeOptions = [1, 2, 3];
     customFieldTypeMap = getCustomFieldTypeMap();
 
+    /**
+     * The widths a field can take in its group's form, each drawn as a small three-column row with
+     * the field filled in: 1 column, 2 columns, or the full row.
+     */
+    get widthOptions() {
+        const current = Number(this.args.resource?.meta?.colSpan) || 1;
+        return this.colSpanSizeOptions.map((span) => ({
+            span,
+            label: span === 3 ? 'Full row' : `${span} column${span > 1 ? 's' : ''}`,
+            hint: ['Beside other fields', 'Two of three columns', 'The whole row'][span - 1],
+            isSelected: current === span,
+            cells: [{ span, isField: true }, ...Array.from({ length: 3 - span }, () => ({ span: 1, isField: false }))],
+        }));
+    }
+
     constructor(owner, { resource }) {
         super(...arguments);
         // Deferred a tick: selectFieldMap writes to the resource, which may already be rendered.

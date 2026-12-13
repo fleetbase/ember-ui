@@ -79,6 +79,7 @@ export function settingsFieldOf(target) {
         return null;
     }
 
-    const label = target.closest('.input-group')?.querySelector('label')?.textContent?.trim();
+    const field = target.closest('.fb-settings-row') ?? target.closest('.input-group');
+    const label = field?.querySelector('[data-settings-label]')?.dataset.settingsLabel || field?.querySelector('label')?.textContent?.trim();
     return label || target.getAttribute('aria-label') || target.getAttribute('name') || target.id || null;
 }

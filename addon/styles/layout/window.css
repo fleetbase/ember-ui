@@ -452,7 +452,8 @@
     cursor: pointer;
 }
 
-.fb-window-segment-option[aria-checked='true'] {
+.fb-window-segment-option[aria-checked='true'],
+.fb-window-segment-option[aria-current='page'] {
     background: var(--fb-border);
     color: var(--fb-text);
     font-weight: 600;

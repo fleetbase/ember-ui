@@ -2,6 +2,7 @@
     class="fb-canvas
         {{if this.isCenterStacked 'has-stacked-center'}}
         {{if this.isSplit 'is-split'}}
+        {{if this.isDocsBeside 'is-split is-docs-beside'}}
         {{if (and this.isSplit this.isMainFocused) 'is-main-focused'}}
         {{if this.isMaximized 'is-split-maximized'}}
         {{if this.splitClosing (concat 'is-split-closing-' this.splitClosing)}}
@@ -34,6 +35,8 @@
     {{/if}}
     {{#if this.isSplit}}
         <Layout::Canvas::Split @split={{this.split}} @workspace={{this.workspace}} @boot={{@splitBoot}} />
+    {{else if this.isDocsBeside}}
+        <Layout::Canvas::DocsWindow />
     {{/if}}
     {{#if (has-block "chrome")}}
         <div class="fb-canvas-chrome" data-canvas-layer="chrome">

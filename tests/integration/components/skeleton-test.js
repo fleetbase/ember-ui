@@ -77,6 +77,23 @@ module('Integration | Component | skeleton', function (hooks) {
         assert.dom('.ui-skeleton-window-week-row.is-foot > span').exists({ count: 8 });
     });
 
+    test('a settings page: sections of titled cards with label, sub-line and control blocks', async function (assert) {
+        await render(hbs`<Skeleton::WindowSettings />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-settings').hasAttribute('aria-busy', 'true').doesNotHaveClass('is-embedded');
+        assert.dom('.ui-skeleton-sr-only').hasAnyText('a default label');
+        assert.dom('.ui-skeleton-window-settings-section').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-row').exists({ count: 8 });
+        assert.dom('.ui-skeleton-window-settings-label .ui-skeleton').exists({ count: 11 }, 'a label on every row, a sub-line on three');
+        assert.dom('.ui-skeleton-window-settings-control.is-switch').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-control.is-number').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-control.is-field').exists({ count: 2 });
+
+        await render(hbs`<Skeleton::WindowSettings @embedded={{true}} @label="Loading routing" @class="extra" />`);
+        assert.dom('[role="status"]').hasClass('is-embedded').hasClass('extra');
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading routing');
+    });
+
     test('a window draws the skeleton its view names, the table by default', async function (assert) {
         this.set('view', 'timeline');
         await render(hbs`<Skeleton::Window @view={{this.view}} @label="Loading" />`);
@@ -84,6 +101,10 @@ module('Integration | Component | skeleton', function (hooks) {
 
         this.set('view', 'week');
         assert.dom('[data-skeleton-view="window-week"]').exists();
+
+        this.set('view', 'settings');
+        assert.dom('[data-skeleton-view="window-settings"]').exists();
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading');
 
         this.set('view', 'table');
         assert.dom('[data-skeleton-view="window-table"]').exists();

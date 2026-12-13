@@ -677,3 +677,37 @@ body .fb-canvas .next-table-wrapper > table > tbody > tr > td {
     border-radius: 12px;
     font-size: 12.5px;
 }
+
+/* ── The guide beside the window (📖) ───────────────────────────────────
+   Layout::Canvas::DocsWindow takes the split's right place: the page's window
+   keeps 62% of the area and the guide is a window of its own beside it. */
+.fb-canvas.is-docs-beside > .fb-docs-window {
+    border-color: var(--fb-border);
+}
+
+.fb-docs-window-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fb-docs-window-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.fb-docs-window-body > iframe {
+    display: block;
+}
+
+.fb-window-docs.is-active {
+    color: var(--fb-accent);
+}

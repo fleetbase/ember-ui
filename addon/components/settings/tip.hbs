@@ -1,0 +1,8 @@
+{{! The icon is aria-hidden; the tooltip attaches outside. }}
+{{! template-lint-disable require-presentational-children }}
+<span class="fb-settings-tip" tabindex="0" role="img" aria-label={{@text}} ...attributes>
+    <FaIcon @icon="circle-info" @size="xs" aria-hidden="true" />
+    <Attach::Tooltip @class="clean" @animation="scale" @placement={{or @placement "top"}}>
+        <InputInfo @text={{@text}} />
+    </Attach::Tooltip>
+</span>

@@ -44,6 +44,15 @@
                 {{else if this.canSplit}}
                     <button type="button" class="fb-window-action" aria-label="Split: open a page beside this one" data-test-window-split {{on "click" this.openSplit}}>⧉ Split</button>
                 {{/if}}
+                <button
+                    type="button"
+                    class="fb-window-control fb-window-docs {{if this.isDocsOpen 'is-active'}}"
+                    aria-label={{if this.isDocsOpen "Close the guide" "Guide: open this page's docs beside it"}}
+                    title="Guide"
+                    aria-pressed={{if this.isDocsOpen "true" "false"}}
+                    data-test-window-docs
+                    {{on "click" this.toggleDocs}}
+                ><FaIcon @icon="book-open" @size="xs" /></button>
                 <button type="button" class="fb-window-control" aria-label="Minimize" title="Minimize" data-test-window-minimize {{on "click" this.minimize}}>–</button>
                 {{#if this.isSplit}}
                     <button

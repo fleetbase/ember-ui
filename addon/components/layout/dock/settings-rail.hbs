@@ -8,21 +8,29 @@
         <input type="search" class="fb-settings-rail-search-input" placeholder="Find a setting" aria-label="Find a setting" value={{this.query}} {{on "input" this.updateQuery}} />
     </label>
     <ul class="fb-settings-rail-pages">
-        {{#each this.pages as |page|}}
-            <li>
-                <button
-                    type="button"
-                    class="fb-settings-rail-page {{if page.isCurrent 'is-current'}}"
-                    aria-current={{if page.isCurrent "page"}}
-                    data-settings-page={{page.item.route}}
-                    {{on "click" (fn this.open page)}}
-                >
-                    <span class="fb-settings-rail-page-title">{{page.title}}</span>
-                    {{#if page.isEdited}}
-                        <span class="fb-settings-rail-tag">Edited</span>
-                    {{/if}}
-                </button>
-            </li>
+        {{#each this.groups as |group|}}
+            {{#if group.title}}
+                <li class="fb-settings-rail-group" role="presentation">{{group.title}}</li>
+            {{/if}}
+            {{#each group.pages as |page|}}
+                <li>
+                    <button
+                        type="button"
+                        class="fb-settings-rail-page {{if page.isCurrent 'is-current'}}"
+                        aria-current={{if page.isCurrent "page"}}
+                        data-settings-page={{page.item.route}}
+                        {{on "click" (fn this.open page)}}
+                    >
+                        {{#if page.item.icon}}
+                            <FaIcon @icon={{page.item.icon}} @fixedWidth={{true}} class="fb-settings-rail-page-icon" aria-hidden="true" />
+                        {{/if}}
+                        <span class="fb-settings-rail-page-title">{{page.title}}</span>
+                        {{#if page.isEdited}}
+                            <span class="fb-settings-rail-tag">Edited</span>
+                        {{/if}}
+                    </button>
+                </li>
+            {{/each}}
         {{else}}
             <li class="fb-settings-rail-empty">No setting matches “{{this.query}}”.</li>
         {{/each}}

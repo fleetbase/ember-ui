@@ -10,6 +10,7 @@ import { hasMethod, optionalService } from '../../utils/shell';
 import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/window-controls';
 import { windowSkeletonView } from '../../utils/window-loading';
 import { toggleSplitMaximized } from './canvas';
+import windowDocsFor from '../../utils/window-docs';
 
 /** How long a closing window takes to shrink and fade away, in ms (C2: windows open and close with motion). */
 export const CLOSE_ANIMATION_MS = 150;
@@ -91,6 +92,7 @@ export function zoneAt(x, y, rect, edge = SNAP_EDGE) {
 export default class LayoutWindowComponent extends Component {
     @service router;
     @service universe;
+    @service docsPanel;
 
     @tracked isSnapMenuOpen = false;
     /** While the title bar is dragged: the pointer's offset from where the drag started, and the zone under it. */
@@ -104,6 +106,20 @@ export default class LayoutWindowComponent extends Component {
     element = null;
     dragOrigin = null;
     #pageTransition = null;
+
+    /** Whether the guide is open (📖 is pressed). */
+    get isDocsOpen() {
+        return this.docsPanel.isOpen;
+    }
+
+    /** 📖: open this page's guide beside the window (its registered docs, else the docs home), or close it. */
+    @action toggleDocs() {
+        if (this.docsPanel.isOpen) {
+            this.docsPanel.close();
+            return;
+        }
+        this.docsPanel.open(windowDocsFor(this.router.currentRouteName), { title: `${this.title} guide`, source: 'window-bar' });
+    }
 
     constructor() {
         super(...arguments);

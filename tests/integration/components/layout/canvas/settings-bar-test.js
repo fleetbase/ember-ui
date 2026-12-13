@@ -64,6 +64,7 @@ const PAGE = hbs`
                 <input type="search" aria-label="Find" data-test-search />
                 <input aria-label="Max stops" data-test-stops />
                 <button type="button" data-test-plain>Plain</button>
+                <div class="fb-settings-row"><label data-settings-label="Zones">Zones</label><span>North <button type="button" data-settings-edit data-test-chip-remove>×</button></span></div>
                 <div class="ember-power-select-trigger" aria-expanded={{this.selectOpen}} aria-label="Engine" data-test-ps></div>
             </div>
             {{#if this.show}}
@@ -116,6 +117,17 @@ module('Integration | Component | layout/canvas/settings-bar', function (hooks) 
         assert.dom('.fb-settings-bar-hint').hasText(`${modifierKeyLabel()}S to save`);
         assert.dom('[data-test-settings-discard]').hasText('Discard');
         assert.dom('[data-test-settings-save]').hasText('Save changes');
+    });
+
+    test('a button the page marks data-settings-edit is an edit of its row', async function (assert) {
+        this.controller = settingsController();
+        await render(PAGE);
+
+        await click('[data-test-plain]');
+        assert.strictEqual(this.draft.count(ROUTING), 0, 'an unmarked button is not');
+
+        await click('[data-test-chip-remove]');
+        assert.deepEqual(this.draft.fields(ROUTING), ['Zones'], 'counted under the row’s label');
     });
 
     test('choosing a power-select option is an edit of the open select', async function (assert) {

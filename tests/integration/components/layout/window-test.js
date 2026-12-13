@@ -7,6 +7,7 @@ import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
 import { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/components/layout/window';
 import { RouterStub, setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
 import { WorkspaceStub } from '../../../helpers/workspace-stub';
+import { registerWindowDocs, resetWindowDocs } from '@fleetbase/ember-ui/utils/window-docs';
 
 /**
  * Stands in for ResizeObserver, so a test says when the bar has resized: a
@@ -246,8 +247,9 @@ module('Integration | Component | layout/window (D)', function (hooks) {
     test('a long title gives way to the controls until it would no longer read', async function (assert) {
         this.set('claims', true);
         this.workspace.tabs[0].title = 'A rather long page title that will not fit beside its controls in this window';
+        // 640px: room for the bar's own controls (📖, minimize, snap, close) and the page's 200px one.
         await render(hbs`
-            <div class="area" style="position: relative; width: 600px; height: 600px">
+            <div class="area" style="position: relative; width: 640px; height: 600px">
                 <Layout::Window>
                     <div class="page" {{window-claim this.claims}}>
                         <Layout::Window::Controls><span class="fb-window-label" style="width: 200px" data-test-range>Range</span></Layout::Window::Controls>
@@ -283,6 +285,33 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('[data-test-window-bar]').doesNotExist();
         assert.dom('[data-test-hidden]').doesNotExist();
         assert.dom('.fb-window-body .is-in-place [data-test-in-place]').exists();
+    });
+
+    test('📖 opens the page’s guide beside the window, titled for the window, and closes it', async function (assert) {
+        const docs = this.owner.lookup('service:docs-panel');
+        registerWindowDocs('console.fleet-ops.management', 'fleet-ops/resources/drivers/overview');
+
+        try {
+            await renderPage(this);
+            assert.dom('[data-test-window-docs]').hasAttribute('aria-pressed', 'false').hasAttribute('aria-label', "Guide: open this page's docs beside it").doesNotHaveClass('is-active');
+
+            await click('[data-test-window-docs]');
+            assert.true(docs.isOpen);
+            assert.true(docs.url.startsWith('https://www.fleetbase.io/docs/fleet-ops/resources/drivers/overview?'), 'the route’s registered guide');
+            assert.strictEqual(docs.title, 'Orders · Map guide');
+            assert.strictEqual(docs.source, 'window-bar');
+            assert.dom('[data-test-window-docs]').hasAttribute('aria-pressed', 'true').hasAttribute('aria-label', 'Close the guide').hasClass('is-active');
+
+            await click('[data-test-window-docs]');
+            assert.false(docs.isOpen, 'pressed again, it closes');
+            assert.dom('[data-test-window-docs]').hasAttribute('aria-pressed', 'false');
+
+            resetWindowDocs();
+            await click('[data-test-window-docs]');
+            assert.true(docs.url.startsWith('https://www.fleetbase.io/docs/?'), 'a page without a guide opens the docs home');
+        } finally {
+            resetWindowDocs();
+        }
     });
 
     test('a claiming page is framed: the bar names the tab and its module, filling the area', async function (assert) {
@@ -570,7 +599,7 @@ module('Integration | Component | layout/window (D)', function (hooks) {
 
         const { settle } = this.router.leave('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.settings.routing');
         await settled();
-        assert.dom('[data-test-window-skeleton="form"]').exists('a settings page has a form');
+        assert.dom('[data-test-window-skeleton="settings"]').exists('a settings page has the settings shape');
         settle();
         await settled();
         assert.dom('[data-test-window-skeleton]').doesNotExist('an aborted transition clears it');

@@ -11,11 +11,11 @@ module('Unit | Utility | window-loading', function () {
         assert.strictEqual(pageKeyOf(null), '');
     });
 
-    test('windowSkeletonView: a table for another page, a form for settings, none for the same page or home', function (assert) {
+    test('windowSkeletonView: a table for another page, the settings shape for settings, a form for the account, none for the same page or home', function (assert) {
         const isHome = (name) => name.startsWith('console.fleet-ops.operations.orders');
         assert.strictEqual(windowSkeletonView(go('console.fleet-ops.operations.orders.index', 'console.fleet-ops.management.drivers.index.index'), isHome), 'table');
         assert.strictEqual(windowSkeletonView(go(null, 'console.fleet-ops.management.drivers.index.index')), 'table', 'the first page too');
-        assert.strictEqual(windowSkeletonView(go('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.settings.routing')), 'form');
+        assert.strictEqual(windowSkeletonView(go('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.settings.routing')), 'settings');
         assert.strictEqual(windowSkeletonView(go('console.home', 'console.account.index')), 'form');
         assert.strictEqual(windowSkeletonView(go('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.management.drivers.index.details')), null);
         assert.strictEqual(windowSkeletonView(go('a.index', 'b.index', { queryParamsOnly: true })), null);

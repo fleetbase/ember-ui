@@ -111,7 +111,7 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: 32px;
+    height: 30px;
     padding: 0 10px;
     border: 0;
     border-radius: 8px;
@@ -135,6 +135,30 @@
     background-color: color-mix(in srgb, var(--fb-accent) 11%, transparent);
     color: var(--fb-accent);
     font-weight: 600;
+}
+
+.fb-settings-rail-group {
+    padding: 10px 10px 3px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fb-settings-rail-group:first-child {
+    padding-top: 2px;
+}
+
+.fb-settings-rail-page-icon {
+    flex: none;
+    width: 14px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-settings-rail-page.is-current .fb-settings-rail-page-icon {
+    color: var(--fb-accent);
 }
 
 .fb-settings-rail-page-title {

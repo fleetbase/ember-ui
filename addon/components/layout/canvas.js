@@ -54,6 +54,7 @@ export function toggleSplitMaximized(workspace) {
 export default class LayoutCanvasComponent extends Component {
     @service shell;
     @service router;
+    @service docsPanel;
     @tracked centerWidth = 0;
     @tracked isCenterStacked = false;
 
@@ -62,6 +63,9 @@ export default class LayoutCanvasComponent extends Component {
     constructor() {
         super(...arguments);
         this.shell.canvasDidMount();
+        if (!this.isPane) {
+            this.docsPanel.besideHost = this;
+        }
     }
 
     willDestroy() {
@@ -69,6 +73,9 @@ export default class LayoutCanvasComponent extends Component {
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         this.shell.canvasWillUnmount();
+        if (this.docsPanel.besideHost === this) {
+            this.docsPanel.besideHost = null;
+        }
     }
 
     /** The taskbar workspace, when ember-core provides one. */
@@ -125,8 +132,16 @@ export default class LayoutCanvasComponent extends Component {
         return this.isSplit ? shellState.splitClosing : null;
     }
 
+    /** The guide (📖) is open beside the page's window, as the split's right window. */
+    get isDocsBeside() {
+        return !this.isPane && !this.isSplit && this.docsPanel.isOpen;
+    }
+
     /** The main pane's share of the width, for the stage's CSS. */
     get splitStyle() {
+        if (this.isDocsBeside) {
+            return htmlSafe('--fb-split-ratio: 0.62;');
+        }
         if (!this.isSplit) {
             return null;
         }

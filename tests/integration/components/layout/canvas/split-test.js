@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, settled, triggerEvent, triggerKeyEvent, find, focus, waitUntil } from '@ember/test-helpers';
+import { render, clearRender, click, settled, triggerEvent, triggerKeyEvent, find, focus, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { windowControlsSlot } from '@fleetbase/ember-ui/utils/window-controls';
 import EmberObject from '@ember/object';
@@ -111,6 +111,61 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             assert.dom('[data-test-split-main-header]').doesNotExist('the page window has its own bar');
             assert.dom('.fb-canvas-stage .fb-canvas-backdrop .fb-canvas-backdrop-host').exists('the map stays');
             assert.dom('.fb-canvas-stage .page').hasText('Orders', 'the page stays in the stage');
+        });
+
+        test('the guide opens beside the page as the right window, the page keeping 62%', async function (assert) {
+            const docs = this.owner.lookup('service:docs-panel');
+            await render(hbs`<Layout::Canvas><p class="page">Orders</p></Layout::Canvas>`);
+
+            assert.ok(docs.besideHost, 'the canvas hosts the guide');
+            assert.dom('.fb-canvas').doesNotHaveClass('is-docs-beside').doesNotHaveClass('is-split');
+            assert.strictEqual(find('.fb-canvas').style.getPropertyValue('--fb-split-ratio'), '', 'no split share while closed');
+            assert.dom('[data-test-docs-window]').doesNotExist();
+
+            docs.open('https://example.com/help', { title: 'Orders guide' });
+            await settled();
+
+            assert.true(docs.isBeside);
+            assert.dom('.fb-canvas').hasClass('is-split').hasClass('is-docs-beside');
+            assert.strictEqual(find('.fb-canvas').style.getPropertyValue('--fb-split-ratio').trim(), '0.62');
+            assert.dom('[data-test-docs-window] [data-test-pane-title]').hasText('Orders guide');
+            assert.dom('.fb-canvas-stage .page').hasText('Orders', 'the page stays in the stage');
+
+            await click('[data-test-docs-window-close]');
+            assert.dom('.fb-canvas').doesNotHaveClass('is-docs-beside');
+            assert.dom('[data-test-docs-window]').doesNotExist();
+
+            await clearRender();
+            assert.strictEqual(docs.besideHost, null, 'an unmounted canvas hosts nothing');
+        });
+
+        test('with a split open the guide does not take the right window', async function (assert) {
+            const docs = this.owner.lookup('service:docs-panel');
+            this.setSplit({ ...SPLIT });
+            docs.open('https://example.com/help', { title: 'Orders guide' });
+
+            await render(hbs`<Layout::Canvas @splitBoot={{this.boot}} />`);
+
+            assert.false(docs.isBeside, 'it stays the classic overlay');
+            assert.dom('.fb-canvas').doesNotHaveClass('is-docs-beside');
+            assert.strictEqual(find('.fb-canvas').style.getPropertyValue('--fb-split-ratio').trim(), '0.6');
+            assert.dom('[data-test-docs-window]').doesNotExist();
+            await waitForPane(this);
+        });
+
+        test('a split pane never hosts the guide', async function (assert) {
+            const docs = this.owner.lookup('service:docs-panel');
+            this.owner.register(SPLIT_PANE, { url: '/x' }, { instantiate: false });
+            docs.open('https://example.com/help');
+
+            await render(hbs`<Layout::Canvas />`);
+
+            assert.strictEqual(docs.besideHost, null);
+            assert.dom('.fb-canvas').doesNotHaveClass('is-docs-beside');
+            assert.dom('[data-test-docs-window]').doesNotExist();
+
+            await clearRender();
+            assert.strictEqual(docs.besideHost, null);
         });
 
         test('a split pane has no map of its own', async function (assert) {

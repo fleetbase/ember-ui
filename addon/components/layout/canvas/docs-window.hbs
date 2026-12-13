@@ -1,0 +1,23 @@
+<section class="fb-split-pane fb-docs-window" aria-label={{this.docsPanel.title}} data-test-docs-window>
+    <Layout::Canvas::PaneHeader @title={{this.docsPanel.title}} class="fb-docs-window-bar">
+        <:controls>
+            <span class="fb-docs-window-tag"><FaIcon @icon="book-open" @size="xs" /> Guide</span>
+        </:controls>
+        <:default>
+            <button
+                type="button"
+                class="fb-window-control"
+                aria-label="Open the guide in a new tab"
+                title="Open in a new tab"
+                data-test-docs-window-external
+                {{on "click" this.openExternal}}
+            >
+                <FaIcon @icon="arrow-up-right-from-square" @size="xs" />
+            </button>
+            <button type="button" class="fb-window-control" aria-label="Close the guide" title="Close" data-test-docs-window-close {{on "click" this.close}}>×</button>
+        </:default>
+    </Layout::Canvas::PaneHeader>
+    <div class="fb-docs-window-body {{this.docsPanel.bodyWrapperClass}}">
+        <DocsPanelContent />
+    </div>
+</section>
