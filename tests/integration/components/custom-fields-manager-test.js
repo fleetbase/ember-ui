@@ -1,3 +1,4 @@
+import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, settled, find, findAll } from '@ember/test-helpers';
@@ -11,21 +12,27 @@ function subjectFixture(model, overrides = {}) {
 }
 
 // A stand-in for an Ember Data record: enough of set/save/destroyRecord for the manager.
+// A record's attributes are tracked, so a change re-renders what reads it.
+class RecordFixture {
+    @tracked meta;
+
+    set(key, value) {
+        this[key] = value;
+    }
+
+    save() {
+        this.saved = (this.saved ?? 0) + 1;
+        return Promise.resolve(this);
+    }
+
+    destroyRecord() {
+        this.destroyed = true;
+        return Promise.resolve(this);
+    }
+}
+
 function recordFixture(attrs = {}) {
-    return {
-        ...attrs,
-        set(key, value) {
-            this[key] = value;
-        },
-        save() {
-            this.saved = (this.saved ?? 0) + 1;
-            return Promise.resolve(this);
-        },
-        destroyRecord() {
-            this.destroyed = true;
-            return Promise.resolve(this);
-        },
-    };
+    return Object.assign(new RecordFixture(), attrs);
 }
 
 const RECORD = (model) => `[data-test-cf-record="${model}"]`;
@@ -299,6 +306,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             const group = loadedGroups[0];
             assert.strictEqual(group.meta.grid_size, 3);
             assert.strictEqual(group.saved, 1, 'the change is persisted');
+            assert.dom(columnsOption('Delivery details', 3)).hasAttribute('aria-checked', 'true', 'the choice and the layout follow at once');
         });
 
         test('a group with no meta object gets one before the size is stored', async function (assert) {

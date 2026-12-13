@@ -118,10 +118,8 @@ export default class CustomFieldsManagerComponent extends Component {
     }
 
     @task *setGridSize(group, size) {
-        if (!isObject(group.meta)) {
-            group.set('meta', {});
-        }
-        group.meta.grid_size = size;
+        // A new meta object, so the layout and preview see the change.
+        group.set('meta', { ...(isObject(group.meta) ? group.meta : {}), grid_size: size });
 
         try {
             yield group.save();

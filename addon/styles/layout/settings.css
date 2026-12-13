@@ -192,6 +192,11 @@
     left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 16px);
 }
 
+/* A split (or the guide beside the window) measures from the same edge, so its right window does not overlap the page's. */
+.fb-canvas.is-settings-page.is-split:has(.fb-settings-rail) {
+    --fb-split-left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 16px);
+}
+
 /* The page title: the column's heading, the page's own actions beside it. */
 body .fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader {
     display: flex;
