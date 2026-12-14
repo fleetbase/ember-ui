@@ -597,7 +597,14 @@ module('Integration | Component | layout/sidebar/navigator', function (hooks) {
 
         assert.dom('.next-sidebar-navigator-search-result').exists({ count: 12 });
         assert.dom('.next-sidebar-navigator-search-result:first-of-type').hasClass('is-active');
-        assert.dom('.next-sidebar-navigator-search-result').hasStyle({ alignItems: 'flex-start' });
+        // Chrome 158 serializes a computed `align-items: flex-start` as `flow-start`, so compare against
+        // however this browser reports `flex-start` rather than hard-coding one spelling.
+        const flexStartProbe = document.createElement('div');
+        flexStartProbe.style.cssText = 'display: flex; align-items: flex-start;';
+        this.element.appendChild(flexStartProbe);
+        const flexStart = getComputedStyle(flexStartProbe).alignItems;
+        flexStartProbe.remove();
+        assert.dom('.next-sidebar-navigator-search-result').hasStyle({ alignItems: flexStart });
         assert.dom('.next-sidebar-navigator-search-result-icon').hasStyle({ marginTop: '2px' });
 
         await triggerKeyEvent('.next-sidebar-navigator-search-popover-input input', 'keydown', 'ArrowDown');
