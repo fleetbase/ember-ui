@@ -1,6 +1,7 @@
 import Service from '@ember/service';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
+import isRouteWithin from '../utils/is-route-within';
 
 export default class SidebarNavigatorService extends Service {
     @service abilities;
@@ -149,7 +150,7 @@ export default class SidebarNavigatorService extends Service {
             }
         }
 
-        if (item.route && routeName?.startsWith(item.route)) {
+        if (item.route && isRouteWithin(routeName, item.route)) {
             return true;
         }
 

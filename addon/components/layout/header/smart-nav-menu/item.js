@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
+import isRouteWithin from '../../../../utils/is-route-within';
 
 /**
  * `Layout::Header::SmartNavMenu::Item`
@@ -27,6 +28,6 @@ export default class LayoutHeaderSmartNavMenuItemComponent extends Component {
            host-router fallback is unreachable. */
         const r = this.router ?? this.hostRouter;
         const current = r?.currentRouteName ?? '';
-        return current.startsWith(route);
+        return isRouteWithin(current, route);
     }
 }
