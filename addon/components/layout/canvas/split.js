@@ -138,7 +138,12 @@ export default class LayoutCanvasSplitComponent extends Component {
 
         try {
             const boot = this.args.boot ?? bootSplitPane;
-            const instance = await boot(rootInstanceOf(getOwner(this)), element, this.split.url);
+            // A split saved before its page said what it opens as here (a map page as its table, say).
+            const url = this.workspace?.splitUrlFor?.(this.split.url) ?? this.split.url;
+            if (url !== this.split.url) {
+                this.workspace?.updateSplit?.({ url });
+            }
+            const instance = await boot(rootInstanceOf(getOwner(this)), element, url);
             if (this.isDestroying || this.isDestroyed) {
                 destroySplitPane(instance);
                 return;
