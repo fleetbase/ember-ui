@@ -645,6 +645,13 @@ body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown {
     color: var(--fb-text);
 }
 
+/* A model select's list: the legacy rule names the wormhole by its id, so the canvas card does too. */
+body[data-theme]:has(.fb-canvas) #ember-basic-dropdown-wormhole .ember-power-select-dropdown.ember-model-select__dropdown {
+    border-color: var(--fb-border);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
 body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown.ember-basic-dropdown-content--below {
     margin-top: 4px;
 }
