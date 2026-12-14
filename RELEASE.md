@@ -1,16 +1,14 @@
-> v0.4.8 ~ "Dropdown action buttons honour permissions"
+> v0.4.9 ~ "Menu items only light up for their own routes"
 
 ---
 ## Fixed
 
-- fix(resource): dropdown action buttons honour permission and iconPrefix ([#204](https://github.com/fleetbase/ember-ui/pull/204))
-
-_Draft: rewrite each line for readers before release, and add any security fixes merged from advisories._
+- **A menu item is active only on its own route and the routes under it.** The sidebar, the sidebar navigator and the header menu matched route names by their first characters, so a sibling route whose name began the same way lit up both items. In Ledger, opening Settings, then Accounting sync, also highlighted Accounting Settings. Routes are now matched a whole segment at a time.
 
 ---
 ## Upgrading
 
-- To be confirmed before release.
+- Nothing to change.
 
 ---
 ## Need help?

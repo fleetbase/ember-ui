@@ -6,6 +6,7 @@ import { isBlank } from '@ember/utils';
 import isMenuItemActive from '../../../utils/is-menu-item-active';
 import isEmptyObject from '../../../utils/is-empty-object';
 import window from 'ember-window-mock';
+import isRouteWithin from '../../../utils/is-route-within';
 
 export default class LayoutSidebarItemComponent extends Component {
     @service router;
@@ -59,7 +60,7 @@ export default class LayoutSidebarItemComponent extends Component {
         const currentRoute = router.currentRouteName;
         const currentURL = router.currentURL;
         const isInteractive = isBlank(route) && typeof onClick === 'function';
-        const isCurrentRoute = typeof route === 'string' && currentRoute.startsWith(route);
+        const isCurrentRoute = isRouteWithin(currentRoute, route);
         const isCurrentURL = currentURL === window.location.pathname;
 
         if (isInteractive && !isBlank(item)) {
