@@ -56,6 +56,8 @@ export default class LayoutCanvasComponent extends Component {
     @service router;
     @service docsPanel;
     @tracked centerWidth = 0;
+    /** The top row's centre slot, where a split pane's view switch goes too. */
+    @tracked centerSlot = null;
     @tracked isCenterStacked = false;
 
     resizeObserver = null;
@@ -172,6 +174,7 @@ export default class LayoutCanvasComponent extends Component {
     }
 
     @action registerCenterSlot(slot) {
+        this.centerSlot = slot;
         const canvas = slot.parentElement;
         const measure = () => this.measureTopRow(canvas, slot);
         measure();

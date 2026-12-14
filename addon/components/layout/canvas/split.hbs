@@ -16,6 +16,12 @@
 >
     <span class="fb-split-separator-grip" aria-hidden="true"></span>
 </div>
+{{#if @centerSlot}}
+    {{! The pane's view switch: in the top row with the main window's, shown while the pane is focused. }}
+    {{#in-element @centerSlot insertBefore=null}}
+        <div class="fb-split-pane-switch" data-test-split-pane-switch {{did-insert this.registerSwitchSlot}} {{will-destroy this.unregisterSwitchSlot}}></div>
+    {{/in-element}}
+{{/if}}
 <section
     class="fb-split-pane {{if this.isFocused 'is-focused'}} {{if this.isRecord 'is-record'}}"
     aria-label="Right pane: {{this.title}}{{if this.isFocused ' (focused)'}}"

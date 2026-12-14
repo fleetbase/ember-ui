@@ -8,6 +8,7 @@ import { SPLIT_CLOSE_MS, bootSplitPane, destroySplitPane, parkSplitPane, prefers
 import { shellState } from '../../../services/shell';
 import { isRecordOf } from '../../../utils/pop-out';
 import { setWindowControlsSlot } from '../../../utils/window-controls';
+import { setPaneCenterSlot } from '../../../utils/pane-center-slot';
 import { registeredWindowSkeleton } from '../../../utils/window-loading';
 
 /** How far one arrow key press moves the divider. */
@@ -57,6 +58,7 @@ export default class LayoutCanvasSplitComponent extends Component {
     #pending = null;
     #drag = null;
     #controlsSlot = null;
+    #switchSlot = null;
 
     get split() {
         return this.args.split;
@@ -151,6 +153,7 @@ export default class LayoutCanvasSplitComponent extends Component {
 
             this.instance = instance;
             setWindowControlsSlot(instance, this.#controlsSlot);
+            setPaneCenterSlot(instance, this.#switchSlot);
             this.#router = instance.lookup('service:router');
             this.#router.on('routeWillChange', this, this.paneRouteWillChange);
             this.#router.on('routeDidChange', this, this.paneRouteDidChange);
@@ -225,9 +228,25 @@ export default class LayoutCanvasSplitComponent extends Component {
         this.#controlsSlot = null;
     }
 
+    /** The pane's place in the main top row's centre slot, lent to the pane's page for its view switch. */
+    @action registerSwitchSlot(element) {
+        this.#switchSlot = element;
+        if (this.instance && !this.instance.isDestroyed) {
+            setPaneCenterSlot(this.instance, element);
+        }
+    }
+
+    @action unregisterSwitchSlot() {
+        this.#switchSlot = null;
+        if (this.instance && !this.instance.isDestroyed) {
+            setPaneCenterSlot(this.instance, null);
+        }
+    }
+
     #teardown() {
         if (this.instance && !this.instance.isDestroyed) {
             setWindowControlsSlot(this.instance, null);
+            setPaneCenterSlot(this.instance, null);
         }
         this.#router?.off('routeWillChange', this, this.paneRouteWillChange);
         this.#router?.off('routeDidChange', this, this.paneRouteDidChange);

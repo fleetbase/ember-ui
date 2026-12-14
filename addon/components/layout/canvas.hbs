@@ -34,7 +34,7 @@
         <Layout::Canvas::SettingsBar />
     {{/if}}
     {{#if this.isSplit}}
-        <Layout::Canvas::Split @split={{this.split}} @workspace={{this.workspace}} @boot={{@splitBoot}} />
+        <Layout::Canvas::Split @split={{this.split}} @workspace={{this.workspace}} @boot={{@splitBoot}} @centerSlot={{this.centerSlot}} />
     {{else if this.isDocsBeside}}
         <Layout::Canvas::DocsWindow />
     {{/if}}

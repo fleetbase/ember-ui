@@ -93,7 +93,22 @@
     outline-offset: 2px;
 }
 
-/* In a split view (C2) the view switch drives the left pane, and says so. */
+/* In a split view (C2) one view switch sits in the top row: the focused window's, which
+   it names. The main window's page renders into the centre slot itself; the right pane's
+   page into its place there (.fb-split-pane-switch). */
+.fb-canvas.is-split.is-main-focused > .fb-canvas-center-slot > .fb-split-pane-switch,
+.fb-canvas.is-split:not(.is-main-focused) > .fb-canvas-center-slot > :not(.fb-split-pane-switch) {
+    display: none;
+}
+
+.fb-canvas.is-split > .fb-canvas-center-slot > .fb-split-pane-switch:empty {
+    display: none;
+}
+
+.fb-canvas.is-split > .fb-canvas-center-slot > .fb-split-pane-switch .fb-view-switch::before {
+    content: 'RIGHT PANE';
+}
+
 .fb-canvas.is-split > .fb-canvas-center-slot .fb-view-switch::before {
     content: 'LEFT PANE';
     padding: 0 6px;

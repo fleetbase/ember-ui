@@ -1,7 +1,8 @@
 import Component from '@glimmer/component';
 import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
-import { renderRootOf } from '../../../utils/split-pane';
+import { isSplitPane, renderRootOf } from '../../../utils/split-pane';
+import { paneCenterSlot } from '../../../utils/pane-center-slot';
 
 /**
  * `Layout::Resource::LayoutSwitch` — a resource page's layout choice (table,
@@ -29,8 +30,12 @@ export default class LayoutResourceLayoutSwitchComponent extends Component {
         if (this.args.slot !== undefined) {
             return this.args.slot;
         }
-        // The canvas of this page's own application instance: a split pane has its own.
-        return renderRootOf(getOwner(this))?.querySelector('.fb-canvas-center-slot') ?? null;
+        const owner = getOwner(this);
+        // A split pane's page: the main top row, where the pane's place was lent to it.
+        if (isSplitPane(owner)) {
+            return paneCenterSlot(owner) ?? renderRootOf(owner)?.querySelector('.fb-canvas-center-slot') ?? null;
+        }
+        return renderRootOf(owner)?.querySelector('.fb-canvas-center-slot') ?? null;
     }
 
     get items() {
