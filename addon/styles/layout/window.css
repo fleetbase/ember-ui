@@ -239,6 +239,10 @@
     touch-action: none;
 }
 
+.fb-window.is-page-sized > .fb-window-bar {
+    cursor: default;
+}
+
 /* The next page is loading: a sweep along the bar's foot, in the module's colour. */
 .fb-window-bar {
     position: relative;

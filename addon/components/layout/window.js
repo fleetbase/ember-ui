@@ -11,6 +11,7 @@ import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/wind
 import { windowSkeletonView } from '../../utils/window-loading';
 import { toggleSplitMaximized } from './canvas';
 import windowDocsFor from '../../utils/window-docs';
+import isPageSizedWindow from '../../utils/window-sizing';
 
 /** How long a closing window takes to shrink and fade away, in ms (C2: windows open and close with motion). */
 export const CLOSE_ANIMATION_MS = 150;
@@ -259,6 +260,11 @@ export default class LayoutWindowComponent extends Component {
 
     get color() {
         return this.shownTab?.color ?? null;
+    }
+
+    /** The page sizes this window itself (see utils/window-sizing): no snapping it by hand. */
+    get isPageSized() {
+        return !this.isSplit && isPageSizedWindow(this.router?.currentRouteName);
     }
 
     get snapZones() {
@@ -513,7 +519,7 @@ export default class LayoutWindowComponent extends Component {
 
     /** Fill the area, or go back to the zone the window had before it was filled. Not while split. */
     @action toggleMaximized(event) {
-        if (this.isSplit || event?.target?.closest?.('button')) {
+        if (this.isSplit || this.isPageSized || event?.target?.closest?.('button')) {
             return;
         }
 
@@ -556,7 +562,7 @@ export default class LayoutWindowComponent extends Component {
 
     @action startDrag(event) {
         // Not from a button, nor from a page's controls (they may be text, a field, a segment).
-        if (event.button !== 0 || !this.tab || this.isSplit || event.target.closest('button, .fb-window-controls')) {
+        if (event.button !== 0 || !this.tab || this.isSplit || this.isPageSized || event.target.closest('button, .fb-window-controls')) {
             return;
         }
 

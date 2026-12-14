@@ -6,7 +6,8 @@
         {{if this.isMinimized 'is-minimized'}}
         {{if this.drag 'is-dragging'}}
         {{if this.isClosing 'is-closing'}}
-        {{if this.isHandedOver 'is-handed-over'}}"
+        {{if this.isHandedOver 'is-handed-over'}}
+        {{if this.isPageSized 'is-page-sized'}}"
     data-zone={{if this.isFramed (or this.zone "max")}}
     aria-hidden={{if this.isMinimized "true"}}
     data-test-window
@@ -64,6 +65,8 @@
                         data-test-window-split-maximize
                         {{on "click" this.toggleSplitMaximized}}
                     >{{if this.isSplitMaximized "⤡" "⤢"}}</button>
+                {{else if this.isPageSized}}
+                    {{! The page sizes this window from what it shows: nothing to snap. }}
                 {{else}}
                     <div class="fb-window-snap" {{on "focusout" this.onSnapMenuFocusOut}} {{on "keydown" this.onSnapMenuKeydown}}>
                         <button
