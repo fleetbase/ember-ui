@@ -150,6 +150,8 @@ export default class LayoutWindowComponent extends Component {
      * A sheet over the same list, a query change or the home map shows none.
      */
     pageWillChange = (transition) => {
+        // Which tab the page leaves from: a page-sized page's zone is not the next page's (pageDidChange).
+        this.#leavingTabId = this.workspace?.activeTab?.id ?? null;
         if (!shellState.isCanvas) {
             return;
         }
@@ -168,12 +170,34 @@ export default class LayoutWindowComponent extends Component {
         });
     };
 
-    pageDidChange = () => {
+    pageDidChange = (transition) => {
         this.#pageTransition = null;
         if (this.loadingView !== null && !this.isDestroying && !this.isDestroyed) {
             this.loadingView = null;
         }
+        this.#releasePageSize(transition);
     };
+
+    #leavingTabId = null;
+
+    /**
+     * A page that sizes its own window (the Orchestrator's step columns) leaves
+     * its zone on the tab; the next page opened in that tab (Vehicles, say) is a
+     * window of the usual size, filling the area, not the Orchestrator's column.
+     */
+    #releasePageSize(transition) {
+        const tabId = this.#leavingTabId;
+        this.#leavingTabId = null;
+        const tab = this.workspace?.activeTab;
+        const from = transition?.from?.name;
+        const to = transition?.to?.name ?? this.router?.currentRouteName;
+        if (!tab || tab.id !== tabId || tab.split || !tab.window?.zone || !hasMethod(this.workspace, 'snapTab')) {
+            return;
+        }
+        if (isPageSizedWindow(from) && !isPageSizedWindow(to)) {
+            this.workspace.snapTab(tab.id, null);
+        }
+    }
 
     /** A new page is on its way: its skeleton covers the body. */
     get isPageLoading() {
