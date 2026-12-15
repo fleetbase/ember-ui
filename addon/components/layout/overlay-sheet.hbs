@@ -37,6 +37,7 @@
         @fullHeight={{true}}
         @isOpen={{true}}
         @containerClass="border-l border-transparent dark:border-gray-700"
+        @overlayClass={{@overlayClass}}
         ...attributes
     >
         <Overlay::Header @onPressCancel={{@onClose}} class={{@headerClass}}>
@@ -54,7 +55,7 @@
         </Overlay::Body>
         {{#if (has-block "footer")}}
             <Overlay::Footer>
-                {{yield to="footer"}}
+                <div class="fb-overlay-sheet-classic-footer">{{yield to="footer"}}</div>
             </Overlay::Footer>
         {{/if}}
     </Overlay>

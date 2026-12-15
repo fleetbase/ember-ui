@@ -21,7 +21,8 @@ import { shellState } from '../../services/shell';
  * - `@resizable`, `@minWidth`, `@maxWidth` as on `Sheet` (`@minWidth` also bounds the Overlay)
  * - `@onClose` the close (×) button and Escape
  * - `@bodyClass` on the body wrapper in both layouts; `@headerClass` on the header row
- * - `@backdrop` the classic Overlay dims the page behind it
+ * - `@backdrop` the classic Overlay dims the page behind it; `@overlayClass` on the classic Overlay
+ * - `:footer` sits in the sheet's footer row, which brings its padding (as the classic footer does)
  * - `@layout` (`canvas` | `classic`) overrides the shell layout (tests)
  */
 export default class LayoutOverlaySheetComponent extends Component {

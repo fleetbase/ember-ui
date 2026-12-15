@@ -507,3 +507,21 @@ body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header {
 .fb-overlay-sheet .fb-sheet-footer:not(:has(*)) {
     display: none;
 }
+
+.fb-overlay-sheet-classic-footer {
+    padding: 12px 16px;
+}
+
+/* A plain heading for an OverlaySheet: the title with an optional badge, over a meta line. */
+.fb-overlay-sheet-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fb-overlay-sheet-meta {
+    margin-top: 2px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
