@@ -5,7 +5,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
-import { activateItem, dockEntry, hasCommandModifier, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
+import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
 import { isSettingsRoute, settingsPages } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
@@ -100,7 +100,12 @@ export default class LayoutDockComponent extends Component {
     }
 
     get entries() {
-        const items = this.args.items || (this.dock && this.dock.items) || this.universe.headerMenuItems.filter((item) => !item._isShortcut);
+        let items = this.args.items || (this.dock && this.dock.items) || this.universe.headerMenuItems.filter((item) => !item._isShortcut);
+        // A pinned module (Extensions) cannot be removed: one hidden before the pin came back.
+        const hiddenPinned = (this.dock?.hiddenItems ?? []).filter((item) => isDockPinned(item.id) && !items.some((shown) => shown.id === item.id));
+        if (hiddenPinned.length) {
+            items = [...items, ...hiddenPinned];
+        }
         const lockedIds = (this.dock && this.dock.lockedIds) || [];
         const modifierKey = modifierKeyLabel();
 

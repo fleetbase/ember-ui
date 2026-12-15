@@ -24,7 +24,7 @@ function prefersReducedMotion() {
  * modules to "All apps" and add them back. Changes are a draft until Done;
  * Cancel and Escape discard them. Locked modules — set by an admin for the
  * person's role — cannot be removed. Extensions (`DOCK_PINNED_LAST`) is pinned
- * to the bottom: it cannot be dragged or moved, and everything else stays above it.
+ * to the bottom: it cannot be removed, dragged or moved, and everything else stays above it.
  *
  * Rows are keyed by module id, so a row keeps its element while the list sorts
  * under a drag (re-rendering it would end the browser's drag). Every reorder
@@ -146,7 +146,8 @@ export default class LayoutDockCustomizerComponent extends Component {
             this.order = pinDockLast((defaults.order || []).filter((id) => modules.has(id)));
             this.locked = (defaults.locked || []).filter((id) => modules.has(id));
         } else {
-            this.order = pinDockLast((this.dock.items || []).map((item) => item.id));
+            const pinnedHidden = (this.dock.hiddenItems || []).map((item) => item.id).filter((id) => isDockPinned(id));
+            this.order = pinDockLast([...(this.dock.items || []).map((item) => item.id), ...pinnedHidden]);
             this.locked = [...(this.dock.lockedIds || [])];
         }
 
@@ -251,7 +252,7 @@ export default class LayoutDockCustomizerComponent extends Component {
     }
 
     @action remove(id) {
-        if (!this.isRoleMode && this.locked.includes(id)) {
+        if (isDockPinned(id) || (!this.isRoleMode && this.locked.includes(id))) {
             return;
         }
 

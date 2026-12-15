@@ -54,7 +54,7 @@
                                 <span class="fb-dock-customizer-name">
                                     <strong>{{row.item.title}}</strong>
                                     {{#if row.isPinned}}
-                                        <span class="fb-dock-customizer-note">Always last in the dock</span>
+                                        <span class="fb-dock-customizer-note">Always in the dock, at the bottom</span>
                                     {{else if row.item.status}}
                                         <span class="fb-dock-customizer-note">{{row.item.status.text}}</span>
                                     {{/if}}
@@ -63,7 +63,7 @@
                                     <kbd class="fb-dock-customizer-kbd">{{row.shortcut}}</kbd>
                                 {{/if}}
                                 {{#if row.isPinned}}
-                                    <span class="fb-dock-customizer-pinned" title="Pinned to the bottom of the dock; it cannot be moved">
+                                    <span class="fb-dock-customizer-pinned" title="Pinned to the bottom of the dock; it cannot be moved or removed">
                                         <FaIcon @icon="lock" @size="xs" aria-hidden="true" />Pinned
                                     </span>
                                 {{else}}
@@ -102,15 +102,17 @@
                                         <span class="sr-only">Locked by your admin</span>
                                     </span>
                                 {{/if}}
-                                <button
-                                    type="button"
-                                    class="fb-dock-customizer-remove"
-                                    aria-label="Remove {{row.item.title}} from the dock"
-                                    disabled={{and row.isLocked (not this.isRoleMode)}}
-                                    {{on "click" (fn this.remove row.id)}}
-                                >
-                                    <FaIcon @icon="minus" @size="xs" aria-hidden="true" />
-                                </button>
+                                {{#unless row.isPinned}}
+                                    <button
+                                        type="button"
+                                        class="fb-dock-customizer-remove"
+                                        aria-label="Remove {{row.item.title}} from the dock"
+                                        disabled={{and row.isLocked (not this.isRoleMode)}}
+                                        {{on "click" (fn this.remove row.id)}}
+                                    >
+                                        <FaIcon @icon="minus" @size="xs" aria-hidden="true" />
+                                    </button>
+                                {{/unless}}
                             </li>
                         {{/each}}
                     </ol>
