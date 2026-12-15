@@ -74,11 +74,11 @@ module('Integration | Component | dashboard/widget-card', function (hooks) {
     // The chip colour is driven by the registry `category`, matched case-insensitively.
     module('the category accent', function () {
         const ACCENTS = [
-            ['KPI Tiles', 'bg-emerald-100'],
-            ['kpi', 'bg-emerald-100'],
-            ['Analytics', 'bg-sky-100'],
+            ['KPI Tiles', 'bg-ok-subtle'],
+            ['kpi', 'bg-ok-subtle'],
+            ['Analytics', 'bg-info-subtle'],
             ['Maps', 'bg-purple-100'],
-            ['Legacy', 'bg-amber-100'],
+            ['Legacy', 'bg-warn-subtle'],
         ];
 
         ACCENTS.forEach(([category, chipClass]) => {
@@ -96,7 +96,7 @@ module('Integration | Component | dashboard/widget-card', function (hooks) {
 
             await render(TEMPLATE);
 
-            assert.dom(accentChip()).hasClass('bg-gray-100');
+            assert.dom(accentChip()).hasClass('bg-subtle');
         });
 
         test('a widget with no category at all is accented neutrally', async function (assert) {
@@ -104,7 +104,7 @@ module('Integration | Component | dashboard/widget-card', function (hooks) {
 
             await render(TEMPLATE);
 
-            assert.dom(accentChip()).hasClass('bg-gray-100');
+            assert.dom(accentChip()).hasClass('bg-subtle');
         });
     });
 
@@ -131,7 +131,7 @@ module('Integration | Component | dashboard/widget-card', function (hooks) {
 
             assert.dom(CARD).includesText('Added');
             assert.dom(CARD).doesNotIncludeText('×', 'a single copy needs no count');
-            assert.dom(CARD).hasClass('border-sky-300/70', 'and the card border marks it');
+            assert.dom(CARD).hasClass('border-accent', 'and the card border marks it');
         });
 
         test('a widget on the dashboard more than once carries the count', async function (assert) {
@@ -148,7 +148,7 @@ module('Integration | Component | dashboard/widget-card', function (hooks) {
             await render(TEMPLATE);
 
             assert.strictEqual(badges(), null, 'no badge row');
-            assert.dom(CARD).hasClass('border-gray-200', 'and the resting border');
+            assert.dom(CARD).hasClass('border-border', 'and the resting border');
         });
     });
 
