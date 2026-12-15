@@ -59,6 +59,14 @@ module('Integration | Component | pagination', function (hooks) {
             assert.dom('.fleetbase-pagination').containsText('50');
         });
 
+        test('an empty result reads "No results" instead of a range', async function (assert) {
+            this.set('meta', { current_page: 1, last_page: 1, from: null, to: null, total: 0 });
+
+            await render(TEMPLATE);
+
+            assert.dom('.pagination-showing').hasText('No results');
+        });
+
         test('a meta without a range falls back to the first result', async function (assert) {
             this.set('meta', meta({ from: null, to: null }));
 

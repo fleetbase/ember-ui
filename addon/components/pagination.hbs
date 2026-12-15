@@ -27,19 +27,23 @@
     <div class="fleetbase-pagination-meta-info-wrapper hidden sm:flex-1 sm:flex sm:items-center sm:justify-between {{@metaInfoWrapperClass}}">
         <div class={{concat "fleetbase-pagination-meta-info" " " @metaInfoClass}}>
             <p class="fleetbase-pagination-meta-info-content text-sm leading-5 text-gray-700 pagination-showing {{@metaInfoParagraph}}">
-                Showing
-                <span class="font-medium">
-                    {{this.from}}
-                </span>
-                to
-                <span class="font-medium">
-                    {{this.to}}
-                </span>
-                of
-                <span class="font-medium">
-                    {{this.totalResults}}
-                </span>
-                results
+                {{#if this.hasNoResults}}
+                    No results
+                {{else}}
+                    Showing
+                    <span class="font-medium">
+                        {{this.from}}
+                    </span>
+                    to
+                    <span class="font-medium">
+                        {{this.to}}
+                    </span>
+                    of
+                    <span class="font-medium">
+                        {{this.totalResults}}
+                    </span>
+                    results
+                {{/if}}
             </p>
         </div>
 
