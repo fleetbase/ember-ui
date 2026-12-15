@@ -898,3 +898,17 @@ body[data-theme]:has(.fb-canvas) .ui-unit-input > div,
 body[data-theme]:has(.fb-canvas) .ui-money-input > div {
     box-shadow: none;
 }
+
+/* The prefix is the input's height: the currency trigger inside it keeps the
+   legacy 38px of its own otherwise, and the prefix outgrows the input. */
+body[data-theme]:has(.fb-canvas) .ui-money-input .money-input-currency-selector,
+body[data-theme]:has(.fb-canvas) .ui-money-input .ember-basic-dropdown-trigger {
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span > .ember-basic-dropdown {
+    display: flex;
+    align-self: stretch;
+}

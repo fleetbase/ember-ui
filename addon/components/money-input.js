@@ -18,9 +18,10 @@ export default class MoneyInputComponent extends Component {
     constructor() {
         super(...arguments);
 
-        let whois = this.currentUser.getOption('whois');
-
-        this.currency = this.args.currency ?? whois?.currency?.code ?? 'USD';
+        // The first currency that names one: the field's, the organization's, the visitor's
+        // (whois, which is blank on a local address), else USD.
+        const whois = this.currentUser.getOption('whois');
+        this.currency = this.args.currency || this.currentUser.company?.currency || whois?.currency?.code || 'USD';
         this.currencyData = getCurrency(this.currency);
     }
 
