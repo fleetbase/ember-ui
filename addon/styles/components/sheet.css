@@ -118,10 +118,12 @@
     writing-mode: vertical-rl;
 }
 
+/* The page's header row and the sheet's own controls share a centre line,
+   whatever the row holds (an avatar, a title over a subtitle, badges). */
 .fb-sheet-header {
     display: flex;
     flex: none;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
     min-height: 56px;
     padding: 16px 12px 14px 18px;
@@ -138,7 +140,7 @@
 
 /* B2: the title, its tile and the actions sit on the header's top line. */
 .fb-sheet-header .resource-panel-header-actions {
-    align-items: flex-start;
+    align-items: center;
 }
 
 /* An icon-only action is a control like ↗ ▁ ×: no hairline, muted until hovered. */
