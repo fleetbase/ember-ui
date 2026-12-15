@@ -373,6 +373,26 @@ body[data-theme='dark'] .pulse-accent-amber .fleet-ops-pulse-value {
     margin: -6px;
 }
 
+/* A dashboard runs to the canvas's top and bottom edges: its widgets scroll
+   under the floating top bar and the tab bar, and start and end clear of them
+   (the insets are the bars' room; in a split pane they are the pane's). Every
+   module's dashboard has the same gutters and no backdrop of its own: the dot
+   grid shows between the cards. Outranks the engines' own wrapper rules
+   (`body[data-theme] .x-dashboard-create-wrapper`). */
+.fb-canvas-stage > .fb-canvas-content:has(.fb-dashboard-canvas) {
+    top: 0;
+    bottom: 0;
+}
+
+body .fb-canvas .fb-canvas-content .fb-dashboard-canvas {
+    padding: calc(var(--fb-inset-top) + 16px) 16px 0;
+    background: transparent;
+}
+
+body .fb-canvas .fb-canvas-content .fb-dashboard-canvas .fleetbase-dashboard-grid {
+    padding-bottom: calc(var(--fb-inset-bottom) + 10px);
+}
+
 .fb-dashboard-canvas .grid-stack-item-content {
     overflow: hidden;
     border: 1px solid var(--fb-border);
