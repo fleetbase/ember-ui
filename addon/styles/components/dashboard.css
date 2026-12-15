@@ -378,18 +378,21 @@ body[data-theme='dark'] .pulse-accent-amber .fleet-ops-pulse-value {
    (the insets are the bars' room; in a split pane they are the pane's). Every
    module's dashboard has the same gutters and no backdrop of its own: the dot
    grid shows between the cards. Outranks the engines' own wrapper rules
-   (`body[data-theme] .x-dashboard-create-wrapper`). */
-.fb-canvas-stage > .fb-canvas-content:has(.fb-dashboard-canvas) {
+   (`body[data-theme] .x-dashboard-create-wrapper`).
+   Only a dashboard on the canvas itself: once a window frames the page (the
+   next page on its way, its skeleton over the dashboard) the content keeps
+   its insets, so the window and its skeleton are their usual size. */
+.fb-canvas-stage > .fb-canvas-content:has(> .fb-window:not(.is-framed) .fb-dashboard-canvas) {
     top: 0;
     bottom: 0;
 }
 
-body .fb-canvas .fb-canvas-content .fb-dashboard-canvas {
+body .fb-canvas .fb-canvas-content .fb-window:not(.is-framed) .fb-dashboard-canvas {
     padding: calc(var(--fb-inset-top) + 16px) 16px 0;
     background: transparent;
 }
 
-body .fb-canvas .fb-canvas-content .fb-dashboard-canvas .fleetbase-dashboard-grid {
+body .fb-canvas .fb-canvas-content .fb-window:not(.is-framed) .fb-dashboard-canvas .fleetbase-dashboard-grid {
     padding-bottom: calc(var(--fb-inset-bottom) + 10px);
 }
 

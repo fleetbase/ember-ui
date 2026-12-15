@@ -682,6 +682,13 @@
     pointer-events: none;
 }
 
+/* The page leaving stays in the body under the skeleton until the next one
+   arrives; it is hidden, so nothing of it (a map's panes, which stack above
+   any z-index the skeleton could take) shows over the skeleton. */
+.fb-window-body:has(> .fb-window-skeleton) > :not(.fb-window-skeleton) {
+    visibility: hidden;
+}
+
 .fb-window-skeleton.is-form {
     padding: 16px;
 }
