@@ -5,11 +5,17 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
-import { activateItem, dockEntry, hasCommandModifier, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService } from '../../utils/shell';
+import { activateItem, dockEntry, hasCommandModifier, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
 import { isSettingsRoute, settingsPages } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
 export const HOVER_OPEN_DELAY = 150;
+
+/** Auto-hide: how long the pointer rests on the screen edge before the dock slides in. */
+export const REVEAL_DELAY = 90;
+
+/** Auto-hide: how long after the pointer (or focus) leaves the dock before it slides away. */
+export const HIDE_DELAY = 450;
 
 /**
  * `Layout::Dock` — the canvas shell's icon-only module dock.
@@ -20,8 +26,10 @@ export const HOVER_OPEN_DELAY = 150;
  * `@items` overrides both.
  *
  * Each module is an icon button. Its name, ⌘ shortcut and status show in a
- * tooltip to the right on hover and on keyboard focus, and are its accessible
- * name. The module of the current route is filled in its colour and carries an
+ * tooltip beside it, towards the screen's centre, while it is hovered or has
+ * keyboard focus (not focus a click or the flyout's close left behind); a
+ * press, a scroll, leaving the window or a route change takes it away. They are
+ * also its accessible name. The module of the current route is filled in its colour and carries an
  * indicator. Choosing a module navigates to it and opens its flyout of pages
  * (choosing the current one toggles the flyout); the flyout can be pinned open
  * as a rail (`dock-preferences.pinRail`).
@@ -29,6 +37,16 @@ export const HOVER_OPEN_DELAY = 150;
  * Keyboard: ↑/↓, Home and End move between modules; → opens the focused
  * module's flyout; Escape closes it. ⌘1–⌘9 (Ctrl elsewhere) jump to the first
  * nine modules and ⌘0 opens "All apps", the dock customizer.
+ *
+ * Position (`dock-preferences.position`) puts the dock on the left or right
+ * edge; the flyout, settings rail and tooltips open towards the centre, and the
+ * canvas moves its content inset to that side (shell.css). With
+ * `dock-preferences.autoHide` the dock slides off its edge: resting the pointer
+ * on a strip along that edge (or tabbing into the dock) brings it back, and it
+ * goes again shortly after the pointer and focus leave, unless its flyout or
+ * the customizer is open.
+ *
+ * Extensions (`DOCK_PINNED_LAST`) always sits last, below every other module.
  *
  * The flyout always renders, hidden while closed, because it holds
  * `#sidebar-menu-items`: engines that still use `Layout::YieldSidebar` wormhole
@@ -45,19 +63,32 @@ export default class LayoutDockComponent extends Component {
     @tracked tooltipAnchor;
     @tracked focusedId = null;
     @tracked isCustomizerOpen = false;
+    // Auto-hide: the dock has been brought in from its edge.
+    @tracked isRevealed = false;
 
     id = guidFor(this);
     hoverTimer = null;
+    revealTimer = null;
+    hideTimer = null;
 
     constructor() {
         super(...arguments);
         document.addEventListener('keydown', this.onDocumentKeydown);
+        // A tooltip never outlives the place it was shown in.
+        document.addEventListener('scroll', this.hideTooltip, true);
+        window.addEventListener('blur', this.hideTooltip);
+        this.router.on('routeDidChange', this, this.hideTooltip);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
         document.removeEventListener('keydown', this.onDocumentKeydown);
+        document.removeEventListener('scroll', this.hideTooltip, true);
+        window.removeEventListener('blur', this.hideTooltip);
+        this.router.off('routeDidChange', this, this.hideTooltip);
         cancel(this.hoverTimer);
+        cancel(this.revealTimer);
+        cancel(this.hideTimer);
     }
 
     get dock() {
@@ -73,7 +104,7 @@ export default class LayoutDockComponent extends Component {
         const lockedIds = (this.dock && this.dock.lockedIds) || [];
         const modifierKey = modifierKeyLabel();
 
-        return items.map((item, index) => {
+        return pinDockLast(items, (item) => item.id).map((item, index) => {
             const entry = dockEntry(item, index, { lockedIds, modifierKey });
             entry.isActive = isRouteActive(this.router, entry.route);
             return entry;
@@ -146,9 +177,121 @@ export default class LayoutDockComponent extends Component {
         return entries.length ? entries[0].id : null;
     }
 
+    get isAutoHide() {
+        return this.dockPreferences.autoHide;
+    }
+
+    /**
+     * Auto-hide: whether the dock is in view (always, without auto-hide). A
+     * flyout opened from it keeps it in; a pinned rail alone does not.
+     */
+    get isShown() {
+        return !this.isAutoHide || this.isRevealed || this.flyoutId !== null || this.isCustomizerOpen;
+    }
+
+    /** The side tooltips open on: towards the screen's centre. */
+    get tooltipSide() {
+        return this.dockPreferences.position === 'right' ? 'left' : 'right';
+    }
+
     get dockClass() {
         const { position, size } = this.dockPreferences;
-        return `fb-dock fb-chrome-surface is-${position} is-${size} ${this.dockPreferences.showBadges ? 'shows-badges' : ''} ${this.isCustomizerOpen ? 'is-customizing' : ''}`;
+        return [
+            'fb-dock fb-chrome-surface',
+            `is-${position}`,
+            `is-${size}`,
+            this.dockPreferences.showBadges ? 'shows-badges' : '',
+            this.isCustomizerOpen ? 'is-customizing' : '',
+            this.isAutoHide ? 'is-auto-hide' : '',
+            this.isShown ? '' : 'is-tucked',
+        ]
+            .filter(Boolean)
+            .join(' ');
+    }
+
+    get edgeElementId() {
+        return `${this.id}-edge`;
+    }
+
+    /**
+     * Auto-hide: the pointer reached the dock's edge; it slides in once the
+     * pointer rests there. The strip stays while the dock is in, and the
+     * pointer on it keeps the dock in, so it never flickers there.
+     */
+    @action onEdgeEnter() {
+        cancel(this.hideTimer);
+        cancel(this.revealTimer);
+        if (!this.isRevealed) {
+            this.revealTimer = later(this, this.reveal, REVEAL_DELAY);
+        }
+    }
+
+    /**
+     * Leaving the strip towards the centre (the way to the dock) brings the
+     * dock in at once; leaving it any other way before the delay is a pointer
+     * passing by, and the dock stays out.
+     */
+    @action onEdgeLeave(event) {
+        const pending = this.revealTimer !== null;
+        cancel(this.revealTimer);
+        this.revealTimer = null;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const inward = this.dockPreferences.position === 'right' ? event.clientX < rect.left : event.clientX > rect.right;
+        if (pending && !this.isRevealed && inward) {
+            this.reveal();
+        }
+        this.scheduleHide();
+    }
+
+    @action reveal() {
+        this.revealTimer = null;
+        cancel(this.hideTimer);
+        this.isRevealed = true;
+    }
+
+    /** Auto-hide: slides the dock away shortly, unless the pointer or focus comes back first. */
+    @action scheduleHide() {
+        if (!this.isAutoHide) {
+            return;
+        }
+
+        cancel(this.hideTimer);
+        this.hideTimer = later(
+            this,
+            () => {
+                const nav = document.getElementById(this.id);
+                const edge = document.getElementById(this.edgeElementId);
+                if ((nav && (nav.matches(':hover') || nav.contains(document.activeElement))) || (edge && edge.matches(':hover'))) {
+                    return;
+                }
+                this.isRevealed = false;
+                this.hideTooltip();
+            },
+            HIDE_DELAY
+        );
+    }
+
+    @action onDockEnter() {
+        if (this.isAutoHide) {
+            this.reveal();
+        }
+    }
+
+    @action onDockLeave() {
+        this.hideTooltip();
+        this.scheduleHide();
+    }
+
+    @action onDockFocusIn() {
+        if (this.isAutoHide) {
+            this.reveal();
+        }
+    }
+
+    @action onDockFocusOut(event) {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            this.scheduleHide();
+        }
     }
 
     /**
@@ -195,8 +338,11 @@ export default class LayoutDockComponent extends Component {
     }
 
     @action hideTooltip() {
-        this.tooltipId = null;
-        this.tooltipAnchor = null;
+        // Called on every scroll: only a shown tooltip changes state.
+        if (this.tooltipId !== null) {
+            this.tooltipId = null;
+            this.tooltipAnchor = null;
+        }
     }
 
     @action onPointerEnter(entry, event) {
@@ -226,9 +372,22 @@ export default class LayoutDockComponent extends Component {
         });
     }
 
+    /**
+     * Keyboard focus shows the module's tooltip; focus a click or the flyout's
+     * close leaves behind does not, or the tooltip would stay after the pointer has gone.
+     */
     @action onFocus(entry, event) {
         this.focusedId = entry.id;
-        this.showTooltip(entry, event);
+        const target = event.currentTarget;
+        let visible = true;
+        try {
+            visible = target.matches(':focus-visible');
+        } catch {
+            // A browser without :focus-visible shows it on every focus.
+        }
+        if (visible) {
+            this.showTooltip(entry, event);
+        }
     }
 
     @action onKeydown(event) {
@@ -276,5 +435,6 @@ export default class LayoutDockComponent extends Component {
 
     @action closeCustomizer() {
         this.isCustomizerOpen = false;
+        this.scheduleHide();
     }
 }

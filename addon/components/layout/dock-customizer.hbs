@@ -32,12 +32,12 @@
             <div class="fb-dock-customizer-modules">
                 {{#if this.dock}}
                     <h3 class="fb-dock-customizer-heading">In the dock · drag to reorder</h3>
-                    <ol class="fb-dock-customizer-list" aria-label="In the dock">
-                        {{#each this.inDock as |row|}}
+                    <ol class="fb-dock-customizer-list" aria-label="In the dock" {{this.registerList}}>
+                        {{#each this.inDock key="id" as |row|}}
                             <li
-                                class="fb-dock-customizer-row {{if row.isDragging 'is-dragging'}}"
+                                class="fb-dock-customizer-row {{if row.isDragging 'is-dragging'}} {{if row.isPinned 'is-pinned'}}"
                                 data-dock-row={{row.id}}
-                                draggable="true"
+                                draggable="{{if row.isPinned 'false' 'true'}}"
                                 {{set-css-var "--fb-module-color" row.item.color}}
                                 {{on "dragstart" (fn this.dragStart row.id)}}
                                 {{on "dragover" (fn this.dragOver row.id)}}
@@ -45,29 +45,47 @@
                                 {{on "dragend" this.dragEnd}}
                                 {{on "keydown" (fn this.onRowKeydown row.id)}}
                             >
-                                <span class="fb-dock-customizer-grip" aria-hidden="true"><FaIcon @icon="grip-vertical" @size="xs" /></span>
+                                {{#if row.isPinned}}
+                                    <span class="fb-dock-customizer-grip is-pinned" aria-hidden="true"><FaIcon @icon="thumbtack" @size="xs" /></span>
+                                {{else}}
+                                    <span class="fb-dock-customizer-grip" aria-hidden="true"><FaIcon @icon="grip-vertical" @size="xs" /></span>
+                                {{/if}}
                                 <span class="fb-dock-customizer-icon" aria-hidden="true"><FaIcon @icon={{or row.item.icon "circle-dot"}} @prefix={{row.item.iconPrefix}} @size="sm" /></span>
                                 <span class="fb-dock-customizer-name">
                                     <strong>{{row.item.title}}</strong>
-                                    {{#if row.item.status}}
+                                    {{#if row.isPinned}}
+                                        <span class="fb-dock-customizer-note">Always last in the dock</span>
+                                    {{else if row.item.status}}
                                         <span class="fb-dock-customizer-note">{{row.item.status.text}}</span>
                                     {{/if}}
                                 </span>
                                 {{#if row.shortcut}}
                                     <kbd class="fb-dock-customizer-kbd">{{row.shortcut}}</kbd>
                                 {{/if}}
-                                <button type="button" class="fb-dock-customizer-move" aria-label="Move {{row.item.title}} up" disabled={{row.isFirst}} {{on "click" (fn this.moveUp row.id)}}>
-                                    <FaIcon @icon="arrow-up" @size="xs" aria-hidden="true" />
-                                </button>
-                                <button
-                                    type="button"
-                                    class="fb-dock-customizer-move"
-                                    aria-label="Move {{row.item.title}} down"
-                                    disabled={{row.isLast}}
-                                    {{on "click" (fn this.moveDown row.id)}}
-                                >
-                                    <FaIcon @icon="arrow-down" @size="xs" aria-hidden="true" />
-                                </button>
+                                {{#if row.isPinned}}
+                                    <span class="fb-dock-customizer-pinned" title="Pinned to the bottom of the dock; it cannot be moved">
+                                        <FaIcon @icon="lock" @size="xs" aria-hidden="true" />Pinned
+                                    </span>
+                                {{else}}
+                                    <button
+                                        type="button"
+                                        class="fb-dock-customizer-move"
+                                        aria-label="Move {{row.item.title}} up"
+                                        disabled={{row.isFirst}}
+                                        {{on "click" (fn this.moveUp row.id)}}
+                                    >
+                                        <FaIcon @icon="arrow-up" @size="xs" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="fb-dock-customizer-move"
+                                        aria-label="Move {{row.item.title}} down"
+                                        disabled={{row.isLast}}
+                                        {{on "click" (fn this.moveDown row.id)}}
+                                    >
+                                        <FaIcon @icon="arrow-down" @size="xs" aria-hidden="true" />
+                                    </button>
+                                {{/if}}
                                 {{#if this.isRoleMode}}
                                     <button
                                         type="button"
@@ -145,7 +163,7 @@
                 <div class="fb-dock-customizer-field">
                     <span class="fb-dock-customizer-field-label" aria-hidden="true">Position</span>
                     <div class="fb-segmented is-fill" role="radiogroup" aria-label="Position">
-                        {{#each (array (hash value="left" label="Left") (hash value="right" label="Right") (hash value="auto-hide" label="Auto-hide")) as |choice|}}
+                        {{#each (array (hash value="left" label="Left") (hash value="right" label="Right")) as |choice|}}
                             <button
                                 type="button"
                                 role="radio"
@@ -155,6 +173,16 @@
                         {{/each}}
                     </div>
                 </div>
+                <button
+                    type="button"
+                    class="fb-switch"
+                    role="switch"
+                    data-preference="autoHide"
+                    aria-checked={{if this.dockPreferences.autoHide "true" "false"}}
+                    {{on "click" (fn this.togglePreference "autoHide")}}
+                >
+                    <span class="fb-switch-track" aria-hidden="true"></span>Auto-hide the dock until the pointer reaches its edge
+                </button>
                 <div class="fb-dock-customizer-field">
                     <span class="fb-dock-customizer-field-label" aria-hidden="true">Size</span>
                     <div class="fb-segmented is-fill" role="radiogroup" aria-label="Size">

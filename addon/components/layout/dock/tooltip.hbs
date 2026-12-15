@@ -1,4 +1,4 @@
-<div id={{@id}} class="fb-dock-tooltip" role="tooltip" {{did-insert this.place}} {{did-update this.place @anchor}} ...attributes>
+<div id={{@id}} class="fb-dock-tooltip is-{{this.side}}" role="tooltip" {{did-insert this.place}} {{did-update this.place @anchor @side}} ...attributes>
     <strong class="fb-dock-tooltip-name">{{@entry.title}}</strong>
     {{#if @entry.status}}
         <span class="fb-dock-tooltip-status is-{{@entry.status.tone}}">{{@entry.status.text}}</span>

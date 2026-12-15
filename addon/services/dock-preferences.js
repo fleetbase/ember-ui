@@ -8,12 +8,14 @@ export const DOCK_PREFERENCE_DEFAULTS = Object.freeze({
     openOnHover: false,
     pinRail: false,
     position: 'left',
+    // Slides the dock off its edge until the pointer reaches that edge; on either side.
+    autoHide: false,
     size: 'default',
     settingsRail: 'open',
 });
 
 const CHOICES = Object.freeze({
-    position: ['left', 'right', 'auto-hide'],
+    position: ['left', 'right'],
     size: ['default', 'compact'],
     settingsRail: ['open', 'collapsed'],
 });
@@ -31,6 +33,7 @@ export default class DockPreferencesService extends Service {
     @tracked openOnHover = DOCK_PREFERENCE_DEFAULTS.openOnHover;
     @tracked pinRail = DOCK_PREFERENCE_DEFAULTS.pinRail;
     @tracked position = DOCK_PREFERENCE_DEFAULTS.position;
+    @tracked autoHide = DOCK_PREFERENCE_DEFAULTS.autoHide;
     @tracked size = DOCK_PREFERENCE_DEFAULTS.size;
     // A module's settings rail: its full list of pages, or collapsed to their icons.
     @tracked settingsRail = DOCK_PREFERENCE_DEFAULTS.settingsRail;
@@ -42,9 +45,14 @@ export default class DockPreferencesService extends Service {
 
     /**
      * Reads the saved preferences, ignoring unknown keys and invalid values.
+     * Auto-hide was once a third position; a saved `'auto-hide'` position reads
+     * as the left edge with auto-hide on.
      */
     load() {
-        const saved = this.currentUser.getOption(DOCK_PREFERENCES_KEY, {}) || {};
+        let saved = this.currentUser.getOption(DOCK_PREFERENCES_KEY, {}) || {};
+        if (saved.position === 'auto-hide') {
+            saved = { ...saved, position: 'left', autoHide: true };
+        }
         for (const key of Object.keys(DOCK_PREFERENCE_DEFAULTS)) {
             if (this.isValid(key, saved[key])) {
                 this[key] = saved[key];
@@ -90,6 +98,7 @@ export default class DockPreferencesService extends Service {
             openOnHover: this.openOnHover,
             pinRail: this.pinRail,
             position: this.position,
+            autoHide: this.autoHide,
             size: this.size,
             settingsRail: this.settingsRail,
         };

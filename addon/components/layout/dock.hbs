@@ -1,4 +1,14 @@
-<nav class={{this.dockClass}} aria-label="Modules" ...attributes>
+<nav
+    id={{this.id}}
+    class={{this.dockClass}}
+    aria-label="Modules"
+    {{on "pointerenter" this.onDockEnter}}
+    {{on "pointerleave" this.onDockLeave}}
+    {{on "pointerdown" this.hideTooltip}}
+    {{on "focusin" this.onDockFocusIn}}
+    {{on "focusout" this.onDockFocusOut}}
+    ...attributes
+>
     <ul class="fb-dock-items" {{on "keydown" this.onKeydown}}>
         {{#each this.entries key="id" as |entry|}}
             <li class="fb-dock-slot">
@@ -34,9 +44,19 @@
         </li>
     </ul>
     {{#if this.tooltipEntry}}
-        <Layout::Dock::Tooltip @id={{this.tooltipElementId}} @entry={{this.tooltipEntry}} @anchor={{this.tooltipAnchor}} />
+        <Layout::Dock::Tooltip @id={{this.tooltipElementId}} @entry={{this.tooltipEntry}} @anchor={{this.tooltipAnchor}} @side={{this.tooltipSide}} />
     {{/if}}
 </nav>
+{{#if this.isAutoHide}}
+    {{! Auto-hide: the strip along the dock's edge (the gap beside it) that brings it back and holds it. }}
+    <div
+        id={{this.edgeElementId}}
+        class="fb-dock-edge is-{{this.dockPreferences.position}}"
+        aria-hidden="true"
+        {{on "pointerenter" this.onEdgeEnter}}
+        {{on "pointerleave" this.onEdgeLeave}}
+    ></div>
+{{/if}}
 {{#if this.showsSettingsRail}}
     <Layout::Dock::SettingsRail @entry={{this.activeEntry}} @pages={{this.settingsPages}} @onShowModule={{fn this.openFlyout this.activeEntry}} />
 {{/if}}

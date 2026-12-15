@@ -4,9 +4,18 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
-import { hasMethod, modifierKeyLabel, optionalService } from '../../utils/shell';
+import { schedule } from '@ember/runloop';
+import { modifier } from 'ember-modifier';
+import { hasMethod, isDockPinned, modifierKeyLabel, optionalService, pinDockLast } from '../../utils/shell';
 
 export const PERSONAL = 'personal';
+
+/** How long a row takes to slide to its new place, in ms. */
+export const REORDER_DURATION = 220;
+
+function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 /**
  * `Layout::DockCustomizer` — choose, order and lock the dock's modules (K6).
@@ -14,7 +23,12 @@ export const PERSONAL = 'personal';
  * People reorder the dock (drag, the ↑/↓ buttons, or Alt+↑/↓ on a row), remove
  * modules to "All apps" and add them back. Changes are a draft until Done;
  * Cancel and Escape discard them. Locked modules — set by an admin for the
- * person's role — cannot be removed.
+ * person's role — cannot be removed. Extensions (`DOCK_PINNED_LAST`) is pinned
+ * to the bottom: it cannot be dragged or moved, and everything else stays above it.
+ *
+ * Rows are keyed by module id, so a row keeps its element while the list sorts
+ * under a drag (re-rendering it would end the browser's drag). Every reorder
+ * slides the rows to their new places (FLIP), unless reduced motion is asked for.
  *
  * When `dock.canManageRoles`, a role picker switches the draft from "Just for
  * me" to a role's default dock (`dock.roleDefaults(roleId)` →
@@ -40,6 +54,15 @@ export default class LayoutDockCustomizerComponent extends Component {
 
     id = guidFor(this);
     initialOrder = [];
+    listElement = null;
+
+    /** Keeps the "In the dock" list, whose rows a reorder animates. */
+    registerList = modifier((element) => {
+        this.listElement = element;
+        return () => {
+            this.listElement = null;
+        };
+    });
 
     constructor() {
         super(...arguments);
@@ -91,17 +114,19 @@ export default class LayoutDockCustomizerComponent extends Component {
         const modules = this.modules;
         const modifierKey = modifierKeyLabel();
 
-        return this.order
-            .filter((id) => modules.has(id))
-            .map((id, index, ids) => ({
-                id,
-                item: modules.get(id),
-                shortcut: index < 9 ? `${modifierKey}${index + 1}` : null,
-                isLocked: this.locked.includes(id),
-                isFirst: index === 0,
-                isLast: index === ids.length - 1,
-                isDragging: this.dragId === id,
-            }));
+        const ids = this.order.filter((id) => modules.has(id));
+        const lastMovable = ids.filter((id) => !isDockPinned(id)).length - 1;
+
+        return ids.map((id, index) => ({
+            id,
+            item: modules.get(id),
+            shortcut: index < 9 ? `${modifierKey}${index + 1}` : null,
+            isLocked: this.locked.includes(id),
+            isPinned: isDockPinned(id),
+            isFirst: index === 0,
+            isLast: index >= lastMovable,
+            isDragging: this.dragId === id,
+        }));
     }
 
     get available() {
@@ -118,10 +143,10 @@ export default class LayoutDockCustomizerComponent extends Component {
             // A role's saved default may name modules that are no longer installed.
             const modules = this.modules;
             const defaults = (hasMethod(this.dock, 'roleDefaults') && this.dock.roleDefaults(this.mode)) || {};
-            this.order = (defaults.order || []).filter((id) => modules.has(id));
+            this.order = pinDockLast((defaults.order || []).filter((id) => modules.has(id)));
             this.locked = (defaults.locked || []).filter((id) => modules.has(id));
         } else {
-            this.order = (this.dock.items || []).map((item) => item.id);
+            this.order = pinDockLast((this.dock.items || []).map((item) => item.id));
             this.locked = [...(this.dock.lockedIds || [])];
         }
 
@@ -137,13 +162,73 @@ export default class LayoutDockCustomizerComponent extends Component {
         element.querySelector('button, select, input').focus();
     }
 
+    /** Moves a module by `offset` places, never onto or past a pinned one. */
     move(id, offset) {
+        if (isDockPinned(id)) {
+            return;
+        }
+
         const order = [...this.order];
         const from = order.indexOf(id);
-        const to = Math.min(Math.max(from + offset, 0), order.length - 1);
+        const movable = order.filter((candidate) => !isDockPinned(candidate)).length;
+        const to = Math.min(Math.max(from + offset, 0), movable - 1);
+        if (to === from) {
+            return;
+        }
         order.splice(from, 1);
         order.splice(to, 0, id);
+        this.reorder(order, id);
+    }
+
+    /**
+     * Sets the order, sliding each row from where it was to where it lands
+     * (FLIP). `movedId`, the row moved by ↑/↓, also gets a brief lift so the
+     * move reads at a glance.
+     */
+    reorder(order, movedId = null) {
+        const before = this.#rowRects();
         this.order = order;
+        if (!before || prefersReducedMotion()) {
+            return;
+        }
+
+        schedule('afterRender', this, this.#slide, before, movedId);
+    }
+
+    #rows() {
+        return this.listElement ? [...this.listElement.querySelectorAll('[data-dock-row]')] : [];
+    }
+
+    #rowRects() {
+        const rows = this.#rows();
+        if (rows.length === 0) {
+            return null;
+        }
+        return new Map(rows.map((row) => [row.getAttribute('data-dock-row'), row.getBoundingClientRect().top]));
+    }
+
+    #slide(before, movedId) {
+        for (const row of this.#rows()) {
+            const id = row.getAttribute('data-dock-row');
+            const dy = before.has(id) ? before.get(id) - row.getBoundingClientRect().top : 0;
+            if (dy === 0 || typeof row.animate !== 'function') {
+                continue;
+            }
+
+            const lifted = id === movedId;
+            row.animate(
+                [
+                    { transform: `translateY(${dy}px)${lifted ? ' scale(1.02)' : ''}`, zIndex: lifted ? 1 : 0 },
+                    { transform: 'none', zIndex: lifted ? 1 : 0 },
+                ],
+                { duration: REORDER_DURATION, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+            );
+            if (lifted) {
+                // Restarted on the next frame when the same row moves again.
+                row.classList.remove('is-moved');
+                window.requestAnimationFrame(() => row.classList.add('is-moved'));
+            }
+        }
     }
 
     @action moveUp(id) {
@@ -175,7 +260,7 @@ export default class LayoutDockCustomizerComponent extends Component {
     }
 
     @action add(id) {
-        this.order = [...this.order, id];
+        this.order = pinDockLast([...this.order, id]);
     }
 
     @action toggleLock(id) {
@@ -191,6 +276,10 @@ export default class LayoutDockCustomizerComponent extends Component {
     #dropped = false;
 
     @action dragStart(id, event) {
+        if (isDockPinned(id)) {
+            event.preventDefault();
+            return;
+        }
         this.dragId = id;
         this.#orderBeforeDrag = [...this.order];
         this.#lastTarget = null;
@@ -218,7 +307,7 @@ export default class LayoutDockCustomizerComponent extends Component {
 
     @action dragEnd() {
         if (this.dragId && !this.#dropped && this.#orderBeforeDrag) {
-            this.order = this.#orderBeforeDrag;
+            this.reorder(this.#orderBeforeDrag);
         }
         this.dragId = null;
         this.#orderBeforeDrag = null;
@@ -231,14 +320,15 @@ export default class LayoutDockCustomizerComponent extends Component {
             return;
         }
         this.#lastTarget = targetId;
-        if (dragId === targetId) {
+        // Nothing lands below a pinned module.
+        if (dragId === targetId || isDockPinned(targetId)) {
             return;
         }
 
         const after = this.order.indexOf(dragId) < this.order.indexOf(targetId);
         const order = this.order.filter((id) => id !== dragId);
         order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, dragId);
-        this.order = order;
+        this.reorder(order);
     }
 
     @action setPreference(key, value) {
@@ -257,7 +347,7 @@ export default class LayoutDockCustomizerComponent extends Component {
     @action save() {
         if (this.dock) {
             if (this.isRoleMode) {
-                this.dock.setRoleDefaults(this.mode, { order: [...this.order], locked: [...this.locked] });
+                this.dock.setRoleDefaults(this.mode, { order: pinDockLast([...this.order]), locked: [...this.locked] });
             } else {
                 for (const id of this.order.filter((candidate) => !this.initialOrder.includes(candidate))) {
                     this.dock.show(id);
@@ -265,7 +355,7 @@ export default class LayoutDockCustomizerComponent extends Component {
                 for (const id of this.initialOrder.filter((candidate) => !this.order.includes(candidate))) {
                     this.dock.hide(id);
                 }
-                this.dock.reorder([...this.order]);
+                this.dock.reorder(pinDockLast([...this.order]));
             }
         }
 

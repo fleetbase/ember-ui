@@ -199,6 +199,25 @@ export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierK
 }
 
 /**
+ * Modules that always sit at the bottom of the dock, below every other, and
+ * cannot be reordered: Extensions (registry-bridge), where new modules come from.
+ */
+export const DOCK_PINNED_LAST = Object.freeze(['registry-bridge']);
+
+export function isDockPinned(id) {
+    return DOCK_PINNED_LAST.includes(id);
+}
+
+/**
+ * The same list with the pinned modules moved to its end (in `DOCK_PINNED_LAST`
+ * order). `idOf` reads an element's id; by default the element is the id.
+ */
+export function pinDockLast(list, idOf = (element) => element) {
+    const pinned = DOCK_PINNED_LAST.map((id) => list.find((element) => idOf(element) === id)).filter((element) => element !== undefined);
+    return [...list.filter((element) => !isDockPinned(idOf(element))), ...pinned];
+}
+
+/**
  * Whether a page or panel is shown: its `visible` flag, or what its `visible` function returns (read on each
  * render, so it may follow tracked state, e.g. Storefront's store or network context). Shown when it has neither.
  */
