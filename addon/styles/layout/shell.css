@@ -291,6 +291,16 @@
     left: auto;
 }
 
+/* A detached panel lives on <body>, placed beside its trigger by the menu. */
+.fb-chrome-popover.is-detached {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--fb-z-popover, 50);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
 .fb-chrome-menu-item {
     display: flex;
     align-items: center;
