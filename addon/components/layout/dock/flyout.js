@@ -71,12 +71,19 @@ function writeCollapsed(state) {
  * is open on the current module (`@showsAdapter`). Once it has content it is
  * the module's page list, with its own search, so the flyout's filter and
  * pages step aside for it.
+ *
+ * Beside it, `#dock-flyout-context` takes what a module wormholes in to sit
+ * above its pages (Storefront's store and network switcher) while the flyout
+ * still lists the pages itself. Always rendered for the same reason; shown,
+ * under the header, while the flyout is open on the current module and the
+ * slot has content.
  */
 export default class LayoutDockFlyoutComponent extends Component {
     @service universe;
     @service router;
     @tracked filter = { id: null, text: '' };
     @tracked adapterHasContent = false;
+    @tracked contextHasContent = false;
     @tracked collapsed = readCollapsed();
     /** Bumped when a count arrives, so the pages re-read `COUNTS`. */
     @tracked countsVersion = 0;
@@ -89,6 +96,15 @@ export default class LayoutDockFlyoutComponent extends Component {
     watchAdapter = modifier((element) => {
         const observer = new MutationObserver(() => {
             this.adapterHasContent = element.children.length > 0;
+        });
+        observer.observe(element, { childList: true });
+        return () => observer.disconnect();
+    });
+
+    /** Tracks whether a module has wormholed a context control in. */
+    watchContext = modifier((element) => {
+        const observer = new MutationObserver(() => {
+            this.contextHasContent = element.children.length > 0;
         });
         observer.observe(element, { childList: true });
         return () => observer.disconnect();
@@ -117,6 +133,10 @@ export default class LayoutDockFlyoutComponent extends Component {
 
     get canOpenSplit() {
         return hasMethod(this.workspace, 'openSplit');
+    }
+
+    get showsContext() {
+        return Boolean(this.args.showsAdapter && this.contextHasContent);
     }
 
     /** The engine's own sidebar is showing, so it lists the pages instead. */

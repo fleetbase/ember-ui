@@ -801,6 +801,22 @@
     display: none;
 }
 
+/* A module's context control sits under the header, above the search and the
+   pages (it is last in the markup, always rendered, so it is ordered up). */
+.fb-dock-flyout > .fb-dock-flyout-header {
+    order: -2;
+}
+
+.fb-dock-flyout-context {
+    order: -1;
+    flex: none;
+    padding: 0 10px 8px;
+}
+
+.fb-dock-flyout-context[hidden] {
+    display: none;
+}
+
 /* ── Dock customizer ──────────────────────────────────────────────────── */
 
 .fb-dock-customizer-backdrop {

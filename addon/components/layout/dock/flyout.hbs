@@ -118,4 +118,6 @@
         {{/unless}}
     {{/if}}
     <div id="sidebar-menu-items" class="fb-dock-flyout-adapter" hidden={{not @showsAdapter}} {{this.watchAdapter}}></div>
+    {{! The current module's context control (a store switcher, say), above its pages; see the class comment. }}
+    <div id="dock-flyout-context" class="fb-dock-flyout-context" hidden={{not this.showsContext}} {{this.watchContext}}></div>
 </section>
