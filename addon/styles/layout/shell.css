@@ -882,13 +882,19 @@
     font-size: 12px;
 }
 
+/* The forms plugin pads a select 8px top and bottom, more than a 30px control
+   holds: the label was clipped. One line, centred, room for the chevron. */
 .fb-dock-customizer-role-select {
     height: 30px;
+    min-width: 132px;
+    padding: 0 30px 0 10px;
     border: 1px solid var(--fb-border);
     border-radius: var(--fb-radius-control);
     background-color: var(--fb-subtle);
+    background-position: right 6px center;
     color: var(--fb-text);
     font: inherit;
+    line-height: 28px;
 }
 
 .fb-dock-customizer-close,
@@ -975,9 +981,24 @@
     background-color: var(--fb-subtle);
 }
 
+/* The whole row is the handle; the one being dragged stays in the list, marked,
+   where it will land. */
+.fb-dock-customizer-row[draggable='true'] {
+    cursor: grab;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+.fb-dock-customizer-row[draggable='true']:hover {
+    border-color: color-mix(in srgb, var(--fb-focus) 45%, var(--fb-border));
+}
+
 .fb-dock-customizer-row.is-dragging {
     border-color: var(--fb-focus);
+    background-color: color-mix(in srgb, var(--fb-focus) 14%, var(--fb-subtle));
     box-shadow: 0 0 0 2px var(--fb-focus);
+    cursor: grabbing;
 }
 
 .fb-dock-customizer-grip {

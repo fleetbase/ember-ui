@@ -182,33 +182,63 @@ export default class LayoutDockCustomizerComponent extends Component {
         this.locked = this.locked.includes(id) ? this.locked.filter((candidate) => candidate !== id) : [...this.locked, id];
     }
 
+    /* A drag sorts the list as it goes: each row the dragged one passes over makes
+       room for it (dragged down it lands after the row, up before it), so the list
+       shows where it will drop. A drag abandoned (Escape, dropped outside) puts the
+       list back as it was. */
+    #orderBeforeDrag = null;
+    #lastTarget = null;
+    #dropped = false;
+
     @action dragStart(id, event) {
         this.dragId = id;
+        this.#orderBeforeDrag = [...this.order];
+        this.#lastTarget = null;
+        this.#dropped = false;
         if (event.dataTransfer) {
             event.dataTransfer.effectAllowed = 'move';
             event.dataTransfer.setData('text/plain', id);
         }
     }
 
-    @action dragOver(event) {
+    @action dragOver(targetId, event) {
         event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+        }
+        this.#moveOnto(targetId);
     }
 
     @action drop(targetId, event) {
         event.preventDefault();
-        const dragId = this.dragId;
+        this.#moveOnto(targetId);
+        this.#dropped = Boolean(this.dragId);
         this.dragId = null;
-        if (!dragId || dragId === targetId) {
-            return;
-        }
-
-        const order = this.order.filter((id) => id !== dragId);
-        order.splice(order.indexOf(targetId) + (this.order.indexOf(dragId) < this.order.indexOf(targetId) ? 1 : 0), 0, dragId);
-        this.order = order;
     }
 
     @action dragEnd() {
+        if (this.dragId && !this.#dropped && this.#orderBeforeDrag) {
+            this.order = this.#orderBeforeDrag;
+        }
         this.dragId = null;
+        this.#orderBeforeDrag = null;
+        this.#lastTarget = null;
+    }
+
+    #moveOnto(targetId) {
+        const dragId = this.dragId;
+        if (!dragId || targetId === this.#lastTarget) {
+            return;
+        }
+        this.#lastTarget = targetId;
+        if (dragId === targetId) {
+            return;
+        }
+
+        const after = this.order.indexOf(dragId) < this.order.indexOf(targetId);
+        const order = this.order.filter((id) => id !== dragId);
+        order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, dragId);
+        this.order = order;
     }
 
     @action setPreference(key, value) {

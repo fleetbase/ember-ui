@@ -40,7 +40,7 @@
                                 draggable="true"
                                 {{set-css-var "--fb-module-color" row.item.color}}
                                 {{on "dragstart" (fn this.dragStart row.id)}}
-                                {{on "dragover" this.dragOver}}
+                                {{on "dragover" (fn this.dragOver row.id)}}
                                 {{on "drop" (fn this.drop row.id)}}
                                 {{on "dragend" this.dragEnd}}
                                 {{on "keydown" (fn this.onRowKeydown row.id)}}
