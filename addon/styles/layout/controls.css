@@ -912,3 +912,53 @@ body[data-theme]:has(.fb-canvas) .ui-money-input > div > span > .ember-basic-dro
     display: flex;
     align-self: stretch;
 }
+
+/* File dropzones on the canvas: a dashed well in the surface's tones, a 13px heading with a
+   small muted icon, and the select button a plain secondary button (the legacy dropzone's
+   2x indigo icon and purple call to action read as another product). */
+body[data-theme]:has(.fb-canvas) .file-dropzone {
+    min-height: 8.5rem;
+    padding: 20px 16px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone h4 {
+    margin-bottom: 4px;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone h4 > svg,
+body[data-theme]:has(.fb-canvas) .file-dropzone .text-indigo-500 {
+    margin-right: 6px;
+    color: var(--fb-muted);
+    font-size: 14px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone p {
+    margin: 0 0 12px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    line-height: 28px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic:hover:not(:disabled) {
+    border-color: var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}

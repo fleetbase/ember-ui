@@ -476,3 +476,34 @@ body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header {
     color: var(--fb-text);
     font-size: 11px;
 }
+
+/* Layout::OverlaySheet: a page's own form or record panel as a sheet. The header row holds
+   the page's identity (title over a meta line) and its buttons beside the sheet's controls. */
+.fb-overlay-sheet-header {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fb-overlay-sheet-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.fb-overlay-sheet-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.fb-overlay-sheet-body {
+    min-height: 100%;
+}
+
+/* The footer block is always passed; with nothing in it the sheet has no footer row. */
+.fb-overlay-sheet .fb-sheet-footer:not(:has(*)) {
+    display: none;
+}

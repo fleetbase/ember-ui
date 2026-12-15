@@ -1,0 +1,61 @@
+{{#if this.isCanvas}}
+    <Sheet
+        @title={{@title}}
+        @side={{@side}}
+        @width={{or @width "lg"}}
+        @resizable={{@resizable}}
+        @minWidth={{@minWidth}}
+        @maxWidth={{@maxWidth}}
+        @onClose={{@onClose}}
+        class="fb-overlay-sheet"
+        ...attributes
+    >
+        <:header>
+            <div class="fb-overlay-sheet-header {{@headerClass}}">
+                <div class="fb-overlay-sheet-heading">{{yield to="header"}}</div>
+                {{#if (has-block "actions")}}
+                    <div class="fb-overlay-sheet-actions">{{yield to="actions"}}</div>
+                {{/if}}
+            </div>
+        </:header>
+        <:body>
+            <div class="fb-overlay-sheet-body {{@bodyClass}}">{{yield to="body"}}</div>
+        </:body>
+        <:footer>
+            {{#if (has-block "footer")}}
+                {{yield to="footer"}}
+            {{/if}}
+        </:footer>
+    </Sheet>
+{{else}}
+    <Overlay
+        @position={{or @side "right"}}
+        @noBackdrop={{not @backdrop}}
+        @isResizable={{@resizable}}
+        @width={{this.classicWidth}}
+        @minResizeWidth={{@minWidth}}
+        @fullHeight={{true}}
+        @isOpen={{true}}
+        @containerClass="border-l border-transparent dark:border-gray-700"
+        ...attributes
+    >
+        <Overlay::Header @onPressCancel={{@onClose}} class={{@headerClass}}>
+            <:default>
+                <div class="min-w-0">{{yield to="header"}}</div>
+            </:default>
+            <:actions>
+                {{#if (has-block "actions")}}
+                    {{yield to="actions"}}
+                {{/if}}
+            </:actions>
+        </Overlay::Header>
+        <Overlay::Body class="p-0i {{@bodyClass}}">
+            {{yield to="body"}}
+        </Overlay::Body>
+        {{#if (has-block "footer")}}
+            <Overlay::Footer>
+                {{yield to="footer"}}
+            </Overlay::Footer>
+        {{/if}}
+    </Overlay>
+{{/if}}
