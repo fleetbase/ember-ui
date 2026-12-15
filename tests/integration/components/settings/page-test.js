@@ -9,7 +9,7 @@ module('Integration | Component | settings/page', function (hooks) {
     test('it is the column of sections, with no head when no title is given', async function (assert) {
         await render(hbs`<Settings::Page data-test-page><p data-test-body>Body</p></Settings::Page>`);
 
-        assert.dom('[data-test-page]').hasClass('fb-settings-page').doesNotHaveClass('is-wide').hasAttribute('data-settings-page');
+        assert.dom('[data-test-page]').hasClass('fb-settings-page').doesNotHaveClass('is-wide').doesNotHaveClass('is-legacy').hasAttribute('data-settings-page');
         assert.dom('.fb-settings-page-head').doesNotExist();
         assert.dom('.fb-settings-page-column [data-test-body]').hasText('Body');
         assert.dom('[data-skeleton-view="window-settings"]').doesNotExist();
@@ -27,6 +27,12 @@ module('Integration | Component | settings/page', function (hooks) {
         assert.dom('.fb-settings-page-title').hasText('Routing');
         assert.dom('.fb-settings-page-actions [data-test-action]').exists();
         assert.dom('[data-test-body]').exists();
+    });
+
+    test('@legacy marks a page that hosts content not built from sections', async function (assert) {
+        await render(hbs`<Settings::Page @legacy={{true}} />`);
+
+        assert.dom('.fb-settings-page').hasClass('is-legacy');
     });
 
     test('a title without actions has no actions slot', async function (assert) {

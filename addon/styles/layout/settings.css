@@ -309,14 +309,14 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader
     background: transparent;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-body > .container {
+.fb-canvas.is-settings-page .fb-canvas-content .next-view-section-body > [class~='container'] {
     max-width: none;
     height: auto;
     padding: 0;
 }
 
 /* The column: 760px of cards, 14px apart, clear of the bar at the bottom. */
-.fb-canvas.is-settings-page .fb-canvas-content .max-w-3xl {
+.fb-canvas.is-settings-page .fb-canvas-content [class~='max-w-3xl'] {
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -325,20 +325,20 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-view-section-subheader
     padding-bottom: 80px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .max-w-3xl > * {
+.fb-canvas.is-settings-page .fb-canvas-content [class~='max-w-3xl'] > * {
     margin: 0;
 }
 
 /* Cards. */
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper,
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-container {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-wrapper,
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-container {
     margin: 0;
     border: 0;
     background: transparent;
     box-shadow: none;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-wrapper .next-content-panel {
     overflow: visible;
     padding: 18px 20px;
     border: 1px solid var(--fb-border);
@@ -348,7 +348,7 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper 
     color: var(--fb-text);
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel .next-content-panel-header {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-wrapper .next-content-panel .next-content-panel-header {
     min-height: 0;
     height: auto;
     margin: 0 0 6px;
@@ -362,7 +362,7 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper 
     text-transform: none;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .panel-title span {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-header .panel-title span {
     color: var(--fb-text);
     font-size: 15px;
     font-weight: 700;
@@ -371,31 +371,31 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .
 }
 
 /* An open card is not a disclosure: no caret, and the title does not fold it. */
-.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .next-content-panel-header-right > .icon-container {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-header .next-content-panel-header-right > .icon-container {
     display: none;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header.next-content-panel-is-open > .next-content-panel-header-left {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-header.next-content-panel-is-open > .next-content-panel-header-left {
     pointer-events: none;
     cursor: default;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-header .next-content-panel-header-right {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-header .next-content-panel-header-right {
     pointer-events: auto;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-wrapper .next-content-panel .next-content-panel-body {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-wrapper .next-content-panel .next-content-panel-body {
     padding: 0;
     border: 0;
     background: transparent;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .next-content-panel-body-inner {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-body .next-content-panel-body-inner {
     padding: 0;
 }
 
 /* Fields: a row each, label and help on the left, divided by a hairline. */
-.fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .input-group:not(.fb-sheet *) {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .next-content-panel-body .input-group:not(.fb-sheet *) {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -404,13 +404,15 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
     border-top: 1px solid var(--fb-subtle);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child:has(> label) {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .input-group:not(.fb-sheet *) > [class~='flex']:first-child:has(> label) {
     flex-direction: column;
     gap: 2px;
 }
 
 /* A switch that carries its own label: the label on the left, the switch on the right. */
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex.items-center:first-child:has(> [role='checkbox']) {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *)
+    > [class~='flex'][class~='items-center']:first-child:has(> [role='checkbox']) {
     display: flex;
     align-items: center;
     flex-direction: row-reverse;
@@ -418,25 +420,29 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
     gap: 16px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex.items-center:first-child:has(> [role='checkbox']) > .flex > span {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *)
+    > [class~='flex'][class~='items-center']:first-child:has(> [role='checkbox'])
+    > [class~='flex']
+    > span {
     margin-left: 0;
     color: var(--fb-text);
     font-size: 13px;
     font-weight: 500;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child > label {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .input-group:not(.fb-sheet *) > [class~='flex']:first-child > label {
     margin: 0;
     color: var(--fb-text);
     font-size: 13px;
     font-weight: 500;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child > .ml-2 {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .input-group:not(.fb-sheet *) > [class~='flex']:first-child > [class~='ml-2'] {
     display: none;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) .input-label-help {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) .input-group:not(.fb-sheet *) .input-label-help {
     display: block;
     color: var(--fb-muted);
     font-size: 12px;
@@ -444,29 +450,38 @@ body .fb-canvas.is-settings-page .fb-canvas-content .next-content-panel-body .ne
 }
 
 /* A switch, a select or a one-line input sits on the right of its label. */
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *):has(> .flex:first-child + :is(select, input.form-input, .flex.items-center):last-child) {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *):has(> [class~='flex']:first-child + :is(select, input.form-input, [class~='flex'][class~='items-center']):last-child) {
     flex-direction: row;
     align-items: center;
     gap: 16px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *):has(> .flex:first-child + :last-child) > .flex:first-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *):has(> [class~='flex']:first-child + :last-child)
+    > [class~='flex']:first-child {
     flex: 1;
     min-width: 0;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child + :is(select, input.form-input):last-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *)
+    > [class~='flex']:first-child
+    + :is(select, input.form-input):last-child {
     flex: none;
     width: 240px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content .input-group:not(.fb-sheet *) > .flex:first-child + .flex.items-center:last-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *)
+    > [class~='flex']:first-child
+    + [class~='flex'][class~='items-center']:last-child {
     flex: none;
     width: auto;
 }
 
 /* Form controls on the card. */
-body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-select) {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) :is(.form-input, .form-select) {
     min-height: 34px;
     border: 1px solid var(--fb-border);
     border-radius: 9px;
@@ -476,20 +491,20 @@ body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-selec
     box-shadow: none;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-select):focus {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) :is(.form-input, .form-select):focus {
     border-color: var(--fb-accent);
     box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
 }
 
 /* Toggles as the mock's switch: 40×24, the accent when on. */
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][class~='w-10'] {
     position: relative;
     display: inline-flex;
     width: 40px;
     height: 24px;
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 > span:first-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][class~='w-10'] > span:first-child {
     inset: 0;
     width: 40px;
     height: 24px;
@@ -498,11 +513,11 @@ body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-selec
     background-color: color-mix(in srgb, var(--fb-muted) 40%, transparent);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'][aria-checked='true'].w-10 > span:first-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][aria-checked='true'][class~='w-10'] > span:first-child {
     background-color: var(--fb-accent);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10 > span:last-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][class~='w-10'] > span:last-child {
     top: 3px;
     left: 3px;
     width: 18px;
@@ -512,11 +527,11 @@ body .fb-canvas.is-settings-page .fb-canvas-content :is(.form-input, .form-selec
     transform: translateX(0);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'][aria-checked='true'].w-10 > span:last-child {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][aria-checked='true'][class~='w-10'] > span:last-child {
     transform: translateX(16px);
 }
 
-.fb-canvas.is-settings-page .fb-canvas-content [role='checkbox'].w-10:focus-visible {
+:is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings-page.is-legacy) [role='checkbox'][class~='w-10']:focus-visible {
     border-radius: 12px;
     outline: 2px solid var(--fb-focus);
     outline-offset: 2px;
@@ -607,37 +622,41 @@ body[data-theme='dark'] .fb-settings-bar {
    The window is the card: the page fills its width with no cards of its
    own, groups are divided by a rule, and rows are tighter. */
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-view-section-subheader {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) .next-view-section-subheader {
     width: auto;
     max-width: none;
     margin: 0;
     padding: 10px 20px 0;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-view-section-subheader-title {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) .next-view-section-subheader-title {
     font-size: 16px;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .max-w-3xl {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) [class~='max-w-3xl'] {
     gap: 0;
     max-width: none;
     margin: 0;
     padding: 0 20px 72px;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-wrapper .next-content-panel {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) .next-content-panel-wrapper .next-content-panel {
     padding: 16px 0 10px;
     border: 0;
     border-radius: 0;
     background: transparent;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .max-w-3xl > * + * .next-content-panel {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) [class~='max-w-3xl'] > * + * .next-content-panel {
     border-top: 1px solid var(--fb-border);
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-wrapper .next-content-panel .next-content-panel-header,
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-header .panel-title span {
+body
+    :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy)
+    .next-content-panel-wrapper
+    .next-content-panel
+    .next-content-panel-header,
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) .next-content-panel-header .panel-title span {
     margin-bottom: 2px;
     color: var(--fb-muted);
     font-size: 11px;
@@ -646,33 +665,33 @@ body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-conten
     text-transform: uppercase;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group:not(.fb-sheet *) {
+body :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy) .next-content-panel-body .input-group:not(.fb-sheet *) {
     gap: 6px;
     padding: 7px 0;
     border-top: 0;
 }
 
-body .fb-canvas.is-settings-page .fb-canvas-content .fb-window-body .next-content-panel-body .input-group:not(.fb-sheet *) + .input-group:not(.fb-sheet *) {
+body
+    :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy)
+    .next-content-panel-body
+    .input-group:not(.fb-sheet *)
+    + .input-group:not(.fb-sheet *) {
     border-top: 1px solid color-mix(in srgb, var(--fb-border) 60%, transparent);
 }
 
 /* With the width to spare, a select (power-select included) sits right of its label. */
 body
-    .fb-canvas.is-settings-page
-    .fb-canvas-content
-    .fb-window-body
-    .input-group:not(.fb-sheet *):has(> .flex:first-child + :is(.fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child) {
+    :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy)
+    .input-group:not(.fb-sheet *):has(> [class~='flex']:first-child + :is(.fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child) {
     flex-direction: row;
     align-items: center;
     gap: 16px;
 }
 
 body
-    .fb-canvas.is-settings-page
-    .fb-canvas-content
-    .fb-window-body
+    :is(.fb-canvas.is-settings-page .fb-canvas-content .fb-window-body, .fb-canvas .fb-window-body .fb-settings-page.is-legacy)
     .input-group:not(.fb-sheet *)
-    > .flex:first-child
+    > [class~='flex']:first-child
     + :is(select, input.form-input, .fleetbase-power-select, .fleetbase-model-select, .ember-model-select):last-child {
     flex: none;
     width: min(320px, 45%);

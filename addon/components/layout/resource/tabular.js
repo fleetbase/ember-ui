@@ -24,6 +24,10 @@ export { columnKey };
  * row density; and loading, error and no-results states. Column state and
  * views are kept per table under `@persistKey` (default `@registry`). The
  * classic layout renders as before.
+ *
+ * On the canvas the list claims its window's frame; `@claimWindow={{false}}`
+ * leaves the frame to a page that draws its own around the list (the system
+ * admin's panel, J4).
  */
 export default class LayoutResourceTabularComponent extends Component {
     @service filters;

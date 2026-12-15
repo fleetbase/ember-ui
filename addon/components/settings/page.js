@@ -6,5 +6,9 @@ import templateOnly from '@ember/component/template-only';
  * 24px under the window bar and 28px apart. `@title` heads it where no window bar
  * names it (the classic layout); `<:actions>` sits beside that title. While
  * `@isLoading` it draws `Skeleton::WindowSettings` in the same geometry.
+ *
+ * `@legacy` hosts content not yet built from sections (ContentPanels and
+ * InputGroups, an extension's settings): on the canvas it takes the look a
+ * settings route gives such content (settings.css), on any route.
  */
 export default templateOnly();
