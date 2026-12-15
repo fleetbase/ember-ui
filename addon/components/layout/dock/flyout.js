@@ -157,6 +157,11 @@ export default class LayoutDockFlyoutComponent extends Component {
     }
 
     isCurrent(item) {
+        // A page whose route alone cannot say (pages that share a dynamic route) says itself.
+        if (typeof item.activeWhen === 'function') {
+            return Boolean(item.activeWhen(item));
+        }
+
         if (!isRouteActive(this.router, item.route)) {
             return false;
         }

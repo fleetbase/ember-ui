@@ -197,6 +197,22 @@ export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierK
 }
 
 /**
+ * Whether a page or panel is shown: its `visible` flag, or what its `visible` function returns (read on each
+ * render, so it may follow tracked state, e.g. Storefront's store or network context). Shown when it has neither.
+ */
+export function isShown(entry) {
+    const visible = entry?.visible;
+    if (typeof visible === 'function') {
+        try {
+            return visible(entry) !== false;
+        } catch (_) {
+            return true;
+        }
+    }
+    return visible !== false;
+}
+
+/**
  * Whether the user may see a menu item: items without a `permission` always,
  * otherwise as `abilities` says. An ability that is not defined (it throws)
  * counts as allowed, as in the classic header.
@@ -232,15 +248,22 @@ export function modulePages(universe, moduleId, abilities = null) {
     const menuService = universe.menuService;
     const registry = `engine:${moduleId}`;
     const groups = [];
+    const shown = (items) => (items || []).filter((item) => isShown(item) && isPermitted(abilities, item));
 
     if (hasMethod(menuService, 'getMenuPanels')) {
         for (const panel of menuService.getMenuPanels(registry) || []) {
-            groups.push({ title: panel.title || null, items: panel.items || [] });
+            if (!isShown(panel)) {
+                continue;
+            }
+            const items = shown(panel.items);
+            if (items.length) {
+                groups.push({ title: panel.title || null, items });
+            }
         }
     }
 
     if (hasMethod(menuService, 'getMenuItems')) {
-        const loose = (menuService.getMenuItems(registry) || []).filter((item) => !item._isPanelItem);
+        const loose = shown((menuService.getMenuItems(registry) || []).filter((item) => !item._isPanelItem));
         if (loose.length) {
             groups.push({ title: null, items: loose });
         }
