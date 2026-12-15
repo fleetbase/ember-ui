@@ -164,6 +164,9 @@ export default class LayoutDockFlyoutComponent extends Component {
                 icon: item.icon,
                 isCurrent: this.isCurrent(item),
                 count: this.countOf(item),
+                // Only a console page opens in a tab or the split; an `external` one (another site) opens on its own.
+                isExternal: Boolean(item.external),
+                opensElsewhere: Boolean(item.route) && !item.external,
             }));
             const key = group.title || `#${index}`;
             const holdsCurrent = items.some((page) => page.isCurrent);
@@ -249,6 +252,10 @@ export default class LayoutDockFlyoutComponent extends Component {
     }
 
     @action openPage(page, where = 'here') {
+        if (!page.opensElsewhere) {
+            where = 'here';
+        }
+
         if (where === 'tab' && this.canOpenTab) {
             const { route, models, queryParams } = routeTarget(page.item);
             this.workspace.openTab(route, { models, query: queryParams, title: page.title });

@@ -17,6 +17,22 @@ export const TOP_ROW_GAPS = 24;
  */
 export const TOP_ROW_MIN_SIDE = 280;
 
+/** The most room the crumbs claim on the top row before the centred item gives way to them. */
+export const TOP_ROW_MAX_SIDE = 440;
+
+/** Beside the centred item's compact form the crumbs may be cut (ancestors first) down to this. */
+export const TOP_ROW_CUT_SIDE = 320;
+
+/** A bar's width with nothing capping it: what its contents would take. */
+function naturalWidth(element) {
+    if (!element) return 0;
+    const capped = element.style.maxWidth;
+    element.style.maxWidth = 'none';
+    const width = Math.ceil(element.offsetWidth);
+    element.style.maxWidth = capped;
+    return width;
+}
+
 /**
  * `Layout::Canvas` — the canvas shell root: backdrop, content and chrome layers.
  *
@@ -59,6 +75,11 @@ export default class LayoutCanvasComponent extends Component {
     /** The top row's centre slot, where a split pane's view switch goes too. */
     @tracked centerSlot = null;
     @tracked isCenterStacked = false;
+    @tracked isCenterCompact = false;
+
+    /** The centred item's width in full and in its compact form, as last measured. */
+    fullCenterWidth = 0;
+    compactCenterWidth = 0;
 
     resizeObserver = null;
 
@@ -187,16 +208,42 @@ export default class LayoutCanvasComponent extends Component {
         this.resizeObserver.observe(slot);
     }
 
+    /**
+     * Lay out the top row. The crumbs keep the room they need (up to
+     * `TOP_ROW_MAX_SIDE`); short of it the centred item takes its compact form
+     * (`has-compact-center`: the dashboard bar's buttons fold to icons), beside
+     * which the crumbs may be cut down to `TOP_ROW_CUT_SIDE`; only when that
+     * still does not fit does it drop to a row of its own.
+     */
     measureTopRow(canvas, slot) {
         /* istanbul ignore if -- a frame queued in the same turn the canvas goes away */
         if (this.isDestroying || this.isDestroyed) return;
 
         const width = Math.ceil(slot.offsetWidth);
-        const side = canvas.clientWidth / 2 - width / 2 - TOP_ROW_GAPS;
-        const stacked = width > 0 && side < TOP_ROW_MIN_SIDE;
+        if (this.isCenterCompact) {
+            this.compactCenterWidth = width;
+        } else {
+            this.fullCenterWidth = width;
+        }
+
+        const crumbs = Math.max(TOP_ROW_MIN_SIDE, naturalWidth(canvas.querySelector('.fb-context-bar')));
+        const fits = (centerWidth, need) => canvas.clientWidth / 2 - centerWidth / 2 - TOP_ROW_GAPS >= need;
+        let compact = false;
+        let stacked = false;
+        if (width > 0 && !fits(this.fullCenterWidth, Math.min(crumbs, TOP_ROW_MAX_SIDE))) {
+            // The compact form is measured the frame after it is first tried.
+            if (!this.compactCenterWidth || fits(this.compactCenterWidth, Math.min(crumbs, TOP_ROW_CUT_SIDE))) {
+                compact = true;
+            } else {
+                stacked = true;
+            }
+        }
 
         if (width !== this.centerWidth) {
             this.centerWidth = width;
+        }
+        if (compact !== this.isCenterCompact) {
+            this.isCenterCompact = compact;
         }
         if (stacked !== this.isCenterStacked) {
             this.isCenterStacked = stacked;

@@ -58,8 +58,8 @@
 /* With a page's view switch in the centred top-row slot, both side bars stop short
    of it: half the row, less half the slot (measured by Layout::Canvas) and the edge
    inset and gap. Crumbs truncate; the search pill folds to its icon. */
-.fb-canvas:has(.fb-canvas-center-slot:not(:empty)) .fb-context-bar,
-.fb-canvas:has(.fb-canvas-center-slot:not(:empty)) .fb-top-bar {
+.fb-canvas:not(.has-stacked-center):has(.fb-canvas-center-slot:not(:empty)) .fb-context-bar,
+.fb-canvas:not(.has-stacked-center):has(.fb-canvas-center-slot:not(:empty)) .fb-top-bar {
     max-width: calc(50% - var(--fb-center-slot-width, 320px) / 2 - 24px);
 }
 
@@ -128,6 +128,43 @@
 .fb-crumb-label {
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Short of room a crumb is cut with an ellipsis rather than running under the next;
+   the page's own crumb gives way last. */
+.fb-crumb > .fb-crumb-button,
+.fb-crumb > .fb-crumb-menu,
+.fb-crumb-menu > .fb-crumb-button {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fb-crumb-menu > .fb-crumb-button {
+    display: flex;
+    align-items: center;
+}
+
+.fb-crumb-menu .fb-chrome-menu-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fb-crumb-separator,
+.fb-crumb-menu svg {
+    flex: none;
+}
+
+.fb-crumb.is-current {
+    flex-shrink: 0;
+    max-width: 60%;
+}
+
+.fb-crumb.is-current .fb-crumb-label {
+    white-space: nowrap;
 }
 
 .fb-crumb-button {
@@ -714,6 +751,12 @@
     flex: none;
     color: var(--fb-muted);
     font-size: 11.5px;
+}
+
+/* A page on another site (Storefront's Launch App) opens in a new window. */
+.fb-dock-flyout-page-external {
+    flex: none;
+    color: var(--fb-muted);
 }
 
 .fb-dock-flyout-row:hover .fb-dock-flyout-page,

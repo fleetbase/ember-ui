@@ -71,8 +71,11 @@
                                                 {{#if (or page.count (eq page.count 0))}}
                                                     <span class="fb-dock-flyout-page-count" data-flyout-count>{{page.count}}</span>
                                                 {{/if}}
+                                                {{#if page.isExternal}}
+                                                    <FaIcon @icon="arrow-up-right-from-square" @size="xs" class="fb-dock-flyout-page-external" aria-label="Opens in a new window" />
+                                                {{/if}}
                                             </button>
-                                            {{#if (or this.canOpenTab this.canOpenSplit)}}
+                                            {{#if (and page.opensElsewhere (or this.canOpenTab this.canOpenSplit))}}
                                                 <span class="fb-dock-flyout-page-actions">
                                                     {{#if this.canOpenTab}}
                                                         <button

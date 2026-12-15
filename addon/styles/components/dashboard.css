@@ -432,6 +432,35 @@ body .fb-canvas .fb-canvas-content .fb-window:not(.is-framed) .fb-dashboard-canv
     padding: 0;
 }
 
+/* Customize's icon shows only in the compact form. */
+.fb-dashboard-bar .fb-dashboard-bar-icon {
+    display: none;
+}
+
+/* The top row is tight (Layout::Canvas, has-compact-center): Customize and + Widget
+   fold to icons and the dashboard's name gives way before the bar drops a row.
+   On a tablet the bar has a row of its own anyway (phone.css). */
+@media (width > 1180px) {
+    .fb-canvas.has-compact-center .fb-dashboard-bar .fb-dashboard-bar-text {
+        display: none;
+    }
+
+    .fb-canvas.has-compact-center .fb-dashboard-bar .fb-dashboard-bar-icon {
+        display: inline-block;
+    }
+
+    .fb-canvas.has-compact-center .fb-dashboard-bar .fb-dashboard-customize,
+    .fb-canvas.has-compact-center .fb-dashboard-bar .fb-view-switch-primary {
+        min-width: 32px;
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .fb-canvas.has-compact-center .fb-dashboard-bar .fb-chrome-menu-trigger {
+        max-width: 150px;
+    }
+}
+
 /* ── Editing the dashboard on the canvas (F2) ──────────────────────────── */
 
 .fb-dashboard-canvas .fleetbase-dashboard-grid.is-editing .grid-stack-item-content {

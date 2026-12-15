@@ -22,13 +22,20 @@
                 {{/if}}
                 <button
                     type="button"
-                    class="fb-view-switch-option {{if this.dashboard.isEditingDashboard 'is-selected'}}"
+                    class="fb-view-switch-option fb-dashboard-customize {{if this.dashboard.isEditingDashboard 'is-selected'}}"
                     aria-pressed={{if this.dashboard.isEditingDashboard "true" "false"}}
                     data-test-dashboard-customize
+                    aria-label={{if this.dashboard.isEditingDashboard (t "component.dashboard.done") (t "component.dashboard.customize")}}
+                    title={{if this.dashboard.isEditingDashboard (t "component.dashboard.done") (t "component.dashboard.customize")}}
                     {{on "click" this.customize}}
-                >{{if this.dashboard.isEditingDashboard (t "component.dashboard.done") (t "component.dashboard.customize")}}</button>
-                <button type="button" class="fb-view-switch-primary" data-test-dashboard-add-widget {{on "click" this.addWidget}}>+
-                    {{t "component.dashboard.widget"}}</button>
+                >
+                    {{! With the top row tight (has-compact-center) the label folds to its icon. }}
+                    <FaIcon @icon={{if this.dashboard.isEditingDashboard "check" "pen"}} @size="sm" class="fb-dashboard-bar-icon" aria-hidden="true" />
+                    <span class="fb-dashboard-bar-text">{{if this.dashboard.isEditingDashboard (t "component.dashboard.done") (t "component.dashboard.customize")}}</span>
+                </button>
+                <button type="button" class="fb-view-switch-primary" aria-label={{t "component.dashboard.widget"}} data-test-dashboard-add-widget {{on "click" this.addWidget}}>+<span
+                        class="fb-dashboard-bar-text"
+                    > {{t "component.dashboard.widget"}}</span></button>
                 <Layout::ChromeMenu
                     class="fb-dashboard-more"
                     @ariaLabel={{t "component.dashboard.more"}}
