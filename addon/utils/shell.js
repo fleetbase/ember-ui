@@ -99,7 +99,9 @@ export function isRouteActive(router, route) {
         return false;
     }
 
-    return String(router.currentRouteName || '').startsWith(route);
+    // On the route or beneath it: `settings.accounting` is not active on `settings.accounting-sync`.
+    const current = String(router.currentRouteName || '');
+    return current === route || current.startsWith(`${route}.`);
 }
 
 /**

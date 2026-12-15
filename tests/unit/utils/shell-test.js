@@ -132,6 +132,8 @@ module('Unit | Utility | shell', function () {
     test('isRouteActive matches the route and its children', function (assert) {
         assert.true(isRouteActive(routerStub('console.fleet-ops.orders'), 'console.fleet-ops'));
         assert.false(isRouteActive(routerStub('console.ledger'), 'console.fleet-ops'));
+        assert.false(isRouteActive(routerStub('console.ledger.settings.accounting-sync'), 'console.ledger.settings.accounting'), 'a sibling sharing a prefix is not active');
+        assert.true(isRouteActive(routerStub('console.ledger.settings.accounting'), 'console.ledger.settings.accounting'));
         assert.false(isRouteActive(routerStub('console.fleet-ops'), undefined), 'no route is never active');
         assert.false(isRouteActive(routerStub(null), 'console'), 'a router that has not routed yet');
     });

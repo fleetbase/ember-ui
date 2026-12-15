@@ -248,6 +248,16 @@
     width: 100%;
 }
 
+/* A select rendered in place (a currency select) sits in its dropdown's wrapper: the wrapper takes the control's width. */
+.fb-settings-row-control > .ember-basic-dropdown {
+    width: var(--fb-settings-control-width);
+    max-width: 100%;
+}
+
+.fb-settings-row-control > .ember-basic-dropdown > .ember-basic-dropdown-trigger {
+    width: 100%;
+}
+
 /* A short text set off to the right of a row (a read-only value, a tag). */
 .fb-settings-value {
     color: var(--fb-muted);
@@ -664,6 +674,18 @@ body[data-theme='dark'] .fb-settings-choice {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
     cursor: pointer;
+}
+
+/* A long value (a key) is cut with an ellipsis; the whole of it is what is copied. */
+.fb-settings-copy {
+    overflow: hidden;
+}
+
+.fb-settings-copy > .click-to-copy--value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .fb-settings-copy.is-code {
