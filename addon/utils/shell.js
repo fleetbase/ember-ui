@@ -105,6 +105,27 @@ export function isRouteActive(router, route) {
 }
 
 /**
+ * Whether the router is on a menu item's page. Items that share a `*.virtual`
+ * route are told apart by their slug (and `view`, when the item has one);
+ * other items are active on their route or beneath it (`isRouteActive`).
+ *
+ * @param {Object} router
+ * @param {Object} item
+ */
+export function isItemActive(router, item) {
+    if (!item?.slug || !isVirtualRoute(item.route)) {
+        return isRouteActive(router, item?.route);
+    }
+
+    const current = router.currentRoute;
+    if (router.currentRouteName !== item.route || !current) {
+        return false;
+    }
+
+    return current.params?.slug === item.slug && (!item.view || current.queryParams?.view === item.view);
+}
+
+/**
  * The modifier-key symbol for shortcut hints: ⌘ on Apple platforms, Ctrl
  * elsewhere.
  *

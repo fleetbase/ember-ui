@@ -1,7 +1,7 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import { setOwner } from '@ember/application';
-import { currentRouteController, isSettingsRoute, settingsActions, settingsFieldOf, settingsPages } from '@fleetbase/ember-ui/utils/settings-page';
+import { currentRouteController, isSettingsRoute, registerSettingsScope, settingsActions, settingsFieldOf, settingsPages, settingsScopeOf } from '@fleetbase/ember-ui/utils/settings-page';
 
 function element(html) {
     const host = document.createElement('div');
@@ -20,6 +20,35 @@ module('Unit | Utility | settings-page', function (hooks) {
         assert.false(isSettingsRoute('console.iam.settings-sync'), 'a segment, not a prefix');
         assert.false(isSettingsRoute(null));
         assert.false(isSettingsRoute(undefined));
+    });
+
+    test('registerSettingsScope: routes outside a module become settings pages with the scope’s pages; the nearest scope wins', function (assert) {
+        const profile = { title: 'Profile', route: 'console.account.index' };
+        const undoAccount = registerSettingsScope('console.account', { title: 'Account', color: '#111', pages: () => [profile] });
+        const undoAuth = registerSettingsScope('console.account.auth', { title: 'Sign-in', pages: [profile] });
+        const undoEmpty = registerSettingsScope('console.empty', { pages: () => null });
+
+        assert.true(isSettingsRoute('console.account.index'));
+        assert.true(isSettingsRoute('console.account'));
+        assert.false(isSettingsRoute('console.accounting'), 'a segment, not a prefix');
+        assert.deepEqual(settingsScopeOf('console.account.index'), { route: 'console.account', title: 'Account', color: '#111', pages: [profile] });
+        assert.deepEqual(settingsScopeOf('console.account.auth'), { route: 'console.account.auth', title: 'Sign-in', color: null, pages: [profile] }, 'pages may be a list');
+        assert.deepEqual(settingsScopeOf('console.empty.index'), { route: 'console.empty', title: '', color: null, pages: [] });
+        assert.strictEqual(settingsScopeOf('console.fleet-ops.settings'), null);
+        assert.strictEqual(settingsScopeOf(null), null);
+
+        const other = registerSettingsScope('console.account', { title: 'Other', pages: [] });
+        undoAccount();
+        assert.strictEqual(settingsScopeOf('console.account.index').title, 'Other', 'undoing a replaced registration leaves the new one');
+        other();
+        undoAuth();
+        undoEmpty();
+        assert.false(isSettingsRoute('console.account.index'));
+        assert.strictEqual(settingsScopeOf('console.account.index'), null);
+
+        registerSettingsScope(null, {})();
+        registerSettingsScope('console.nothing')();
+        assert.false(isSettingsRoute('console.nothing'), 'nothing registers without a route and a scope');
     });
 
     test('settingsPages: the settings items across a module’s groups', function (assert) {

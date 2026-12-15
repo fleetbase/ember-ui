@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
-import { activateItem, isRouteActive, moveFocus } from '../../../utils/shell';
+import { activateItem, isItemActive, moveFocus } from '../../../utils/shell';
 
 /**
  * `Layout::Dock::SettingsRail` — a module's settings pages beside its settings (B1).
@@ -13,6 +13,9 @@ import { activateItem, isRouteActive, moveFocus } from '../../../utils/shell';
  * lists them under their groups (`group` on a page, e.g. "Operations") with
  * their icons, marks the current one and tags those with unsaved changes
  * ("Edited", from the `settings-draft` service).
+ *
+ * Settings outside a module (`registerSettingsScope`, e.g. the account) come
+ * without `@onShowModule`: the rail has no way back to a module menu then.
  *
  * @class LayoutDockSettingsRailComponent
  */
@@ -38,7 +41,7 @@ export default class LayoutDockSettingsRailComponent extends Component {
             .map((item) => ({
                 item,
                 title: item.title,
-                isCurrent: isRouteActive(this.router, item.route),
+                isCurrent: isItemActive(this.router, item),
                 isEdited: this.settingsDraft.has(item.route),
             }));
     }
@@ -64,6 +67,11 @@ export default class LayoutDockSettingsRailComponent extends Component {
 
     @action toggleCollapsed() {
         this.dockPreferences.update('settingsRail', this.isCollapsed ? 'open' : 'collapsed');
+    }
+
+    /** Settings that belong to a module lead back to its menu; a settings scope (`registerSettingsScope`) has none. */
+    get hasModule() {
+        return typeof this.args.onShowModule === 'function';
     }
 
     /** The module's own menu (its pages), over the rail, to leave its settings. */

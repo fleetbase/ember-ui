@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import { pageKeyOf, registeredWindowSkeleton, registerWindowSkeleton, windowSkeletonView } from '@fleetbase/ember-ui/utils/window-loading';
+import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
 
 const go = (from, to, extra = {}) => ({ from: from ? { name: from } : null, to: to ? { name: to } : null, ...extra });
 
@@ -22,6 +23,13 @@ module('Unit | Utility | window-loading', function () {
         assert.strictEqual(windowSkeletonView(go('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.operations.orders.index'), isHome), null);
         assert.strictEqual(windowSkeletonView(go('a.index', null)), null);
         assert.strictEqual(windowSkeletonView(undefined), null);
+    });
+
+    test('a registered settings scope draws the settings shape', function (assert) {
+        const undo = registerSettingsScope('console.account', { title: 'Account', pages: [] });
+        assert.strictEqual(windowSkeletonView(go('console.home', 'console.account.index')), 'settings');
+        undo();
+        assert.strictEqual(windowSkeletonView(go('console.home', 'console.account.index')), 'form');
     });
 
     test('a page that registers a skeleton draws it, as do the routes within it; the nearest registration wins', function (assert) {

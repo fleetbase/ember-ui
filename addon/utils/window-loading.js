@@ -1,3 +1,5 @@
+import { isSettingsRoute } from './settings-page';
+
 /**
  * The page a route belongs to: its name up to its first `index`, so a list and
  * the records opened over it as sheets (`drivers.index`, `drivers.index.details`)
@@ -12,7 +14,6 @@ export function pageKeyOf(routeName) {
     return (index === -1 ? parts : parts.slice(0, index + 1)).join('.');
 }
 
-const SETTINGS_PAGE = /(^|\.)settings(\.|$)/;
 const FORM_PAGE = /(^|\.)account(\.|$)/;
 
 /** The skeletons a window can draw (`Skeleton::Window`). */
@@ -62,7 +63,7 @@ export function registeredWindowSkeleton(routeName) {
 /**
  * Which skeleton a window shows while `transition` brings it a new page: the
  * one its route registered (`registerWindowSkeleton`), else `settings` for
- * settings pages, `form` for account pages and `table` (the window's full-bleed table) for the rest. Null when the window keeps its page: only the query
+ * settings pages (and registered settings scopes, `registerSettingsScope`), `form` for account pages and `table` (the window's full-bleed table) for the rest. Null when the window keeps its page: only the query
  * changes, a sheet opens or closes over the same list, or the page is the home
  * page, a map behind the windows.
  *
@@ -85,5 +86,5 @@ export function windowSkeletonView(transition, isHomeRoute = () => false) {
         return null;
     }
 
-    return registeredWindowSkeleton(to) ?? (SETTINGS_PAGE.test(to) ? 'settings' : FORM_PAGE.test(to) ? 'form' : 'table');
+    return registeredWindowSkeleton(to) ?? (isSettingsRoute(to) ? 'settings' : FORM_PAGE.test(to) ? 'form' : 'table');
 }

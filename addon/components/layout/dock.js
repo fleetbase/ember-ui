@@ -6,7 +6,7 @@ import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
 import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
-import { isSettingsRoute, settingsPages } from '../../utils/settings-page';
+import { isSettingsRoute, settingsPages, settingsScopeOf } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
 export const HOVER_OPEN_DELAY = 150;
@@ -129,12 +129,32 @@ export default class LayoutDockComponent extends Component {
      * settings rail lists them. Empty elsewhere, or for a module that registers none.
      */
     get settingsPages() {
-        const active = this.activeEntry;
-        if (!active || !isSettingsRoute(this.router.currentRouteName)) {
+        const routeName = this.router.currentRouteName;
+        if (!isSettingsRoute(routeName)) {
             return [];
         }
 
+        const active = this.activeEntry;
+        if (!active) {
+            return this.settingsScope?.pages ?? [];
+        }
+
         return settingsPages(modulePages(this.universe, active.id, optionalService(getOwner(this), 'abilities')));
+    }
+
+    /**
+     * Settings that belong to no module (`registerSettingsScope`), such as the
+     * console's organization settings or the account: their scope, read on
+     * every route change. Null within a module.
+     */
+    get settingsScope() {
+        const routeName = this.router.currentRouteName;
+        return this.activeEntry ? null : settingsScopeOf(routeName);
+    }
+
+    /** What the settings rail is headed with: the current module, else the settings scope. */
+    get settingsRailEntry() {
+        return this.activeEntry ?? this.settingsScope;
     }
 
     get showsSettingsRail() {

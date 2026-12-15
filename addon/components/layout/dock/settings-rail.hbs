@@ -8,16 +8,18 @@
     <span class="fb-settings-rail-stripe" aria-hidden="true"></span>
     <header class="fb-settings-rail-header">
         {{#unless this.isCollapsed}}
-            <button
-                type="button"
-                class="fb-settings-rail-back"
-                title="{{@entry.title}} menu"
-                aria-label="Back to the {{@entry.title}} menu"
-                data-test-settings-rail-module
-                {{on "click" this.showModule}}
-            >
-                <FaIcon @icon="chevron-left" @size="xs" aria-hidden="true" />
-            </button>
+            {{#if this.hasModule}}
+                <button
+                    type="button"
+                    class="fb-settings-rail-back"
+                    title="{{@entry.title}} menu"
+                    aria-label="Back to the {{@entry.title}} menu"
+                    data-test-settings-rail-module
+                    {{on "click" this.showModule}}
+                >
+                    <FaIcon @icon="chevron-left" @size="xs" aria-hidden="true" />
+                </button>
+            {{/if}}
             <strong class="fb-settings-rail-title">{{this.title}}</strong>
         {{/unless}}
         <button
@@ -33,9 +35,11 @@
         </button>
     </header>
     {{#if this.isCollapsed}}
-        <button type="button" class="fb-settings-rail-page is-module" title="{{@entry.title}} menu" aria-label="Back to the {{@entry.title}} menu" {{on "click" this.showModule}}>
-            <FaIcon @icon="chevron-left" @fixedWidth={{true}} class="fb-settings-rail-page-icon" aria-hidden="true" />
-        </button>
+        {{#if this.hasModule}}
+            <button type="button" class="fb-settings-rail-page is-module" title="{{@entry.title}} menu" aria-label="Back to the {{@entry.title}} menu" {{on "click" this.showModule}}>
+                <FaIcon @icon="chevron-left" @fixedWidth={{true}} class="fb-settings-rail-page-icon" aria-hidden="true" />
+            </button>
+        {{/if}}
     {{else}}
         <label class="fb-settings-rail-search">
             <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />

@@ -7,9 +7,65 @@ import { getOwner } from '@ember/application';
 
 const SETTINGS_SEGMENT = /(^|\.)settings(\.|$)/;
 
-/** Whether `routeName` is a settings page: it has a `settings` segment. */
+/** Settings areas outside a module (the console's organization settings, the account), by route. */
+const scopes = new Map();
+
+/**
+ * Makes the pages under `route` settings pages that belong to no dock module,
+ * such as the console's organization settings or the user's account: they
+ * open as settings pages (B1) and the dock shows `pages` in its settings rail.
+ *
+ * @param {String} route e.g. `console.account`
+ * @param {Object} scope
+ * @param {String} scope.title The rail's heading, e.g. "Account" ("Account settings")
+ * @param {String} [scope.color] The rail's stripe
+ * @param {Function|Array} scope.pages Menu items (`title`, `route`, `icon`, `group`,
+ *   and `slug`/`view` for a `*.virtual` route), or a function returning them, read on every render
+ * @returns {Function} Undoes the registration
+ */
+export function registerSettingsScope(route, scope) {
+    if (!route || !scope) {
+        return () => {};
+    }
+    scopes.set(route, scope);
+    return () => {
+        if (scopes.get(route) === scope) {
+            scopes.delete(route);
+        }
+    };
+}
+
+/** The nearest registered scope `routeName` is in, as `{route, scope}`, or null. */
+function scopeEntry(routeName) {
+    let found = null;
+    for (const [route, scope] of scopes) {
+        if ((routeName === route || String(routeName ?? '').startsWith(`${route}.`)) && (!found || route.length > found.route.length)) {
+            found = { route, scope };
+        }
+    }
+    return found;
+}
+
+/**
+ * The registered settings scope `routeName` is in (the nearest one), with its
+ * pages read now, or null.
+ *
+ * @param {String} routeName
+ * @returns {{route: String, title: String, color: String, pages: Array}|null}
+ */
+export function settingsScopeOf(routeName) {
+    const found = scopeEntry(routeName);
+    if (!found) {
+        return null;
+    }
+
+    const { title = '', color = null, pages } = found.scope;
+    return { route: found.route, title, color, pages: (typeof pages === 'function' ? pages() : pages) || [] };
+}
+
+/** Whether `routeName` is a settings page: it has a `settings` segment, or is in a registered settings scope. */
 export function isSettingsRoute(routeName) {
-    return typeof routeName === 'string' && SETTINGS_SEGMENT.test(routeName);
+    return typeof routeName === 'string' && (SETTINGS_SEGMENT.test(routeName) || scopeEntry(routeName) !== null);
 }
 
 /**

@@ -107,6 +107,36 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         );
     });
 
+    test('a module’s rail leads back to its menu; a scope’s has no way back', async function (assert) {
+        this.calls = [];
+        this.showModule = () => this.calls.push('module');
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} @onShowModule={{this.showModule}} />`);
+        await click('[data-test-settings-rail-module]');
+        assert.deepEqual(this.calls, ['module']);
+        await click('[data-test-settings-rail-toggle]');
+        assert.dom('.fb-settings-rail-page.is-module').exists('collapsed, the way back is an icon');
+        await click('[data-test-settings-rail-toggle]');
+
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);
+        assert.dom('[data-test-settings-rail-module]').doesNotExist();
+        await click('[data-test-settings-rail-toggle]');
+        assert.dom('.fb-settings-rail-page.is-module').doesNotExist();
+        assert.dom('.fb-settings-rail-search').doesNotExist();
+        await click('[data-test-settings-rail-toggle]');
+    });
+
+    test('pages that share a virtual route are current by their slug', async function (assert) {
+        this.router.currentRouteName = 'console.settings.virtual';
+        this.router.currentRoute = { params: { slug: 'billing' }, queryParams: {} };
+        this.pages = [
+            { title: 'Billing', route: 'console.settings.virtual', slug: 'billing' },
+            { title: 'Portal', route: 'console.settings.virtual', slug: 'portal' },
+        ];
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);
+
+        assert.dom('.fb-settings-rail-page.is-current').exists({ count: 1 }).hasText('Billing');
+    });
+
     test('without an entry or pages it is an empty rail', async function (assert) {
         await render(hbs`<Layout::Dock::SettingsRail />`);
 

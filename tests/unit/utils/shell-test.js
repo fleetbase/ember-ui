@@ -5,6 +5,7 @@ import {
     routeTarget,
     activateItem,
     isRouteActive,
+    isItemActive,
     modifierKeyLabel,
     hasCommandModifier,
     isTypingTarget,
@@ -127,6 +128,21 @@ module('Unit | Utility | shell', function () {
             assert.strictEqual(activateItem(router, { label: 'Plain' }), undefined);
             assert.deepEqual(router.transitions, []);
         });
+    });
+
+    test('isItemActive tells apart the items of a virtual route by slug and view', function (assert) {
+        const router = (name, slug, view) => ({ currentRouteName: name, currentRoute: name ? { params: { slug }, queryParams: view ? { view } : {} } : null });
+        const billing = { route: 'console.settings.virtual', slug: 'billing' };
+        const portal = { route: 'console.settings.virtual', slug: 'portal', view: 'admin' };
+
+        assert.true(isItemActive(router('console.settings.virtual', 'billing'), billing));
+        assert.false(isItemActive(router('console.settings.virtual', 'portal', 'admin'), billing));
+        assert.true(isItemActive(router('console.settings.virtual', 'portal', 'admin'), portal));
+        assert.false(isItemActive(router('console.settings.virtual', 'portal', 'other'), portal), 'its view too');
+        assert.false(isItemActive(router('console.settings.index'), billing), 'on another route');
+        assert.false(isItemActive({ currentRouteName: 'console.settings.virtual', currentRoute: null }, billing), 'no route info yet');
+        assert.true(isItemActive(router('console.settings.index.two'), { route: 'console.settings.index' }), 'other items: their route or beneath');
+        assert.false(isItemActive(router('console.settings.index'), null));
     });
 
     test('isRouteActive matches the route and its children', function (assert) {

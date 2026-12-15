@@ -1,3 +1,4 @@
+import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, focus, blur, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
@@ -384,6 +385,21 @@ module('Integration | Component | layout/dock', function (hooks) {
             this.router.currentRouteName = 'console.storefront.settings';
             await settled();
             assert.dom('.fb-settings-rail').doesNotExist('a module that registers no settings pages has none');
+        });
+
+        test('on settings that belong to no module, the registered scope’s rail shows (B1)', async function (assert) {
+            const undo = registerSettingsScope('console.account', { title: 'Account', pages: () => [{ title: 'Profile', route: 'console.account.index', icon: 'user' }] });
+            this.router.currentRouteName = 'console.account.index';
+            await render(hbs`<Layout::Dock />`);
+
+            assert.dom('.fb-settings-rail').hasAttribute('aria-label', 'Account settings');
+            assert.dom('.fb-settings-rail-page.is-current').hasText('Profile');
+            assert.dom('[data-test-settings-rail-module]').doesNotExist('no module menu to go back to');
+
+            this.router.currentRouteName = 'console.settings.index';
+            await settled();
+            assert.dom('.fb-settings-rail').doesNotExist('a settings route with neither a module nor a scope has none');
+            undo();
         });
 
         test('the adapter element is always present, and shown only on the current module', async function (assert) {
