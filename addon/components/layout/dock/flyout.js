@@ -104,6 +104,7 @@ export default class LayoutDockFlyoutComponent extends Component {
     /** Tracks whether a module has wormholed a context control in. */
     watchContext = modifier((element) => {
         const observer = new MutationObserver(() => {
+            this.contextOwners = [...element.children].map((child) => child.dataset?.dockContextFor ?? null);
             this.contextHasContent = element.children.length > 0;
         });
         observer.observe(element, { childList: true });
@@ -135,8 +136,20 @@ export default class LayoutDockFlyoutComponent extends Component {
         return hasMethod(this.workspace, 'openSplit');
     }
 
+    /** Which module each wormholed context control names (`data-dock-context-for`, its menu route), if any. */
+    @tracked contextOwners = [];
+
+    /**
+     * A context control shows only in its own module's flyout: one that names
+     * its module (Storefront's switcher names `console.storefront`) stays out
+     * of another's, even while it lingers in the slot after leaving its module.
+     */
     get showsContext() {
-        return Boolean(this.args.showsAdapter && this.contextHasContent);
+        if (!this.args.showsAdapter || !this.contextHasContent) {
+            return false;
+        }
+        const route = this.args.entry?.route;
+        return this.contextOwners.some((owner) => owner === null || owner === route);
     }
 
     /** The engine's own sidebar is showing, so it lists the pages instead. */
