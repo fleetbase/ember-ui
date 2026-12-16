@@ -38,7 +38,12 @@ export default class DatePickerComponent extends Component {
 
     @action setupComponent(node) {
         this.nodeRef = node;
-        this.airDatePickerRef = new AirDatepicker(node, this.getOptions());
+        const options = this.getOptions();
+        this.airDatePickerRef = new AirDatepicker(node, options);
+        // Opened by @visible, it showed while it was being built, before it could be placed.
+        if (options.container === document.body && this.airDatePickerRef.visible) {
+            this.place();
+        }
     }
 
     /**
@@ -187,6 +192,10 @@ export default class DatePickerComponent extends Component {
 
     place = (event) => {
         const picker = this.airDatePickerRef;
+        // Shown by @visible, it opens inside its own constructor: there is no picker to place yet.
+        if (!picker) {
+            return;
+        }
         // It listens only while open. A scroll inside the calendar (its years) moves nothing.
         if (picker.$datepicker.contains(event?.target ?? null)) {
             return;

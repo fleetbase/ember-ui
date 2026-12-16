@@ -403,6 +403,18 @@ module('Integration | Component | date-picker', function (hooks) {
             assert.true(top() >= fieldTop + 34, 'below again');
         });
 
+        test('a field removed while its calendar is open takes the calendar with it', async function (assert) {
+            // Opened with @visible rather than by focus: removing a focused field would blur it, and the blur alone closes it.
+            this.set('show', true);
+            await render(hbs`{{#if this.show}}<DatePicker @visible={{true}} />{{/if}}`);
+            assert.ok(document.querySelector('.air-datepicker.-active-'), 'open over the page');
+            assert.strictEqual(document.querySelector('.air-datepicker.-active-').parentElement, document.body, 'and placed by its field');
+
+            this.set('show', false);
+            await settled();
+            assert.notOk(document.querySelector('.air-datepicker.-active-'), 'closed with its field');
+        });
+
         test("it still calls a caller's onShow and onHide", async function (assert) {
             const calls = [];
             this.set('onShow', (finished) => calls.push(['show', finished]));
@@ -417,7 +429,8 @@ module('Integration | Component | date-picker', function (hooks) {
         });
 
         test('in a modal, or drawn inline, the calendar stays with its field', async function (assert) {
-            await render(hbs`<div class="flb--modal"><DatePicker /></div>`);
+            // An open modal: shown, as the modal component shows it (a closed .flb--modal is display: none).
+            await render(hbs`<div class="flb--modal show" style="display: block;"><DatePicker /></div>`);
             await click(INPUT);
             assert.ok(find('.date-picker-container .air-datepicker'), 'in a modal');
 
