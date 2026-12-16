@@ -48,6 +48,7 @@ export default class LayoutOnboardShellComponent extends Component {
     /** "Step 3 of 5": the current step, else the first not done, else the last. */
     get progressLabel() {
         const steps = this.steps;
+        /* istanbul ignore if -- the template reads the label only inside {{#if this.steps.length}} */
         if (!steps.length) {
             return null;
         }

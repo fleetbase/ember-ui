@@ -4,7 +4,7 @@ import { render, click, fillIn, findAll, triggerKeyEvent } from '@ember/test-hel
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
-import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
+import { setupShellStubs, setupWithoutServices, stubHeaderMenuItems, stubModulePages, withoutService } from '../../../helpers/shell-stubs';
 
 class WorkspaceStub extends Service {
     @tracked tabs = [{ id: 'a', title: 'Orders · Map', status: 'live' }, { id: 'b', title: 'FLE123', status: 'warn' }, { id: 'c', title: 'Home', pinned: true }, { id: 'd' }];
@@ -29,6 +29,8 @@ const MODULES = [
 module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
     setupRenderingTest(hooks);
     setupShellStubs(hooks);
+    // Unless a test registers one, the modules come from the header menu items, as in a host without a dock.
+    setupWithoutServices(hooks, 'dock');
 
     hooks.beforeEach(function () {
         this.owner.register('service:workspace', WorkspaceStub);
@@ -82,6 +84,13 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
             ['Orders 57', 'Scheduler']
         );
         assert.dom('[data-test-phone-page]').hasAttribute('aria-current', 'page');
+
+        await click('[data-test-phone-module="fleet-ops"]');
+        assert.strictEqual(findAll('[data-test-phone-page]').length, 2, 'choosing a module with pages lists them, in place');
+        assert.deepEqual(this.router.transitions, [], 'and opens nothing');
+
+        await triggerKeyEvent('[data-test-phone-goto]', 'keydown', 'A');
+        assert.dom('[data-test-phone-goto]').exists('only Escape closes the sheet');
 
         await click(findAll('[data-test-phone-page]')[1]);
         assert.deepEqual(this.router.transitions.pop(), ['console.fleet-ops.operations.scheduler', { queryParams: {} }]);
@@ -144,6 +153,10 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
         assert.deepEqual(this.workspace.focused, ['d']);
 
         await click('[data-test-phone-tab-tabs]');
+        await click('[data-test-phone-tab-tabs]');
+        assert.dom('.fb-phone-sheet').doesNotExist('the tab toggles its sheet');
+
+        await click('[data-test-phone-tab-tabs]');
         await click('[data-test-phone-new-tab]');
         assert.deepEqual(this.paletteCalls, ['new-tab']);
     });
@@ -190,6 +203,7 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
             'the first module is browsed when none is current'
         );
 
+        this.owner.unregister('service:dock');
         this.owner.register(
             'service:dock',
             class extends Service {
@@ -211,7 +225,7 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
     });
 
     test('without a workspace there are no tabs', async function (assert) {
-        this.owner.unregister('service:workspace');
+        withoutService(this.owner, 'workspace');
         await render(hbs`<Layout::PhoneNav />`);
         await click('[data-test-phone-tab-tabs]');
 

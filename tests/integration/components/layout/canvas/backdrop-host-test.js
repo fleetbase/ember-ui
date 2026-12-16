@@ -5,7 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
-import { BackdropStub, RouterStub } from '../../../../helpers/shell-stubs';
+import { BackdropStub, RouterStub, withoutService } from '../../../../helpers/shell-stubs';
 import ExtensionComponent from '@fleetbase/ember-core/contracts/extension-component';
 import { isEngineComponent } from '@fleetbase/ember-ui/components/layout/canvas/backdrop-host';
 
@@ -68,7 +68,7 @@ module('Integration | Component | layout/canvas/backdrop-host', function (hooks)
     const MAP = { name: 'fleet-ops-map', component: 'test-live-map', routes: ['console.fleet-ops'], priority: 0, keepAlive: true };
 
     test('without a backdrop service it shows the dot grid', async function (assert) {
-        this.owner.unregister('service:backdrop');
+        withoutService(this.owner, 'backdrop');
         await render(hbs`<Layout::Canvas::BackdropHost />`);
 
         assert.dom('.fb-canvas-backdrop-host .fb-canvas-dot-grid').exists();

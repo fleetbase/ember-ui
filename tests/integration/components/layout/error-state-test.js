@@ -4,6 +4,7 @@ import { render, click } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { errorId, errorStatus } from '@fleetbase/ember-ui/components/layout/error-state';
+import { withoutService } from '../../../helpers/shell-stubs';
 
 module('Integration | Component | layout/error-state', function (hooks) {
     setupRenderingTest(hooks);
@@ -60,7 +61,7 @@ module('Integration | Component | layout/error-state', function (hooks) {
     });
 
     test('a 404 outside a tab only goes back', async function (assert) {
-        this.owner.unregister('service:workspace');
+        withoutService(this.owner, 'workspace');
         this.error = new Error('not found');
         await render(hbs`<Layout::ErrorState @error={{this.error}} />`);
 
@@ -117,5 +118,25 @@ module('Integration | Component | layout/error-state', function (hooks) {
         await render(hbs`<Layout::ErrorState />`);
 
         assert.dom('[data-test-empty-state-title]').hasText('This page couldn’t load');
+    });
+
+    test('the copied details fall back to the error itself, then "Unknown error", and "no status"', async function (assert) {
+        const clipboard = navigator.clipboard;
+        const written = [];
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text) => (written.push(text), Promise.resolve()) } });
+        try {
+            this.error = 'socket hang up';
+            await render(hbs`<Layout::ErrorState @error={{this.error}} />`);
+            await click('[data-test-error-copy]');
+
+            await render(hbs`<Layout::ErrorState />`);
+            await click('[data-test-error-copy]');
+        } finally {
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+        }
+
+        assert.true(written[0].endsWith('\nsocket hang up'), 'an error without a message is quoted as it is');
+        assert.true(written[0].includes('· no status ·'));
+        assert.true(written[1].endsWith('\nUnknown error'), 'no error at all');
     });
 });

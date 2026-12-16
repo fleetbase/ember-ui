@@ -90,10 +90,13 @@ export default class LayoutErrorStateComponent extends Component {
     }
 
     @action retry() {
+        /* istanbul ignore else -- without @onRetry it reloads the page, which a test run cannot
+           do and survive (window.location.reload cannot be stubbed) */
         if (typeof this.args.onRetry === 'function') {
             return this.args.onRetry();
         }
 
+        /* istanbul ignore next */
         window.location.reload();
     }
 

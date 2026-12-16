@@ -4,6 +4,7 @@ import { render, settled } from '@ember/test-helpers';
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { hbs } from 'ember-cli-htmlbars';
+import { withoutService } from '../../../helpers/shell-stubs';
 
 module('Integration | Component | settings/page', function (hooks) {
     setupRenderingTest(hooks);
@@ -129,6 +130,44 @@ module('Integration | Component | settings/page', function (hooks) {
             await render(hbs`<Settings::Page @title={{this.title}} /><div class="fb-window-body"><div class="fb-sheet"><Settings::Page @title={{this.title}} /></div></div>`);
 
             assert.false(contextBar.hasCustomCrumbs);
+        });
+
+        test('with no default crumbs and no route name it is the only crumb', async function (assert) {
+            contextBar.defaultCrumbs = undefined;
+            withoutService(this.owner, 'router');
+            this.set('title', 'Two Factor');
+            await render(WINDOW);
+
+            assert.deepEqual(contextBar.crumbs, [{ label: 'Two Factor', route: '' }]);
+        });
+
+        test('custom crumbs that are not a list are replaced', async function (assert) {
+            let set = null;
+            this.owner.unregister('service:context-bar');
+            this.owner.register(
+                'service:context-bar',
+                class extends Service {
+                    defaultCrumbs = [{ label: 'Settings', route: 'console.settings' }];
+                    hasCustomCrumbs = true;
+                    crumbs = undefined;
+                    setCrumbs(crumbs) {
+                        set = crumbs;
+                    }
+                }
+            );
+            this.set('title', 'Two Factor');
+            await render(WINDOW);
+
+            assert.deepEqual(set, [{ label: 'Two Factor', route: 'console.settings' }], 'the last default crumb takes the title');
+        });
+
+        test('without a context bar service it sets no crumbs', async function (assert) {
+            withoutService(this.owner, 'context-bar');
+            this.set('title', 'Two Factor');
+            await render(WINDOW);
+
+            assert.dom('.fb-settings-page').exists();
+            assert.false(contextBar.hasCustomCrumbs, 'the stub is never asked');
         });
     });
 });

@@ -37,6 +37,23 @@ module('Integration | Component | taskbar/workspace-switcher', function (hooks) 
         assert.dom('.fb-taskbar-workspace-menu').doesNotExist();
     });
 
+    test('choosing another workspace switches to it', async function (assert) {
+        await render(hbs`<Taskbar::WorkspaceSwitcher @workspace={{this.workspace}} />`);
+        await click(TRIGGER);
+        await click('[data-workspace-id="night"]');
+        assert.deepEqual(this.workspace.calls, [['switchWorkspace', 'night']]);
+        assert.dom('.fb-taskbar-workspace-menu').doesNotExist();
+    });
+
+    test('a workspace service that cannot switch only closes the menu', async function (assert) {
+        this.readOnly = { workspaces: this.workspace.workspaces, activeWorkspace: this.workspace.activeWorkspace };
+        await render(hbs`<Taskbar::WorkspaceSwitcher @workspace={{this.readOnly}} />`);
+        await click(TRIGGER);
+        await click('[data-workspace-id="night"]');
+        assert.deepEqual(this.workspace.calls, []);
+        assert.dom('.fb-taskbar-workspace-menu').doesNotExist();
+    });
+
     test('new workspace: type a name and create; an empty name cannot be submitted', async function (assert) {
         await render(hbs`<Taskbar::WorkspaceSwitcher @workspace={{this.workspace}} />`);
         await click(TRIGGER);

@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, settled, triggerEvent, triggerKeyEvent, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
-import { setupShellStubs } from '../../../../helpers/shell-stubs';
+import { setupShellStubs, withoutService } from '../../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
 
 const ROUTING = 'console.fleet-ops.settings.routing';
@@ -297,9 +297,24 @@ module('Integration | Component | layout/canvas/settings-bar', function (hooks) 
         assert.true(this.draft.has(ROUTING));
     });
 
+    test('a context bar that has no chips yet takes the unsaved chip', async function (assert) {
+        this.contextBar.chips = undefined;
+        await render(PAGE);
+        await fillIn('[data-test-stops]', '30');
+
+        assert.deepEqual(this.contextBar.chips, [{ label: '● 1 unsaved', tone: 'warn', settingsDraft: true }]);
+    });
+
+    test('outside a canvas there is no form to listen to', async function (assert) {
+        await render(hbs`<form><input data-test-loose /></form><Layout::Canvas::SettingsBar @controller={{this.controller}} />`);
+        await fillIn('[data-test-loose]', 'x');
+
+        assert.dom(BAR).hasAttribute('hidden', '', 'nothing counted');
+    });
+
     test('without notifications or a context bar it still saves', async function (assert) {
-        this.owner.unregister('service:notifications');
-        this.owner.unregister('service:context-bar');
+        withoutService(this.owner, 'notifications');
+        withoutService(this.owner, 'context-bar');
         this.controller = settingsController();
         await render(PAGE);
         await fillIn('[data-test-stops]', '30');

@@ -14,7 +14,12 @@ import { hasMethod } from '../../utils/shell';
  * missing is left out; the last workspace cannot be deleted.
  */
 export default class TaskbarWorkspaceSwitcherComponent extends Component {
+    // Tracked initializers run on first read, and neither is read before it is set: the
+    // trigger's click (onClick) sets `mode` before the panel renders, and `draft` is read only
+    // in a form that startMode opens after setting it.
+    /* istanbul ignore next */
     @tracked mode = null;
+    /* istanbul ignore next */
     @tracked draft = '';
 
     id = guidFor(this);

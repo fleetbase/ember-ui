@@ -31,8 +31,12 @@ export default class LayoutPhoneNavComponent extends Component {
 
     /** The open sheet: `goto`, `tabs` or null. */
     @tracked sheet = null;
+    // Read only in the "Go to" sheet, which openGoto opens after setting both, so neither
+    // tracked initializer (run on first read) ever runs.
+    /* istanbul ignore next */
     @tracked query = '';
     /** The module whose pages the "Go to" sheet lists; the current one until another is chosen. */
+    /* istanbul ignore next */
     @tracked browsingId = null;
 
     get dock() {

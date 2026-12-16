@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { schedule } from '@ember/runloop';
-import { hasCommandModifier, isTypingTarget, modifierKeyLabel } from '../../../utils/shell';
+import { hasCommandModifier, isTypingTarget } from '../../../utils/shell';
 
 /**
  * Something open that Esc should close first: a modal, the shell's own dialogs,
@@ -48,10 +48,6 @@ export default class LayoutCanvasFocusModeComponent extends Component {
 
     get isOn() {
         return this.shell.isFocusMode;
-    }
-
-    get shortcut() {
-        return `⇧${modifierKeyLabel().trim()}F`;
     }
 
     @action exit() {
