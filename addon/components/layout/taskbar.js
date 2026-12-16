@@ -191,10 +191,6 @@ export default class LayoutTaskbarComponent extends Component {
         return this.args.jobs ?? taskbarState.jobs;
     }
 
-    get showPager() {
-        return Boolean(taskbarState.pager);
-    }
-
     // ── Tab actions ─────────────────────────────────────────────────────
 
     /** Focuses a tab; the active one only when it is minimized, which restores its window. */

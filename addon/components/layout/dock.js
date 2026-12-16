@@ -149,6 +149,8 @@ export default class LayoutDockComponent extends Component {
      */
     get settingsScope() {
         const routeName = this.router.currentRouteName;
+        // Both readers (settingsPages, settingsRailEntry) ask only when there is no current module.
+        /* istanbul ignore next */
         return this.activeEntry ? null : settingsScopeOf(routeName);
     }
 

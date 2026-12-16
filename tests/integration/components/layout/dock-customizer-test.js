@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, triggerEvent, triggerKeyEvent, fillIn, findAll, find, focus } from '@ember/test-helpers';
+import { render, click, triggerEvent, triggerKeyEvent, fillIn, findAll, find, focus, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, setupWithoutServices } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
@@ -321,6 +321,72 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
 
                 assert.dom('.fb-dock-customizer-role-select option').exists({ count: 1 });
             });
+        });
+    });
+
+    module('pinned rows, motion and abandoned drags', function (hooks) {
+        setupShellStubs(hooks, { dock: true });
+
+        hooks.beforeEach(function () {
+            this.dock = this.owner.lookup('service:dock');
+            this.matchMedia = window.matchMedia;
+        });
+
+        hooks.afterEach(function () {
+            window.matchMedia = this.matchMedia;
+        });
+
+        test('the pinned Extensions row neither moves nor drags', async function (assert) {
+            this.dock.items = [...this.dock.items, { id: 'registry-bridge', title: 'Extensions', route: 'console.extensions' }];
+            await render(hbs`<Layout::DockCustomizer />`);
+            assert.deepEqual(dockRows(), ['fleet-ops', 'storefront', 'ledger', 'registry-bridge']);
+
+            await triggerKeyEvent(ROW('registry-bridge'), 'keydown', 'ArrowUp', { altKey: true });
+            assert.deepEqual(dockRows(), ['fleet-ops', 'storefront', 'ledger', 'registry-bridge'], 'Alt+↑ leaves it last');
+
+            const dragstart = new Event('dragstart', { bubbles: true, cancelable: true });
+            find(ROW('registry-bridge')).dispatchEvent(dragstart);
+            assert.true(dragstart.defaultPrevented, 'its drag is refused');
+            assert.dom('.is-dragging').doesNotExist();
+        });
+
+        test('with reduced motion a reorder does not slide', async function (assert) {
+            window.matchMedia = (query) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} });
+            await render(hbs`<Layout::DockCustomizer />`);
+            const animated = [];
+            for (const row of findAll('[data-dock-row]')) {
+                row.animate = () => animated.push(row.dataset.dockRow);
+            }
+
+            await click(`${ROW('ledger')} [aria-label="Move Ledger up"]`);
+            assert.deepEqual(dockRows(), ['fleet-ops', 'ledger', 'storefront']);
+            assert.deepEqual(animated, []);
+        });
+
+        test('a drag with a data transfer marks the drop as a move', async function (assert) {
+            await render(hbs`<Layout::DockCustomizer />`);
+            await triggerEvent(ROW('fleet-ops'), 'dragstart');
+            // A synthetic DataTransfer ignores dropEffect outside a real drag, so a plain one stands in.
+            const dataTransfer = { dropEffect: 'none' };
+            const dragover = new Event('dragover', { bubbles: true, cancelable: true });
+            Object.defineProperty(dragover, 'dataTransfer', { value: dataTransfer });
+            find(ROW('ledger')).dispatchEvent(dragover);
+            await settled();
+            assert.strictEqual(dataTransfer.dropEffect, 'move');
+            await triggerEvent(ROW('ledger'), 'drop');
+            await triggerEvent(ROW('fleet-ops'), 'dragend');
+            assert.deepEqual(dockRows(), ['storefront', 'ledger', 'fleet-ops'], 'a dropped drag is not put back');
+        });
+
+        test('a drag abandoned after a row was removed puts the list back, the removed row too', async function (assert) {
+            await render(hbs`<Layout::DockCustomizer />`);
+            await triggerEvent(ROW('fleet-ops'), 'dragstart');
+            await triggerEvent(ROW('ledger'), 'dragover');
+            await click(`${ROW('storefront')} [aria-label="Remove Storefront from the dock"]`);
+            assert.deepEqual(dockRows(), ['ledger', 'fleet-ops']);
+
+            await triggerEvent(ROW('fleet-ops'), 'dragend');
+            assert.deepEqual(dockRows(), ['fleet-ops', 'storefront', 'ledger'], 'as it was before the drag');
         });
     });
 });

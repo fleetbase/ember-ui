@@ -32,6 +32,8 @@ export default class TaskbarStatusComponent extends Component {
     }
 
     get versionLabel() {
+        // The template shows the label only {{#if @version}}, so there always is one.
+        /* istanbul ignore next */
         const version = String(this.args.version ?? '');
         return /^v/i.test(version) ? version : `v${version}`;
     }

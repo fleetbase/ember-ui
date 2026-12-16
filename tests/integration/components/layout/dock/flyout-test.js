@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, focus, triggerKeyEvent, findAll, waitUntil } from '@ember/test-helpers';
+import { render, click, fillIn, focus, triggerKeyEvent, findAll, waitUntil, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { COLLAPSED_STORAGE_KEY, resetFlyoutCounts } from '@fleetbase/ember-ui/components/layout/dock/flyout';
@@ -295,6 +295,144 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
 
             await click('.fb-dock-flyout-page', { metaKey: true });
             assert.deepEqual(this.router.transitions, [['console.fleet-ops.operations.orders', { queryParams: {} }]], 'a modified click opens it here');
+        });
+    });
+
+    module('context controls, page hooks and edge cases', function () {
+        test('a stored fold state that is not an object, or not JSON, is ignored', async function (assert) {
+            for (const stored of ['null', '5', '{']) {
+                window.localStorage.setItem(COLLAPSED_STORAGE_KEY, stored);
+                await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+                assert.strictEqual(findAll('.fb-dock-flyout-page').length, 3, `${stored}: every section open`);
+            }
+        });
+
+        test('a context control shows in the flyout of the module it names, or of any module when it names none', async function (assert) {
+            this.entry = { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' };
+            this.showsAdapter = true;
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} @showsAdapter={{this.showsAdapter}} />`);
+            const slot = document.querySelector('#dock-flyout-context');
+            assert.true(slot.hasAttribute('hidden'), 'empty: hidden');
+
+            const foreign = document.createElement('div');
+            foreign.dataset.dockContextFor = 'console.storefront';
+            slot.appendChild(foreign);
+            await waitUntil(() => slot.children.length === 1);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await settled();
+            assert.true(slot.hasAttribute('hidden'), 'another module’s control stays out');
+
+            const own = document.createElement('div');
+            own.dataset.dockContextFor = 'console.fleet-ops';
+            slot.appendChild(own);
+            await waitUntil(() => !slot.hasAttribute('hidden'));
+            assert.dom(slot).doesNotHaveAttribute('hidden', 'its own module’s control shows');
+
+            own.remove();
+            foreign.remove();
+            // An element outside HTML has no dataset: it names no module.
+            slot.appendChild(document.createElementNS('urn:fleetbase:test', 'control'));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await waitUntil(() => !slot.hasAttribute('hidden'));
+            assert.dom(slot).doesNotHaveAttribute('hidden', 'a control naming no module shows anywhere');
+
+            this.set('showsAdapter', false);
+            assert.true(slot.hasAttribute('hidden'), 'not while the adapter is not shown');
+        });
+
+        test('a page can say itself whether it is current, and work out its own count', async function (assert) {
+            stubModulePages(this.owner, {
+                panels: {
+                    'fleet-ops': [
+                        {
+                            title: 'Operations',
+                            items: [
+                                { title: 'Live', route: 'console.fleet-ops.operations.orders', activeWhen: () => true, count: () => 4 },
+                                { title: 'Not live', route: 'console.fleet-ops.operations.orders', activeWhen: () => 0, count: () => undefined },
+                            ],
+                        },
+                    ],
+                },
+            });
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+
+            assert.dom('.fb-dock-flyout-page.is-current').exists({ count: 1 }).containsText('Live');
+            assert.deepEqual(
+                findAll('.fb-dock-flyout-page').map((page) => page.querySelector('[data-flyout-count]')?.textContent.trim() ?? null),
+                ['4', null]
+            );
+        });
+
+        test('with the fetch service registered as absent no counts are asked for', async function (assert) {
+            stubModulePages(this.owner, {
+                panels: { 'fleet-ops': [{ title: 'Operations', items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders', countsUrl: COUNTS_URL, countModel: 'order' }] }] },
+            });
+            withoutService(this.owner, 'fetch');
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.dom('[data-flyout-count]').doesNotExist();
+        });
+
+        test('counts that arrive after the flyout has gone are kept without touching it', async function (assert) {
+            stubModulePages(this.owner, {
+                panels: { 'fleet-ops': [{ title: 'Operations', items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders', countsUrl: COUNTS_URL, countModel: 'order' }] }] },
+            });
+            let answer;
+            this.owner.unregister('service:fetch');
+            this.owner.register(
+                'service:fetch',
+                class extends Service {
+                    get() {
+                        return new Promise((resolve) => (answer = resolve));
+                    }
+                }
+            );
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            await render(hbs``);
+            answer({ counts: { order: 9 } });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+            assert.dom('[data-flyout-count]').hasText('9', 'the next flyout shows them');
+        });
+
+        test('a page that opens on another site opens here even with ⌘; a plain Enter is left to the button', async function (assert) {
+            const opened = [];
+            const clicked = [];
+            this.owner.unregister('service:workspace');
+            this.owner.register(
+                'service:workspace',
+                class extends Service {
+                    openTab(...args) {
+                        opened.push(args);
+                    }
+                    openSplit(...args) {
+                        opened.push(args);
+                    }
+                }
+            );
+            stubModulePages(this.owner, {
+                panels: {
+                    'fleet-ops': [
+                        {
+                            title: 'Operations',
+                            items: [
+                                { title: 'Docs', route: 'console.docs', external: true, onClick: () => clicked.push('docs') },
+                                { title: 'Orders', route: 'console.fleet-ops.operations.orders' },
+                            ],
+                        },
+                    ],
+                },
+            });
+            await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+
+            await click('.fb-dock-flyout-page', { metaKey: true });
+            assert.deepEqual(clicked, ['docs'], 'opened here');
+            assert.deepEqual(opened, [], 'not in a tab');
+
+            await triggerKeyEvent(findAll('.fb-dock-flyout-page')[1], 'keydown', 'Enter');
+            await triggerKeyEvent(findAll('.fb-dock-flyout-page')[1], 'keydown', 'Tab');
+            assert.deepEqual(opened, [], 'a plain Enter opens nothing elsewhere');
+            assert.deepEqual(this.router.transitions, [], 'and the keydown alone does not navigate');
         });
     });
 });

@@ -407,6 +407,8 @@ module('Integration | Component | layout/taskbar', function (hooks) {
 
         test('tabs that do not fit scroll sideways and are listed in the overflow menu', async function (assert) {
             const extra = Array.from({ length: 8 }, (_, index) => ({ id: `extra-${index}`, title: `Driver DRV-00${index} long name`, color: '#7c3aed', parked: [] }));
+            // The last tab has no title yet: the menu names it Untitled.
+            extra[7].title = '';
             this.workspace.tabs = [...this.workspace.tabs, ...extra];
             this.workspace.activeTabId = 'orders-map';
             await render(hbs`<div class="host"><Layout::Taskbar /></div>`);
@@ -430,7 +432,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
             await click(trigger);
             const items = findAll('.fb-taskbar-overflow [role^="menuitem"]');
             assert.strictEqual(items.length, hiddenCount);
-            assert.true(items.map((item) => item.textContent.trim()).includes('Driver DRV-007 long name'));
+            assert.strictEqual(items[items.length - 1].textContent.trim(), 'Untitled', 'a tab without a title');
             const popover = find('.fb-taskbar-overflow .fb-chrome-popover').getBoundingClientRect();
             assert.true(popover.bottom <= trigger.getBoundingClientRect().top, 'the menu opens upwards');
 
@@ -499,10 +501,13 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                         };
                     }
                     if (tab.id === 'invoices') {
-                        return { ...tab, parked: [{ id: 'w3' }, { id: 'p9', title: 'Auto-parked on leaving', auto: true }] };
+                        // A tab without a colour of its own: its chips take none.
+                        return { ...tab, color: undefined, parked: [{ id: 'w3' }, { id: 'p9', title: 'Auto-parked on leaving', auto: true }] };
                     }
                     return tab;
                 });
+                // A tab from before tabs had parked panels (last: the stub's unparkPanel reads every tab before it).
+                this.workspace.tabs = [...this.workspace.tabs, { id: 'legacy', title: 'Legacy' }];
                 this.rcp.parked = [
                     { id: 'p1', title: 'CEN-01', color: '#0284c7' },
                     { id: 'p2', resource: { public_id: 'driver_8f2k' } },
@@ -513,7 +518,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                 ];
                 await render(hbs`<Layout::Taskbar />`);
 
-                assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Scheduler', 'Ledger · Invoices'], 'every workspace tab stays in the strip');
+                assert.deepEqual(tabTitles(), ['Orders · Map', 'FLE9883231951SG', 'Scheduler', 'Ledger · Invoices', 'Legacy'], 'every workspace tab stays in the strip');
                 assert.dom('.fb-taskbar-parked').hasAttribute('role', 'group').hasAttribute('aria-label', 'Parked panels');
                 assert.dom('.fb-taskbar-parked-label').hasText('Parked');
                 assert.deepEqual(

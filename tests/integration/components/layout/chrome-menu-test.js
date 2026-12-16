@@ -178,4 +178,56 @@ module('Integration | Component | layout/chrome-menu', function (hooks) {
         await triggerEvent(document.body, 'mousedown');
         assert.dom('.fb-chrome-menu').doesNotExist('no error from a destroyed menu');
     });
+
+    module('detached', function () {
+        // The detached panel is on <body>, outside the test container.
+        const panel = () => document.querySelector('.fb-chrome-menu-panel.is-detached');
+
+        // Puts the trigger's top at `top` viewport pixels. The test container may be scaled, so
+        // the box is placed at the origin first and moved by the scaled difference.
+        function place(top, left) {
+            const host = document.querySelector('.menu-host');
+            const set = (styles) => Object.entries(styles).forEach(([property, value]) => host.style.setProperty(property, value));
+            set({ position: 'absolute', top: '0px', left: `${left}px`, width: '120px' });
+            const trigger = document.querySelector(TRIGGER);
+            const rect = trigger.getBoundingClientRect();
+            const scale = trigger.offsetHeight ? rect.height / trigger.offsetHeight : 1;
+            set({ top: `${(top - rect.top) / scale}px` });
+        }
+
+        test('it opens on <body> under its trigger, left-aligned, and over it when there is no room below', async function (assert) {
+            await render(hbs`<div class="menu-host"><Layout::ChromeMenu @label="More" @items={{this.items}} @detached={{true}} /></div>`);
+            place(40, 100);
+            await click(TRIGGER);
+
+            assert.ok(panel(), 'on the body');
+            assert.notOk(this.element.querySelector('.fb-chrome-menu-panel'), 'not inside the menu');
+            const trigger = this.element.querySelector(TRIGGER).getBoundingClientRect();
+            assert.strictEqual(Math.round(parseFloat(panel().style.left)), Math.round(Math.max(8, trigger.left)), 'at the trigger’s left edge');
+            assert.true(parseFloat(panel().style.top) >= trigger.bottom, 'below the trigger');
+
+            await click(TRIGGER);
+            place(window.innerHeight - 40, 100);
+            await click(TRIGGER);
+            const low = this.element.querySelector(TRIGGER).getBoundingClientRect();
+            assert.true(parseFloat(panel().style.top) + panel().getBoundingClientRect().height <= low.top, 'above the trigger');
+        });
+
+        test('a scroll outside the panel or a resize closes it; a scroll inside it does not', async function (assert) {
+            await render(hbs`<div class="menu-host"><Layout::ChromeMenu @label="More" @items={{this.items}} @detached={{true}} @align="right" /></div>`);
+            place(40, 300);
+            await click(TRIGGER);
+
+            panel().dispatchEvent(new Event('scroll'));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            assert.ok(panel(), 'scrolling the panel itself keeps it');
+
+            await triggerEvent(document, 'scroll');
+            assert.notOk(panel(), 'a page scroll closes it');
+
+            await click(TRIGGER);
+            await triggerEvent(window, 'resize');
+            assert.notOk(panel(), 'a resize closes it');
+        });
+    });
 });

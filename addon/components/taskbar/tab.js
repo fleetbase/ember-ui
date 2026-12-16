@@ -28,6 +28,8 @@ export default class TaskbarTabComponent extends Component {
 
     /** The module the tab's page belongs to, as its mark: `{ title, icon, …, color }` or null. */
     get module() {
+        // Layout::Taskbar, the only caller, always passes @tab (`title` and `badge` read it unguarded).
+        /* istanbul ignore next */
         const { route, url } = this.args.tab ?? {};
         return moduleMark(moduleForPage(this.universe, this.router, { route, url }));
     }
@@ -35,6 +37,8 @@ export default class TaskbarTabComponent extends Component {
     /** The split page's module mark, if the tab is split. */
     get splitModule() {
         const split = this.args.tab?.split;
+        // Read only inside {{#if this.splitTitle}}, which needs a split.
+        /* istanbul ignore next */
         return split ? moduleMark(moduleForPage(this.universe, this.router, { url: split.url })) : null;
     }
 

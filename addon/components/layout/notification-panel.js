@@ -176,6 +176,7 @@ export default class LayoutNotificationPanelComponent extends NotificationTrayCo
     /** The card's arrow points at the bell, wherever the tray puts it. */
     @action placeArrow(element) {
         const trigger = element.closest('.fb-chrome-menu')?.querySelector('.fb-chrome-menu-trigger');
+        /* istanbul ignore if -- the card is the panel of this component's own (not detached) ChromeMenu, beside its trigger */
         if (!trigger) {
             return;
         }
@@ -183,6 +184,8 @@ export default class LayoutNotificationPanelComponent extends NotificationTrayCo
         const card = element.getBoundingClientRect();
         const bell = trigger.getBoundingClientRect();
         // In CSS pixels, whatever zoom the page is under.
+        // did-insert runs on the open, laid-out card, so it always has a width.
+        /* istanbul ignore next */
         const scale = element.offsetWidth ? card.width / element.offsetWidth : 1;
         element.style.setProperty('--fb-notif-arrow-right', `${Math.round((card.right - (bell.left + bell.width / 2)) / scale - 6)}px`);
     }

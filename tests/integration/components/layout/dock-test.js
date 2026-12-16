@@ -641,4 +641,33 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(nav()).doesNotHaveClass('is-tucked').doesNotHaveClass('is-auto-hide');
         });
     });
+
+    module('pinned modules and focus', function (hooks) {
+        setupShellStubs(hooks, { dock: true });
+
+        hooks.beforeEach(function () {
+            this.dock = this.owner.lookup('service:dock');
+        });
+
+        test('Extensions hidden before it was pinned comes back, last, and is never listed twice', async function (assert) {
+            const extensions = { id: 'registry-bridge', title: 'Extensions', route: 'console.extensions' };
+            this.dock.items = [{ id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' }];
+            this.dock.hiddenItems = [extensions, { id: 'iam', title: 'IAM', route: 'console.iam' }];
+            await render(hbs`<Layout::Dock />`);
+            assert.deepEqual(dockIds(), ['fleet-ops', 'registry-bridge', '__all-apps'], 'a hidden pinned module shows; other hidden ones do not');
+
+            this.dock.items = [extensions, { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' }];
+            await settled();
+            assert.deepEqual(dockIds(), ['fleet-ops', 'registry-bridge', '__all-apps'], 'shown and hidden: once, still last');
+        });
+
+        test('focus that is not keyboard focus shows no tooltip', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+            const item = find(ITEM('fleet-ops'));
+            // As after a click: the browser does not match :focus-visible.
+            item.matches = (selector) => (selector === ':focus-visible' ? false : Element.prototype.matches.call(item, selector));
+            await focus(item);
+            assert.dom('[role="tooltip"]').doesNotExist();
+        });
+    });
 });

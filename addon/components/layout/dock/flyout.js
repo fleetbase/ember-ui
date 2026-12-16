@@ -134,6 +134,8 @@ export default class LayoutDockFlyoutComponent extends Component {
     }
 
     /** Which module each wormholed context control names (`data-dock-context-for`, its menu route), if any. */
+    // Read only once contextHasContent is true, which the observer sets together with this: the initializer never runs.
+    /* istanbul ignore next */
     @tracked contextOwners = [];
 
     /**
@@ -261,7 +263,7 @@ export default class LayoutDockFlyoutComponent extends Component {
         this.openPage(page, this.#placeFor(event));
     }
 
-    @action openPage(page, where = 'here') {
+    @action openPage(page, where) {
         if (!page.opensElsewhere) {
             where = 'here';
         }

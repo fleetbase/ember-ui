@@ -197,11 +197,15 @@ export default class LayoutDockCustomizerComponent extends Component {
     }
 
     #rows() {
+        // A reorder comes only from the list's own rows and buttons, rendered with it.
+        /* istanbul ignore next */
         return this.listElement ? [...this.listElement.querySelectorAll('[data-dock-row]')] : [];
     }
 
     #rowRects() {
         const rows = this.#rows();
+        // A reorder needs a row to start it (its buttons, keys or drag), and a dragged row removed mid-drag sends no dragend.
+        /* istanbul ignore if */
         if (rows.length === 0) {
             return null;
         }

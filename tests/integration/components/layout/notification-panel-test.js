@@ -382,6 +382,58 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         assert.dom(`${TRIGGER} .fb-top-bar-badge`).hasText('4');
     });
 
+    test('opened before the notifications load, the card is empty', async function (assert) {
+        this.owner.unregister('service:store');
+        this.owner.register(
+            'service:store',
+            class extends Service {
+                query() {
+                    return new Promise(() => {});
+                }
+            }
+        );
+        await render(hbs`<Layout::NotificationPanel />`);
+        await click(TRIGGER);
+
+        assert.dom('[data-notif-row]').doesNotExist();
+        assert.dom(`${TRIGGER} .fb-top-bar-badge`).doesNotExist();
+    });
+
+    test('@onNotificationsLoaded hears the unread ones once they load', async function (assert) {
+        seed(this);
+        const loaded = [];
+        this.onLoaded = (notifications) => loaded.push(notifications.map((notification) => notification.id));
+        await render(hbs`<Layout::NotificationPanel @onNotificationsLoaded={{this.onLoaded}} />`);
+
+        assert.strictEqual(loaded.length, 1, 'once');
+        assert.true(loaded[0].includes('n-stale'));
+        assert.false(loaded[0].includes('n-mention'), 'unread only');
+    });
+
+    test('a notification without a subject, a title or a date', async function (assert) {
+        this.stored = [
+            new NotificationFixture('n-titled', { data: { subject: undefined, title: 'From the title' } }),
+            new NotificationFixture('n-bare', { data: { subject: undefined }, created_at: '2026-01-01' }),
+        ];
+        await render(hbs`<Layout::NotificationPanel />`);
+        await click(TRIGGER);
+
+        assert.dom('[data-notif-row="n-titled"] .fb-notif-row-title').hasText('From the title');
+        assert.dom('[data-notif-row="n-bare"] .fb-notif-row-title').hasText('Notification', 'the fallback title');
+        assert.dom('[data-notif-row="n-bare"] .fb-notif-row-meta').doesNotExist('no Date, no time');
+        assert.dom('[data-notif-group="earlier"] [data-notif-row="n-bare"]').exists('no date is not today');
+    });
+
+    test('a single deleted notification, not in a list, leaves too', async function (assert) {
+        seed(this);
+        await render(hbs`<Layout::NotificationPanel />`);
+        await click(TRIGGER);
+
+        this.handlers['notifications.deleted'](this.invoice);
+        await settled();
+        assert.dom('[data-notif-row="n-invoice"]').doesNotExist();
+    });
+
     test('notificationCategory and notificationModule', function (assert) {
         const n = (data, type) => ({ data, type });
         assert.strictEqual(notificationCategory(n({ type: 'pallet.transfer_received_short' })), 'alert');
