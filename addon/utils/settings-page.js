@@ -104,17 +104,28 @@ function runnable(controller, name) {
 }
 
 /**
+ * Rolls back the controller's model when it is a record (`rollbackAttributes`):
+ * the discard of a page that saves its model and has no discard of its own.
+ */
+function modelRollback(controller) {
+    const model = controller?.model;
+    return typeof model?.rollbackAttributes === 'function' ? () => model.rollbackAttributes() : null;
+}
+
+/**
  * What a settings controller offers the settings bar: `save` (its
  * `saveSettings` task) and `discard` (`discardSettings`, else reloading the
- * saved values with its `getSettings` task). Either may be null.
+ * saved values with its `getSettings` task, else — on a page that saves — rolling
+ * back its record model). Either may be null.
  *
  * @param {Object|null} controller
  * @returns {{save: Function|null, discard: Function|null}}
  */
 export function settingsActions(controller) {
+    const save = runnable(controller, 'saveSettings');
     return {
-        save: runnable(controller, 'saveSettings'),
-        discard: runnable(controller, 'discardSettings') ?? runnable(controller, 'getSettings'),
+        save,
+        discard: runnable(controller, 'discardSettings') ?? runnable(controller, 'getSettings') ?? (save ? modelRollback(controller) : null),
     };
 }
 

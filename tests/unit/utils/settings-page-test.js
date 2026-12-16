@@ -102,6 +102,11 @@ module('Unit | Utility | settings-page', function (hooks) {
         settingsActions(controller).discard();
         assert.strictEqual(calls[calls.length - 1], 'discard on the controller', 'discardSettings wins, called on the controller');
 
+        const model = { rollbackAttributes: () => calls.push('rollback') };
+        settingsActions({ saveSettings: task('save'), model }).discard();
+        assert.strictEqual(calls[calls.length - 1], 'rollback', 'a page that saves a record and has no discard rolls the record back');
+        assert.strictEqual(settingsActions({ model }).discard, null, 'no rollback without a saveSettings');
+
         assert.deepEqual(settingsActions({ save: task('x') }), { save: null, discard: null }, 'only saveSettings counts');
         assert.deepEqual(settingsActions(null), { save: null, discard: null });
     });
