@@ -253,6 +253,22 @@ module('Integration | Component | chat-tray (card)', function (hooks) {
         assert.dom('.fb-chat-conversation-subtitle').hasText('1 participant');
     });
 
+    test('a conversation named only in blanks has a # avatar', async function (assert) {
+        this.list.splice(0, this.list.length, {
+            id: 'chat-8',
+            public_id: 'p8',
+            title: '   ',
+            participants: [participant('p-self', 'test-user-1', 'Test User')],
+            feed: [],
+            reloadParticipants() {},
+        });
+        await render(hbs`<ChatTray @variant="card" />`);
+        await click(TRIGGER);
+        assert.dom('[data-chat-row="chat-8"] .fb-chat-avatar').hasText('#');
+        await click('[data-chat-row="chat-8"]');
+        assert.dom('.fb-chat-conversation .fb-chat-avatar').hasText('#');
+    });
+
     test('while conversations load, the list says so', async function (assert) {
         this.chat.loadChannels.isIdle = false;
         await render(hbs`<ChatTray @variant="card" />`);

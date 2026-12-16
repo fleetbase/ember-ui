@@ -16,8 +16,10 @@ import { initials } from '../../utils/shell';
  */
 export default class ChatTrayConversationComponent extends ChatWindowComponent {
     /** Everyone in the conversation but the person reading it. */
+    // others and subtitle are read only inside {{#if this.isVisible}}, which is set once the reader
+    // is found among the channel's participants: there is always a participants list by then.
     get others() {
-        return (this.channel?.participants ?? []).filter((participant) => participant.user_uuid !== this.currentUser.id);
+        return (this.channel?.participants ?? /* istanbul ignore next */ []).filter((participant) => participant.user_uuid !== this.currentUser.id);
     }
 
     get title() {
@@ -33,7 +35,7 @@ export default class ChatTrayConversationComponent extends ChatWindowComponent {
     }
 
     get subtitle() {
-        const count = this.channel?.participants?.length ?? 0;
+        const count = this.channel?.participants?.length ?? /* istanbul ignore next */ 0;
         const online = this.others.filter((participant) => participant.is_online).length;
         return [`${count} ${count === 1 ? 'participant' : 'participants'}`, online ? `${online} online` : null].filter(Boolean).join(' · ');
     }

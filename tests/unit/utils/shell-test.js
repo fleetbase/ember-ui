@@ -17,6 +17,9 @@ import {
     filterGroups,
     moveFocus,
     initials,
+    isShown,
+    moduleForPage as pageModule,
+    moduleMark,
 } from '@fleetbase/ember-ui/utils/shell';
 
 function routerStub(currentRouteName) {
@@ -357,5 +360,80 @@ module('Unit | Utility | shell', function () {
         assert.strictEqual(initials('fleetbase'), 'F');
         assert.strictEqual(initials(''), '');
         assert.strictEqual(initials(undefined), '');
+    });
+
+    module('the module a page belongs to', function () {
+        const universe = {
+            headerMenuItems: [
+                null,
+                { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops', icon: 'route', color: '#3b82f6' },
+                { id: 'fleet-ops-reports', title: 'Reports', route: 'console.fleet-ops.reports' },
+                { id: 'fleet-ops-sc', title: 'Orders', route: 'console.fleet-ops.orders', _isShortcut: true },
+                { id: 'broken', title: 'Broken', route: 'console.broken' },
+                { id: 'no-route', title: 'Nothing' },
+            ],
+        };
+        const router = {
+            urlFor(route) {
+                if (route === 'console.broken') {
+                    throw new Error('no such route');
+                }
+                return `/${route
+                    .replace(/^console\./, '')
+                    .split('.')
+                    .join('/')}`;
+            },
+        };
+
+        test('moduleForPage: by route, the longest module route wins; by URL when there is no route', function (assert) {
+            assert.strictEqual(pageModule(universe, router, { route: 'console.fleet-ops.orders.index' }).id, 'fleet-ops', 'a shortcut never owns a page');
+            assert.strictEqual(pageModule(universe, router, { route: 'console.fleet-ops.reports.index' }).id, 'fleet-ops-reports', 'the nested module');
+            assert.strictEqual(pageModule(universe, router, { route: 'console.fleet-ops' }).id, 'fleet-ops');
+            assert.strictEqual(pageModule(universe, router, { url: '/fleet-ops/reports/1?x=1#y' }).id, 'fleet-ops-reports');
+            assert.strictEqual(pageModule(universe, router, { url: '/fleet-ops' }).id, 'fleet-ops');
+            assert.strictEqual(pageModule(universe, router, { url: '/fleet-opsx' }), null, 'a prefix must end at a path segment');
+            assert.strictEqual(pageModule(universe, router, { route: 'console.home' }), null);
+            assert.strictEqual(pageModule(universe, router), null, 'no page');
+            assert.strictEqual(pageModule(universe, {}, { url: '/fleet-ops' }), null, 'a router that cannot make URLs');
+            assert.strictEqual(pageModule(null, router, { route: 'console.fleet-ops' }), null, 'no universe');
+        });
+
+        test('moduleMark: the dock icon tinted with the module colour', function (assert) {
+            assert.strictEqual(moduleMark(null), null);
+            assert.deepEqual(moduleMark(universe.headerMenuItems[1]), {
+                title: 'Fleet-Ops',
+                icon: 'route',
+                iconPrefix: undefined,
+                iconComponent: undefined,
+                iconComponentOptions: undefined,
+                color: '#3b82f6',
+            });
+            assert.strictEqual(moduleMark({ title: 'Plain' }).icon, 'circle-dot', 'the default icon');
+        });
+
+        test('isShown: a flag, a function read each time, and a function that throws shows', function (assert) {
+            assert.true(isShown(null));
+            assert.true(isShown({}));
+            assert.false(isShown({ visible: false }));
+            assert.true(isShown({ visible: () => true }));
+            assert.false(isShown({ visible: (entry) => entry.on === true }));
+            assert.true(
+                isShown({
+                    visible: () => {
+                        throw new Error('boom');
+                    },
+                })
+            );
+        });
+
+        test('modulePages leaves out a hidden panel, and an untitled panel has no title', function (assert) {
+            const menu = {
+                menuService: {
+                    getMenuPanels: () => [{ title: 'Hidden', visible: false, items: [{ title: 'Secret' }] }, { items: [{ title: 'Orders' }, { title: 'Off', visible: () => false }] }],
+                    getMenuItems: () => [],
+                },
+            };
+            assert.deepEqual(modulePages(menu, 'fleet-ops'), [{ title: null, items: [{ title: 'Orders' }] }]);
+        });
     });
 });

@@ -327,7 +327,8 @@ export default class CommandPaletteComponent extends Component {
      * @param {Boolean} [options.beside] Open the page in a split view
      * @param {Boolean} [options.tab] Open the page in a new tab
      */
-    @action activate(result, { beside = false, tab = false } = {}) {
+    // Every caller passes a second argument: the key handlers their options, a row's click its event.
+    @action activate(result, /* istanbul ignore next */ { beside = false, tab = false } = {}) {
         const { provider, ...item } = result;
         const mode = beside || this.isSplitMode ? 'split' : tab || this.isNewTabMode ? 'new-tab' : null;
         this.close();

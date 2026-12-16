@@ -340,6 +340,19 @@ module('Integration | Component | event-calendar', function (hooks) {
             assert.strictEqual(wall(calendar.getEvents()[0].start), '2026-03-12T09:15:00', 'a new zone moves nothing given after it');
         });
 
+        test('an event with an end and no start is zoned by its end alone', async function (assert) {
+            this.setProperties({
+                timeZone: 'Asia/Kathmandu',
+                view: 'timeGridDay',
+                date: new Date(2026, 2, 12),
+                events: [{ id: 'c', title: 'C', end: new Date(2026, 2, 12, 12, 0) }],
+            });
+            await render(TEMPLATE);
+
+            const event = calendar.getEvents().find((candidate) => candidate.id === 'c');
+            assert.strictEqual(wall(event.end), '2026-03-12T12:00:00', 'the end, as given');
+        });
+
         test('without a date it opens on today in the zone', async function (assert) {
             this.setProperties({ timeZone: 'Pacific/Kiritimati', view: 'timeGridDay' });
             await render(TEMPLATE);

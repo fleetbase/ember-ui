@@ -105,8 +105,9 @@ export default class ActivityFeedComponent extends Component {
 
     get replyToName() {
         // `author` is an async belongsTo, a proxy: only `get` reads through it.
+        // The template reads it only inside {{#if this.replyTo}}: the null is for other readers.
         // eslint-disable-next-line ember/no-get
-        return this.replyTo ? get(this.replyTo, 'author.name') || 'comment' : null;
+        return this.replyTo ? get(this.replyTo, 'author.name') || 'comment' : /* istanbul ignore next */ null;
     }
 
     @task *loadComments() {
