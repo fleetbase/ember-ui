@@ -165,6 +165,15 @@
                             data-account-link="profile"
                             {{on "click" (fn menu.select (hash route="console.account.index"))}}
                         >Profile &amp; security</button></li>
+                    {{#if this.currentUser.isAdmin}}
+                        <li role="none"><button
+                                type="button"
+                                role="menuitem"
+                                class="fb-account-link"
+                                data-account-link="admin"
+                                {{on "click" (fn menu.select (hash route="console.admin"))}}
+                            >System admin</button></li>
+                    {{/if}}
                     <li role="none"><button
                             type="button"
                             role="menuitem"

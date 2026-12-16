@@ -349,6 +349,21 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             await click('[data-account-link="profile"]');
             assert.deepEqual(this.router.transitions, [['console.account.index', { queryParams: {} }]]);
         });
+
+        test('System admin is listed for an administrator only, and opens the admin overview', async function (assert) {
+            this.currentUser.isAdmin = false;
+            await render(hbs`<Layout::TopBar />`);
+            await click(ACCOUNT);
+            assert.dom('[data-account-link="admin"]').doesNotExist('not for a member');
+            await click(ACCOUNT);
+
+            this.currentUser.isAdmin = true;
+            await render(hbs`<Layout::TopBar />`);
+            await click(ACCOUNT);
+            assert.dom('[data-account-link="admin"]').hasText('System admin');
+            await click('[data-account-link="admin"]');
+            assert.deepEqual(this.router.transitions.at(-1), ['console.admin', { queryParams: {} }]);
+        });
     });
 
     test('extra account links sit above Sign out and run through @onAction', async function (assert) {
