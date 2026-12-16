@@ -1,8 +1,12 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, settled, waitUntil, find } from '@ember/test-helpers';
+import { render, clearRender, click, settled, waitUntil, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellTheme, renderShell, eachShellTheme } from '@fleetbase/ember-ui/test-support';
+import LayoutCanvasComponent from '@fleetbase/ember-ui/components/layout/canvas';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { withoutService } from '../../../helpers/shell-stubs';
+import { WorkspaceStub } from '../../../helpers/workspace-stub';
 
 const CANVAS_BG = { light: 'rgb(238, 241, 245)', dark: 'rgb(11, 18, 32)' };
 const TEXT = { light: 'rgb(15, 23, 42)', dark: 'rgb(231, 236, 244)' };
@@ -230,5 +234,45 @@ module('Integration | Component | layout/canvas', function (hooks) {
             assert.strictEqual(getComputedStyle(canvas).backgroundColor, CANVAS_BG[theme]);
             assert.strictEqual(getComputedStyle(canvas.querySelector('.fb-canvas-dot-grid')).backgroundColor, CANVAS_BG[theme], 'the backdrop follows the canvas theme');
         });
+    });
+
+    test('without a workspace it renders the page and no split', async function (assert) {
+        withoutService(this.owner, 'workspace');
+        await render(hbs`<Layout::Canvas><p class="page">Orders</p></Layout::Canvas>`);
+
+        assert.dom('.fb-canvas').doesNotHaveClass('is-split');
+        assert.dom('main.fb-canvas-content .page').hasText('Orders');
+    });
+
+    test('its swap and maximize actions act on the active tab’s split, and do nothing without a workspace', async function (assert) {
+        // Not in its template: rendered as a subclass, so the instance can be reached.
+        let canvas;
+        this.owner.register(
+            'component:canvas-probe',
+            class extends LayoutCanvasComponent {
+                constructor() {
+                    super(...arguments);
+                    canvas = this;
+                }
+            }
+        );
+        this.owner.register('service:workspace', WorkspaceStub);
+        const workspace = this.owner.lookup('service:workspace');
+        workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.5, focus: 'main' });
+        await render(hbs`<CanvasProbe />`);
+
+        canvas.swapSplit();
+        assert.deepEqual(workspace.calls.pop(), ['swapSplit']);
+        canvas.toggleMaximized();
+        assert.strictEqual(shellState.splitMaximizedTabId, 'orders-map');
+        canvas.toggleMaximized();
+        assert.strictEqual(shellState.splitMaximizedTabId, null);
+        await clearRender();
+
+        withoutService(this.owner, 'workspace');
+        await render(hbs`<CanvasProbe />`);
+        canvas.swapSplit();
+        canvas.toggleMaximized();
+        assert.strictEqual(shellState.splitMaximizedTabId, null, 'no tab to maximize');
     });
 });

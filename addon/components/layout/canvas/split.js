@@ -275,7 +275,7 @@ export default class LayoutCanvasSplitComponent extends Component {
         const split = this.split;
         if (this.isRecord && typeof this.workspace?.openRecordWindow === 'function') {
             this.workspace.closeSplit();
-            return this.workspace.openRecordWindow(split.url, { title: this.title || undefined });
+            return this.workspace.openRecordWindow(split.url, { title: this.title || /* istanbul ignore next -- a record has a URL, which names it when nothing else does */ undefined });
         }
         this.workspace?.openSplitAsTab();
     }
@@ -310,6 +310,7 @@ export default class LayoutCanvasSplitComponent extends Component {
     /** ↙ The record goes back to the main window, as a sheet over its list. */
     @action dockBack() {
         const url = this.split?.url;
+        /* istanbul ignore if -- ↙ is drawn only for a record, which has a URL */
         if (!url) {
             return;
         }

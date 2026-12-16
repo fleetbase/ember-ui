@@ -1,10 +1,11 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, doubleClick, find, findAll, settled, triggerEvent, triggerKeyEvent, focus, waitFor } from '@ember/test-helpers';
+import { render, clearRender, click, doubleClick, find, findAll, settled, triggerEvent, triggerKeyEvent, focus, waitFor } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
 import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
-import { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/components/layout/window';
+import LayoutWindowComponent, { MAXIMIZED, SNAP_EDGE, SNAP_ZONES, zoneAt } from '@fleetbase/ember-ui/components/layout/window';
+import { registerPageSizedWindow, resetPageSizedWindows } from '@fleetbase/ember-ui/utils/window-sizing';
 import { RouterStub, setupShellStubs, stubHeaderMenuItems } from '../../../helpers/shell-stubs';
 import { WorkspaceStub } from '../../../helpers/workspace-stub';
 import { registerWindowDocs, resetWindowDocs } from '@fleetbase/ember-ui/utils/window-docs';
@@ -68,8 +69,8 @@ class EventedRouter extends RouterStub {
         this.listeners.routeWillChange.forEach((fn) => fn(transition));
         return { transition, settle: () => done?.() };
     }
-    arrive() {
-        [...this.listeners.routeDidChange].forEach((fn) => fn());
+    arrive(transition) {
+        [...this.listeners.routeDidChange].forEach((fn) => fn(transition));
     }
 }
 
@@ -79,6 +80,31 @@ function useEventedRouter(context) {
     context.router = context.owner.lookup('service:router');
     context.router.currentRouteName = 'console.fleet-ops.management.drivers.index';
 }
+
+/** Makes the browser prefer reduced motion; returns what restores it. */
+function preferReducedMotion() {
+    const real = window.matchMedia;
+    window.matchMedia = (query) =>
+        query.includes('prefers-reduced-motion')
+            ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+            : real.call(window, query);
+    return () => (window.matchMedia = real);
+}
+
+/** The window page, in a block that `show` takes away. */
+const SHOWN_PAGE = hbs`
+    {{#if this.show}}
+        <div class="area" style="position: relative; width: {{this.width}}px; height: 600px">
+            <Layout::Window>
+                <div class="page" {{window-claim true}}>
+                    <Layout::Window::Controls>
+                        <span class="fb-window-label" style="width: 400px">May 4 – 10</span>
+                    </Layout::Window::Controls>
+                </div>
+            </Layout::Window>
+        </div>
+    {{/if}}
+`;
 
 async function renderPage(context) {
     context.set('claims', true);
@@ -689,5 +715,276 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         await doubleClick('[data-test-window-bar]');
         await dragBar(10, 300);
         assert.deepEqual(this.workspace.calls, [], 'no snapping by double-click or drag');
+    });
+
+    test('a router that cannot stop listening is left as it is when the window goes', async function (assert) {
+        this.router.off = undefined;
+        await renderPage(this);
+        await clearRender();
+        assert.dom('.fb-window').doesNotExist();
+    });
+
+    test('outside the canvas a page on its way shows no skeleton', async function (assert) {
+        useEventedRouter(this);
+        await renderPage(this);
+        shellState.explicitLayout = 'classic';
+        this.router.leave('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.settings.routing');
+        await settled();
+        assert.dom('[data-test-window-skeleton]').doesNotExist();
+    });
+
+    test('an earlier transition settling does not end the skeleton of a later one', async function (assert) {
+        useEventedRouter(this);
+        await renderPage(this);
+        const first = this.router.leave('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.management.vehicles.index.index');
+        const second = this.router.leave('console.fleet-ops.management.drivers.index.index', 'console.fleet-ops.settings.routing');
+        first.settle();
+        await settled();
+        assert.dom('[data-test-window-skeleton="settings"]').exists();
+        second.settle();
+        await settled();
+        assert.dom('[data-test-window-skeleton]').doesNotExist();
+    });
+
+    test('a page that sized its own window gives its tab back the usual size when the next page does not', async function (assert) {
+        const orchestrator = 'console.fleet-ops.operations.orchestrator.index';
+        const drivers = 'console.fleet-ops.management.drivers.index.index';
+        const zoned = () => (this.workspace.tabs = this.workspace.tabs.map((tab) => (tab.id === 'orders-map' ? { ...tab, window: { zone: 'left-third', minimized: false } } : tab)));
+        const snaps = () => this.workspace.calls.filter(([method]) => method === 'snapTab');
+        const move = (from, to) => this.router.arrive(this.router.leave(from, to).transition);
+        registerPageSizedWindow('console.fleet-ops.operations.orchestrator');
+        try {
+            useEventedRouter(this);
+            zoned();
+            await renderPage(this);
+
+            move(orchestrator, `${orchestrator}.step`);
+            move(drivers, orchestrator);
+            await settled();
+            assert.deepEqual(snaps(), [], 'from one sized page to another, or into one: the zone stays');
+
+            move(orchestrator, drivers);
+            await settled();
+            assert.deepEqual(snaps(), [['snapTab', 'orders-map', null]], 'the next page fills the area');
+
+            zoned();
+            this.workspace.snapTab = undefined;
+            move(orchestrator, drivers);
+            await settled();
+            assert.deepEqual(snaps(), [['snapTab', 'orders-map', null]], 'a workspace that cannot snap keeps it');
+        } finally {
+            resetPageSizedWindows();
+        }
+    });
+
+    test('with reduced motion × closes the tab at once', async function (assert) {
+        await renderPage(this);
+        const restore = preferReducedMotion();
+        try {
+            await click('[data-test-window-close]');
+        } finally {
+            restore();
+        }
+        assert.deepEqual(this.workspace.calls, [['closeTab', 'orders-map']]);
+    });
+
+    test('a window gone before the page it leads to arrives is left alone', async function (assert) {
+        useEventedRouter(this);
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+        click('[data-test-window-close]');
+        await waitFor('.fb-window.is-closing');
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        assert.deepEqual(this.router.transitions, [['console.fleet-ops']]);
+
+        await clearRender();
+        this.router.arrive();
+        await settled();
+        assert.dom('.fb-window').doesNotExist();
+    });
+
+    test('with a router that announces nothing, a closed window comes back after this render', async function (assert) {
+        this.router.on = undefined;
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.router.transitions, [['console.fleet-ops']]);
+        assert.dom('.fb-window').doesNotHaveClass('is-closing');
+    });
+
+    test('closing the first window of a split without motion hands over at once: the tab takes the pane’s title and page', async function (assert) {
+        useEventedRouter(this);
+        this.workspace.updateTab = (id, changes) => this.workspace.calls.push(['updateTab', id, changes]);
+        this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+
+        const restore = preferReducedMotion();
+        try {
+            click('[data-test-window-close]');
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        } finally {
+            restore();
+        }
+        assert.strictEqual(shellState.splitClosing, null, 'nothing slides');
+        assert.deepEqual(this.workspace.calls, [['updateTab', 'orders-map', { title: 'IAM' }]]);
+        assert.deepEqual(this.router.transitions, [['/iam']]);
+
+        this.router.arrive();
+        await settled();
+        assert.deepEqual(this.workspace.calls.slice(-1), [['closeSplit']]);
+        assert.dom('.fb-window').doesNotHaveClass('is-handed-over', 'it never left');
+    });
+
+    test('closing the first window of a split already at the pane’s page, or whose move fails, just closes the split', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: null, ratio: 0.6, focus: 'main' });
+        this.router.currentURL = '/iam';
+        await renderPage(this);
+        const restore = preferReducedMotion();
+        try {
+            await click('[data-test-window-close]');
+            assert.deepEqual(this.workspace.calls, [['closeSplit']], 'no title to take, no move');
+            assert.deepEqual(this.router.transitions, []);
+
+            this.workspace.calls = [];
+            this.workspace.setSplit({ url: '/iam/users', title: null, ratio: 0.6, focus: 'main' });
+            this.router.transitionTo = () => {
+                throw new Error('no such page');
+            };
+            await settled();
+            await click('[data-test-window-close]');
+            assert.deepEqual(this.workspace.calls, [['closeSplit']], 'the move failed: the split closes anyway');
+        } finally {
+            restore();
+        }
+    });
+
+    test('× does nothing while a window of the split is already closing', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+        shellState.splitClosing = 'split';
+        await click('[data-test-window-close]');
+        assert.dom('.fb-window').doesNotHaveClass('is-closing');
+        assert.deepEqual(this.workspace.calls, []);
+    });
+
+    test('a split whose tab is left while its first window fades keeps its pane', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+        click('[data-test-window-close]');
+        await waitFor('.fb-window.is-closing');
+        this.workspace.activeTabId = 'order';
+        await settled();
+
+        assert.false(
+            this.workspace.calls.some(([name]) => name === 'closeSplit'),
+            'the tab in front has no split'
+        );
+        assert.strictEqual(shellState.splitClosing, null);
+        assert.deepEqual(this.router.transitions, []);
+    });
+
+    test('closing the last window goes to the deepest module route the page is under', async function (assert) {
+        stubHeaderMenuItems(this.owner, [null, { title: 'Fleet-Ops', route: 'console.fleet-ops' }, { title: 'Management', route: 'console.fleet-ops.management' }]);
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+        await click('[data-test-window-close]');
+        assert.deepEqual(this.router.transitions, [['console.fleet-ops.management']]);
+    });
+
+    test('closing the last window with no menu, or no route, stays put', async function (assert) {
+        const [first] = this.workspace.tabs;
+        stubHeaderMenuItems(this.owner, undefined);
+        this.workspace.tabs = [first];
+        await renderPage(this);
+        await click('[data-test-window-close]');
+        assert.deepEqual(this.router.transitions, [], 'no menu');
+
+        await clearRender();
+        stubHeaderMenuItems(this.owner, [{ title: 'Fleet-Ops', route: 'console.fleet-ops' }]);
+        this.workspace.tabs = [first];
+        this.workspace.activeTabId = first.id;
+        this.router.currentRouteName = '';
+        await renderPage(this);
+        await click('[data-test-window-close]');
+        assert.deepEqual(this.router.transitions, [], 'no route');
+    });
+
+    test('closeSnapMenu closes the snap menu', async function (assert) {
+        // Not in its template: rendered as a subclass, so the instance can be reached.
+        let component;
+        this.owner.register(
+            'component:window-probe',
+            class extends LayoutWindowComponent {
+                constructor() {
+                    super(...arguments);
+                    component = this;
+                }
+            }
+        );
+        this.set('claims', true);
+        await render(hbs`<div class="area"><WindowProbe><div class="page" {{window-claim this.claims}}>Page</div></WindowProbe></div>`);
+        await click('[data-test-window-snap]');
+        assert.dom('[data-test-window-snap-menu]').exists();
+        component.closeSnapMenu();
+        await settled();
+        assert.dom('[data-test-window-snap-menu]').doesNotExist();
+    });
+
+    test('keys other than Escape leave the snap menu open; a window gone before its focusout settles is left alone', async function (assert) {
+        this.show = true;
+        this.width = 1000;
+        await render(SHOWN_PAGE);
+        await click('[data-test-window-snap]');
+        await triggerKeyEvent('[data-test-window-zone="left-half"]', 'keydown', 'ArrowRight');
+        assert.dom('[data-test-window-snap-menu]').exists();
+
+        find('.fb-window-snap').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+        this.set('show', false);
+        await settled();
+        assert.dom('.fb-window').doesNotExist();
+    });
+
+    test('folded controls gone before their focusout or a resize settles are left alone', async function (assert) {
+        this.show = true;
+        this.width = 420;
+        await render(SHOWN_PAGE);
+        await waitFor('[data-test-window-overflow-toggle]');
+        await click('[data-test-window-overflow-toggle]');
+        const observers = [...this.resizeObservers];
+
+        find('[data-test-window-overflow]').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+        this.set('show', false);
+        await settled();
+        observers.forEach((observer) => observer.callback([]));
+        await settled();
+        assert.dom('.fb-window').doesNotExist();
+    });
+
+    test('a window out of the document does not drag', async function (assert) {
+        await renderPage(this);
+        const win = find('.fb-window');
+        const bar = find('[data-test-window-bar]');
+        const parent = win.parentElement;
+        const next = win.nextSibling;
+        win.remove();
+        try {
+            bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1, clientX: 500, clientY: 20 }));
+            bar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: 10, clientY: 300 }));
+        } finally {
+            parent.insertBefore(win, next);
+        }
+        await settled();
+        assert.dom('.fb-window').doesNotHaveClass('is-dragging');
+    });
+
+    test('a drop lets go of the pointer it captured', async function (assert) {
+        await renderPage(this);
+        const bar = find('[data-test-window-bar]');
+        const released = [];
+        bar.hasPointerCapture = () => true;
+        bar.releasePointerCapture = (id) => released.push(id);
+        await dragBar(10, 300);
+        assert.deepEqual(released, [1]);
     });
 });

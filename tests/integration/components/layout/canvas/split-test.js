@@ -7,7 +7,9 @@ import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { setupShellTheme } from '@fleetbase/ember-ui/test-support';
 import { WorkspaceStub } from '../../../../helpers/workspace-stub';
-import { SPLIT_PANE } from '@fleetbase/ember-ui/utils/split-pane';
+import { SPLIT_PANE, discardParkedSplitPane } from '@fleetbase/ember-ui/utils/split-pane';
+import { paneCenterSlot } from '@fleetbase/ember-ui/utils/pane-center-slot';
+import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading';
 import { SPLIT_KEY_STEP, SPLIT_LIMITS, SPLIT_GAP } from '@fleetbase/ember-ui/components/layout/canvas/split';
 import { toggleSplitMaximized } from '@fleetbase/ember-ui/components/layout/canvas';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
@@ -60,6 +62,16 @@ function fakeBoot(context, { fail = false, crumbs = [{ label: 'Fleet-Ops' }, { l
 async function waitForPane(context) {
     await waitUntil(() => context.booted.length > 0 && !find('[data-test-pane-subtitle]')?.textContent.includes('loading'));
     await settled();
+}
+
+/** Makes the browser prefer reduced motion; returns what restores it. */
+function preferReducedMotion() {
+    const real = window.matchMedia;
+    window.matchMedia = (query) =>
+        query.includes('prefers-reduced-motion')
+            ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+            : real.call(window, query);
+    return () => (window.matchMedia = real);
 }
 
 function splitCalls(workspace) {
@@ -487,6 +499,171 @@ module('Integration | Component | layout/canvas/split', function (hooks) {
             await waitForPane(this);
             assert.dom('[data-test-split-pane-error]').hasText('This page could not open here: no such page');
             assert.dom('[data-test-pane-subtitle]').doesNotExist();
+        });
+        test('without a boot of its own it boots this application into the pane, and parks the instance when the pane goes', async function (assert) {
+            this.setSplit({ ...SPLIT, url: '/components' });
+            this.show = true;
+            await render(hbs`{{#if this.show}}<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} />{{/if}}`);
+            await waitUntil(() => !find('[data-test-pane-subtitle]'), { timeout: 10000 });
+            await settled();
+
+            const root = find('[data-test-split-pane-body] .fb-split-pane-root');
+            assert.ok(root?.childElementCount > 0, 'the page rendered in the pane');
+            assert.deepEqual(splitCalls(this.workspace)[0], ['updateSplit', { url: '/components' }], 'the split follows the pane');
+
+            this.set('show', false);
+            await settled();
+            assert.false(document.body.contains(root), 'parked out of the document, for the next split');
+            discardParkedSplitPane(this.owner);
+            await settled();
+        });
+
+        test('a split saved before its page said where it opens here is moved there first', async function (assert) {
+            this.workspace.splitUrlFor = (url) => `${url}/table`;
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            assert.deepEqual(splitCalls(this.workspace)[0], ['updateSplit', { url: '/fleet-ops/scheduler/table' }]);
+            assert.strictEqual(this.booted[0].url, '/fleet-ops/scheduler/table');
+        });
+
+        test('while it loads, the pane draws the skeleton its page registered, and copes with a router that cannot say', async function (assert) {
+            const undo = registerWindowSkeleton('console.fleet-ops.operations.scheduler', 'timeline');
+            const router = this.owner.lookup('service:router');
+            this.slowBoot = () => new Promise(() => {});
+            this.setSplit({ ...SPLIT });
+            router.recognize = () => ({ name: 'console.fleet-ops.operations.scheduler.index' });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} />`);
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-timeline', 'its own shape');
+
+            router.recognize = () => null;
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/a' });
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-table', 'an unknown page: a table');
+
+            router.recognize = () => {
+                throw new Error('no route');
+            };
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/b' });
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-table', 'a URL the router rejects: a table');
+
+            router.recognize = undefined;
+            this.setSplit({ ...SPLIT, url: '/fleet-ops/c' });
+            await settled();
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-table', 'a router that cannot recognize: a table');
+
+            this.setSplit({ ratio: 0.5, focus: 'main' });
+            await settled();
+            assert.dom('[data-test-pane-title]').hasText('', 'no title, no URL: nothing to name it');
+            assert.dom('[data-test-split-pane-skeleton] > [role="status"]').hasAttribute('data-skeleton-view', 'window-table');
+            undo();
+        });
+
+        test('a boot that fails with something other than an Error says what it was', async function (assert) {
+            const reason = { toString: () => 'offline' };
+            this.boot = async () => {
+                throw reason;
+            };
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitUntil(() => find('[data-test-split-pane-error]'));
+            assert.dom('[data-test-split-pane-error]').hasText('This page could not open here: offline');
+        });
+
+        test('the place in the main top row is lent to the pane as it comes and goes, booted or not', async function (assert) {
+            let resolve;
+            this.slowBoot = (...args) => new Promise((done) => (resolve = () => done(this.boot(...args))));
+            this.centerSlot = document.createElement('div');
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.slowBoot}} @centerSlot={{this.centerSlot}} />`);
+            assert.ok(this.centerSlot.querySelector('[data-test-split-pane-switch]'), 'drawn before the pane boots');
+            this.set('centerSlot', null);
+            await settled();
+
+            resolve();
+            await waitForPane(this);
+            assert.strictEqual(paneCenterSlot(this.paneInstance), null, 'nothing to lend');
+
+            const slot = document.createElement('div');
+            this.set('centerSlot', slot);
+            await settled();
+            assert.strictEqual(paneCenterSlot(this.paneInstance), slot.querySelector('[data-test-split-pane-switch]'), 'lent to the booted pane');
+            this.set('centerSlot', null);
+            await settled();
+            assert.strictEqual(paneCenterSlot(this.paneInstance), null, 'taken back');
+        });
+
+        test('a split gone from under the pane: its moves keep no title, and × does nothing', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            this.setSplit(null);
+            await settled();
+            this.workspace.calls = [];
+            this.paneRouter.transitionTo('/fleet-ops/elsewhere');
+            await settled();
+            assert.deepEqual(splitCalls(this.workspace), [['updateSplit', { url: '/fleet-ops/elsewhere' }]], 'no title saved');
+
+            await click('[data-test-split-close]');
+            assert.strictEqual(shellState.splitClosing, null);
+            assert.deepEqual(splitCalls(this.workspace), [['updateSplit', { url: '/fleet-ops/elsewhere' }]]);
+        });
+
+        test('× with reduced motion closes the pane at once; a second × while one closes does nothing', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            shellState.splitClosing = 'main';
+            await click('[data-test-split-close]');
+            assert.false(
+                splitCalls(this.workspace).some(([method]) => method === 'closeSplit'),
+                'the other window is closing'
+            );
+            shellState.splitClosing = null;
+
+            const restore = preferReducedMotion();
+            try {
+                await click('[data-test-split-close]');
+            } finally {
+                restore();
+            }
+            assert.deepEqual(splitCalls(this.workspace).slice(-1), [['closeSplit']]);
+            assert.strictEqual(shellState.splitClosing, null, 'no slide');
+        });
+
+        test('a pane whose tab is left while it slides out stays with that tab', async function (assert) {
+            this.setSplit({ ...SPLIT });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+
+            click('[data-test-split-close]');
+            await waitUntil(() => shellState.splitClosing === 'split');
+            shellState.splitClosing = null;
+            this.workspace.activeTabId = 'order';
+            await settled();
+
+            assert.false(
+                splitCalls(this.workspace).some(([method]) => method === 'closeSplit'),
+                'the tab now in front has no split to close'
+            );
+            assert.strictEqual(shellState.splitClosing, null);
+        });
+
+        test('its divider steps from the middle when the split has no ratio, and drags only beside a stage', async function (assert) {
+            this.setSplit({ url: '/fleet-ops/scheduler', title: 'Scheduler', focus: 'main' });
+            await render(hbs`<Layout::Canvas::Split @split={{this.workspace.activeTab.split}} @workspace={{this.workspace}} @boot={{this.boot}} />`);
+            await waitForPane(this);
+            this.workspace.calls = [];
+
+            await triggerKeyEvent('[data-test-split-separator]', 'keydown', 'ArrowRight');
+            assert.deepEqual(splitCalls(this.workspace), [['updateSplit', { ratio: 0.5 + SPLIT_KEY_STEP }]]);
+
+            await triggerEvent('[data-test-split-separator]', 'pointerdown', { pointerId: 1, clientX: 100 });
+            assert.dom('[data-test-split-separator]').doesNotHaveClass('is-dragging', 'no main window to measure from');
         });
     });
 

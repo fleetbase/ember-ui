@@ -309,7 +309,9 @@ export default class LayoutWindowComponent extends Component {
         if (this.dragZone === MAXIMIZED) {
             return 'Drop to fill the screen';
         }
-        const label = SNAP_ZONES.find((entry) => entry.zone === this.dragZone)?.label ?? '';
+        const label =
+            SNAP_ZONES.find((entry) => entry.zone === this.dragZone)?.label ??
+            /* istanbul ignore next -- every zone zoneAt gives is in SNAP_ZONES, and the preview draws only with a zone */ '';
         return `Drop to fill the ${label.toLowerCase()}`;
     }
 
