@@ -1013,3 +1013,19 @@ body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-bl
     border-color: transparent;
     background-color: color-mix(in srgb, var(--fb-info-block-fg) 86%, var(--fb-info-block-bg));
 }
+
+/* On the canvas a Toggle's off track is a quiet tone of the theme, not a bright gray-200 pill in dark. */
+body[data-theme]:has(.fb-canvas) .fb-toggle-track.is-off {
+    background-color: color-mix(in srgb, var(--fb-muted) 35%, transparent);
+}
+
+/* A selected or expanded table row on the canvas takes an accent tint, not a blue-300/blue-500 fill that hides its text. */
+body[data-theme]:has(.fb-canvas) .table-wrapper table tbody tr.is-selected td {
+    background-color: color-mix(in srgb, var(--fb-accent) 10%, var(--fb-surface));
+    border-color: var(--fb-border);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .table-wrapper table tbody tr.is-selected td a {
+    color: var(--fb-accent);
+}
