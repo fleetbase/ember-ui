@@ -6,41 +6,37 @@ export default class LeafletService extends Service {
     @tracked instances = [];
     @tracked initialized = false;
     @tracked instance;
-    @tracked initializationId;
 
+    /**
+     * Resolves Leaflet and calls `onReady` with it.
+     *
+     * Leaflet ships in vendor.js, ahead of the app, so it is normally there at
+     * once and `onReady` runs straight away (A-14: this used to poll every 100 ms
+     * and call `onReady` only after two seconds). A host that loads Leaflet with a
+     * script of its own is waited for until the page has loaded; `onReady` then
+     * runs with whatever is there (`undefined` without Leaflet), so callers can
+     * handle the failure.
+     *
+     * @param {Object} [options]
+     * @param {Function} [options.onReady] called once with the Leaflet instance
+     * @return {Promise<Object|undefined>} the Leaflet instance
+     */
     load(options = {}) {
-        let intervals = 0;
-        this.initializationId = setInterval(() => {
-            const Leaflet = window.L || window.leaflet;
-            if (this.initialized) {
-                this.setInstance(this.instance);
+        const ready = () => {
+            this.#resolve();
+            if (typeof options.onReady === 'function') {
+                options.onReady(this.instance);
             }
-            // Check if Leaflet global object `L` is present
-            if (Leaflet && typeof Leaflet === 'object') {
-                if (!this.initialized) {
-                    // First initialization
-                    debug('Leaflet has been initialized.');
-                    if (this.instance === undefined) {
-                        this.setInstance(Leaflet);
-                    }
-                    // `initialized` is assigned nowhere else, so leaving it false when an instance
-                    // was already set kept the polling interval running forever.
-                    this.initialized = true;
-                } else if (Leaflet !== this.instance && !this.instances.includes(Leaflet)) {
-                    // Subsequent re-initializations
-                    debug('Leaflet has been re-initialized!');
-                    this.instances.push(window.L);
-                }
-            }
+            return this.instance;
+        };
 
-            intervals++;
-            if (intervals === 20) {
-                if (typeof options.onReady === 'function') {
-                    options.onReady(this.instance);
-                }
-                clearTimeout(this.initializationId);
-            }
-        }, 100);
+        if (this.#leafletGlobal() || typeof document === 'undefined' || document.readyState === 'complete') {
+            return Promise.resolve(ready());
+        }
+
+        return new Promise((resolve) => {
+            window.addEventListener('load', () => resolve(ready()), { once: true });
+        });
     }
 
     setInstance(instance) {
@@ -49,5 +45,37 @@ export default class LeafletService extends Service {
 
     getInstance() {
         return this.instance || window.L || window.leaflet;
+    }
+
+    #leafletGlobal() {
+        const Leaflet = window.L || window.leaflet;
+        return Leaflet && typeof Leaflet === 'object' ? Leaflet : null;
+    }
+
+    /**
+     * Pins the first Leaflet seen as the instance (and on both globals); a
+     * different global seen later is recorded as a re-initialization and the
+     * pinned instance is restored.
+     */
+    #resolve() {
+        const Leaflet = this.#leafletGlobal();
+        if (!Leaflet) {
+            return;
+        }
+
+        if (!this.initialized) {
+            debug('Leaflet has been initialized.');
+            if (this.instance === undefined) {
+                this.setInstance(Leaflet);
+            }
+            this.initialized = true;
+            return;
+        }
+
+        if (Leaflet !== this.instance && !this.instances.includes(Leaflet)) {
+            debug('Leaflet has been re-initialized!');
+            this.instances.push(Leaflet);
+        }
+        this.setInstance(this.instance);
     }
 }
