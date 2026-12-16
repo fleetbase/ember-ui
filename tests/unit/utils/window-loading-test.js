@@ -55,4 +55,16 @@ module('Unit | Utility | window-loading', function () {
         assert.strictEqual(registeredWindowSkeleton('console.fleet-ops.operations.scheduler.index'), null, 'undone');
         assert.strictEqual(windowSkeletonView(go(null, 'console.fleet-ops.operations.scheduler.index')), 'table');
     });
+
+    test('undoing a registration that another has replaced leaves the newer one', function (assert) {
+        const undoFirst = registerWindowSkeleton('console.fleet-ops.operations.scheduler', 'timeline');
+        const undoSecond = registerWindowSkeleton('console.fleet-ops.operations.scheduler', 'week');
+        try {
+            undoFirst();
+            assert.strictEqual(registeredWindowSkeleton('console.fleet-ops.operations.scheduler.index'), 'week');
+        } finally {
+            undoSecond();
+        }
+        assert.strictEqual(registeredWindowSkeleton('console.fleet-ops.operations.scheduler.index'), null);
+    });
 });

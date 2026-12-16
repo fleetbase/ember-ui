@@ -418,6 +418,16 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         assert.deepEqual(this.actions, [['switchOrganization', other]]);
     });
 
+    test('with no organizations loaded, the account menu has no organization section', async function (assert) {
+        this.currentUser.organizations = undefined;
+        await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
+        await click(ACCOUNT);
+
+        assert.dom('.fb-account-menu').exists();
+        assert.dom('[data-account-org]').doesNotExist();
+        assert.dom('.fb-account-section-label').doesNotExist('no Organization heading');
+    });
+
     test('localeTag, languageName and timezoneOffset', function (assert) {
         assert.strictEqual(localeTag('en-us'), 'en-US');
         assert.strictEqual(localeTag('zh_cn'), 'zh-CN');

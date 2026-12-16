@@ -13,8 +13,10 @@ module('Unit | Utility | window-controls', function () {
         assert.strictEqual(windowControlsSlot(main), windowControlsSlot(main), 'one holder per instance');
 
         setWindowControlsSlot(main, a);
+        setWindowControlsSlot(main, a);
+        setWindowControlsSlot(null, b);
         setWindowControlsSlot(pane, b);
-        assert.strictEqual(windowControlsSlot(main).element, a);
+        assert.strictEqual(windowControlsSlot(main).element, a, 'setting the same element again, or with no owner, changes nothing');
         assert.strictEqual(windowControlsSlot(pane).element, b, 'the pane fills its own');
 
         clearWindowControlsSlot(main, b);

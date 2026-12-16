@@ -60,6 +60,8 @@ module('Unit | Service | resource-context-panel', function (hooks) {
             assert.deepEqual(this.service.stack(), []);
             assert.strictEqual(this.service.getById('missing'), null);
             assert.strictEqual(this.service.getActiveTab('missing'), null);
+            assert.strictEqual(this.service.base, null, 'no base sheet');
+            assert.false(this.service.baseOnTop, 'and nothing brought in front of the overlays');
         });
 
         test('stack() returns a defensive copy', function (assert) {
@@ -1154,7 +1156,9 @@ module('Unit | Service | resource-context-panel', function (hooks) {
             assert.strictEqual(this.service.urlFor({ resource, url: (r) => (r === resource ? '/b' : null) }), '/b');
             assert.strictEqual(this.service.urlFor({ url: 'https://elsewhere.test/' }), null, 'not a path');
 
-            assert.strictEqual(typeof this.service.addUrlResolver('nope'), 'function', 'junk gets a no-op remover');
+            const noop = this.service.addUrlResolver('nope');
+            assert.strictEqual(typeof noop, 'function', 'junk gets a no-op remover');
+            noop();
             const remove = this.service.addUrlResolver(() => {
                 throw new Error('boom');
             });
@@ -1237,6 +1241,14 @@ module('Unit | Service | resource-context-panel', function (hooks) {
         test('open as tab needs a workspace', function (assert) {
             this.owner.register('service:workspace', class extends Service {});
             this.service.open(contentOverlay({ id: 'a', url: '/drivers/a' }));
+            assert.false(this.service.canOpenSheetAsTab('a'));
+        });
+
+        test('in a host without a workspace service there is no workspace, and no sheet opens as a tab', function (assert) {
+            this.owner.unregister('service:workspace');
+            this.owner.register('service:workspace', null, { instantiate: false });
+            this.service.open(contentOverlay({ id: 'a', url: '/drivers/a' }));
+            assert.strictEqual(this.service.workspace, null);
             assert.false(this.service.canOpenSheetAsTab('a'));
         });
 

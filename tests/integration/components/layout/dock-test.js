@@ -3,7 +3,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, focus, blur, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
+import { setupShellStubs, setupWithoutServices, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 
@@ -28,6 +28,7 @@ module('Integration | Component | layout/dock', function (hooks) {
 
     module('without the dock service', function (hooks) {
         setupShellStubs(hooks);
+        setupWithoutServices(hooks, 'dock');
 
         test('it falls back to the header menu items, leaving out shortcuts', async function (assert) {
             stubHeaderMenuItems(this.owner, [
@@ -528,6 +529,116 @@ module('Integration | Component | layout/dock', function (hooks) {
             await click(ITEM('__all-apps'));
 
             assert.dom('[data-dock-row="fleet-ops"] .fb-dock-customizer-remove').isDisabled();
+        });
+    });
+
+    module('auto-hide', function (hooks) {
+        setupShellStubs(hooks, { dock: true });
+
+        hooks.beforeEach(function () {
+            this.preferences.update('autoHide', true);
+        });
+
+        // Dispatched directly, not with triggerEvent: that waits for the run loop's timers, so the
+        // reveal delay would always have passed before the pointer leaves.
+        const pointer = (element, type, init = {}) => element.dispatchEvent(new PointerEvent(type, { bubbles: false, ...init }));
+        const nav = () => find('nav.fb-dock');
+        const edge = () => find('.fb-dock-edge');
+
+        test('the dock is tucked away until the pointer rests on its edge, then slides back once it leaves', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+
+            assert.dom(nav()).hasClass('is-auto-hide').hasClass('is-tucked');
+            assert.dom(edge()).hasClass('is-left').hasAttribute('aria-hidden', 'true');
+            assert.strictEqual(edge().id, `${nav().id}-edge`, 'the strip is named after the dock');
+
+            await triggerEvent(edge(), 'pointerenter');
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'brought in once the pointer rested on the edge');
+
+            await triggerEvent(edge(), 'pointerenter');
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'entering again while it is in changes nothing');
+
+            await triggerEvent(nav(), 'pointerleave');
+            assert.dom(nav()).hasClass('is-tucked', 'away again shortly after the pointer leaves');
+        });
+
+        test('leaving the edge towards the dock brings it in at once; passing by leaves it out', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+            const rect = edge().getBoundingClientRect();
+
+            pointer(edge(), 'pointerenter');
+            pointer(edge(), 'pointerleave', { clientX: rect.left - 5 });
+            await settled();
+            assert.dom(nav()).hasClass('is-tucked', 'out the other way before the delay: a pointer passing by');
+
+            pointer(edge(), 'pointerenter');
+            pointer(edge(), 'pointerleave', { clientX: rect.right + 5 });
+            await waitUntil(() => !nav().classList.contains('is-tucked'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'inwards: in at once');
+            await settled();
+            assert.dom(nav()).hasClass('is-tucked', 'and away again, as the pointer is not on it');
+        });
+
+        test('on the right, inwards is to the left, and tooltips open to the left', async function (assert) {
+            this.preferences.update('position', 'right');
+            await render(hbs`<Layout::Dock />`);
+            const rect = edge().getBoundingClientRect();
+            assert.dom(edge()).hasClass('is-right');
+
+            await triggerEvent(ITEM('fleet-ops'), 'mouseenter');
+            assert.dom('.fb-dock-tooltip').hasClass('is-left', 'towards the middle of the screen');
+            await triggerEvent(ITEM('fleet-ops'), 'mouseleave');
+
+            pointer(edge(), 'pointerenter');
+            pointer(edge(), 'pointerleave', { clientX: rect.right + 5 });
+            await settled();
+            assert.dom(nav()).hasClass('is-tucked', 'to the right is away from the dock');
+
+            pointer(edge(), 'pointerenter');
+            pointer(edge(), 'pointerleave', { clientX: rect.left - 5 });
+            await waitUntil(() => !nav().classList.contains('is-tucked'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked');
+        });
+
+        test('the pointer or focus on the dock brings it in and keeps it there', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+
+            await triggerEvent(nav(), 'pointerenter');
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'the pointer on the dock itself');
+            await triggerEvent(nav(), 'pointerleave');
+            assert.dom(nav()).hasClass('is-tucked');
+
+            await focus(ITEM('fleet-ops'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'keyboard focus brings it in');
+            // A focusout that keeps focus within, then the hide check while focus is still inside.
+            await triggerEvent(nav(), 'focusout', { relatedTarget: null });
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'focus inside the dock keeps it in');
+            await triggerEvent(nav(), 'focusout', { relatedTarget: find(ITEM('storefront')) });
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'focus moving within the dock hides nothing');
+
+            await blur(ITEM('fleet-ops'));
+            assert.dom(nav()).hasClass('is-tucked', 'focus gone: away it goes');
+        });
+
+        test('an open flyout or customizer keeps it in', async function (assert) {
+            await render(hbs`<Layout::Dock />`);
+
+            await click(ITEM('fleet-ops'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'the flyout holds it');
+
+            await click(ITEM('fleet-ops'));
+            await click(ITEM('__all-apps'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'the customizer holds it');
+        });
+
+        test('without auto-hide there is no edge, and leaving the dock hides nothing', async function (assert) {
+            this.preferences.update('autoHide', false);
+            await render(hbs`<Layout::Dock />`);
+
+            assert.dom('.fb-dock-edge').doesNotExist();
+            await triggerEvent(nav(), 'pointerenter');
+            await triggerEvent(nav(), 'pointerleave');
+            assert.dom(nav()).doesNotHaveClass('is-tucked').doesNotHaveClass('is-auto-hide');
         });
     });
 });

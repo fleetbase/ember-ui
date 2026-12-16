@@ -97,6 +97,10 @@ module('Unit | Utility | zoned-time', function () {
             assert.strictEqual(browserTimezone(), zoneOffsetMinutes(named, new Date()) === -300 ? named : 'Etc/GMT+5');
             fakeClock(-zoneOffsetMinutes(named, new Date()));
             assert.strictEqual(browserTimezone(), zoneOffsetMinutes(named, new Date()) === 0 ? named : 'Etc/UTC');
+            // Whatever zone this browser is in, a whole-hour clock ahead of UTC that Intl does not name.
+            const ahead = zoneOffsetMinutes(named, new Date()) === 540 ? 600 : 540;
+            fakeClock(ahead - zoneOffsetMinutes(named, new Date()));
+            assert.strictEqual(browserTimezone(), `Etc/GMT-${ahead / 60}`, 'a clock ahead of UTC is an Etc/GMT- zone');
             fakeClock(345 - zoneOffsetMinutes(named, new Date()));
             assert.strictEqual(browserTimezone(), named, 'no Etc zone for a part hour: Intl it is');
         } finally {

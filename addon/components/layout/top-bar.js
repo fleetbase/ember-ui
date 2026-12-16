@@ -69,7 +69,11 @@ export function languageName(tag, inLocale) {
 export function timezoneOffset(timeZone, date = new Date()) {
     try {
         const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(date);
-        return parts.find((part) => part.type === 'timeZoneName')?.value ?? null;
+        // Asked for `timeZoneName: 'shortOffset'`, formatToParts always yields a timeZoneName part;
+        // the fallback is for an Intl that ignores the option.
+        const offset = parts.find((part) => part.type === 'timeZoneName');
+        /* istanbul ignore next */
+        return offset?.value ?? null;
     } catch {
         return null;
     }

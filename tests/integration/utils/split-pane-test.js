@@ -200,4 +200,102 @@ module('Integration | Utility | split-pane', function (hooks) {
         assert.false(canWarmSplitPane({}), 'no application');
         assert.false(canWarmSplitPane(null));
     });
+
+    module('warming a pane ahead, in the app', function () {
+        /**
+         * A main instance outside the test environment, whose application builds stand-in pane
+         * instances: `boot` resolves, or waits on `this.release` when `hold` is set. It has no
+         * page-title service to subclass.
+         */
+        function appInstance({ hold = false } = {}) {
+            const built = [];
+            const main = {
+                built,
+                resolveRegistration: (name) => (name === 'config:environment' ? { environment: 'development' } : undefined),
+                lookup: () => new (class Dispatcher {})(),
+                factoryFor: () => undefined,
+                application: {
+                    buildInstance() {
+                        const registrations = new Map();
+                        const instance = {
+                            registrations,
+                            visits: [],
+                            isDestroying: false,
+                            isDestroyed: false,
+                            register: (name, value) => registrations.set(name, value),
+                            lookup: (name) => registrations.get(name),
+                            boot: () => (hold ? new Promise((resolve, reject) => Object.assign(main, { release: resolve, fail: reject })) : Promise.resolve()),
+                            visit(url) {
+                                this.visits.push(url);
+                                return Promise.resolve();
+                            },
+                            destroy() {
+                                this.isDestroying = true;
+                            },
+                        };
+                        built.push(instance);
+                        return instance;
+                    },
+                },
+            };
+            return main;
+        }
+
+        test('one pane boots out of sight at the warm URL, and warming again while it is there reuses it', async function (assert) {
+            const main = appInstance();
+            assert.true(canWarmSplitPane(main));
+
+            const pending = warmSplitPane(main);
+            assert.strictEqual(warmSplitPane(main), pending, 'one at a time');
+            const { instance, root } = await pending;
+
+            assert.strictEqual(main.built.length, 1);
+            assert.strictEqual(instance, main.built[0]);
+            assert.true(root.classList.contains('fb-split-pane-root'));
+            assert.notOk(root.isConnected, 'out of the document');
+            assert.deepEqual(instance.registrations.get(SPLIT_PANE), { element: root, url: '/notifications' }, 'no options of its own');
+            assert.false(instance.registrations.has('service:page-title'), 'with no page-title service there is nothing to subclass');
+            assert.deepEqual(instance.visits, ['/notifications']);
+
+            discardParkedSplitPane(main);
+            await settled();
+            assert.true(instance.isDestroying, 'discarded with its main instance');
+        });
+
+        test('a warm boot that fails is forgotten, so the next split boots afresh', async function (assert) {
+            const main = appInstance({ hold: true });
+            const pending = warmSplitPane(main);
+            main.fail(new Error('offline'));
+            await assert.rejects(pending, /offline/);
+            await settled();
+
+            const element = document.createElement('div');
+            const next = bootSplitPane(main, element, '/orders');
+            main.release();
+            const instance = await next;
+            assert.strictEqual(main.built.length, 2, 'a second instance');
+            assert.strictEqual(instance, main.built[1]);
+            assert.deepEqual(instance.visits, ['/orders']);
+        });
+
+        test('a parked pane torn down meanwhile is not reused', async function (assert) {
+            const main = appInstance();
+            const { instance } = await warmSplitPane(main);
+            instance.isDestroyed = true;
+
+            const fresh = await bootSplitPane(main, document.createElement('div'), '/orders');
+            assert.notStrictEqual(fresh, instance);
+            assert.strictEqual(main.built.length, 2);
+        });
+
+        test('discarding a pane still booting, whose boot then fails, throws nothing', async function (assert) {
+            const main = appInstance({ hold: true });
+            const pending = warmSplitPane(main);
+            discardParkedSplitPane(main);
+            main.fail(new Error('offline'));
+            await assert.rejects(pending, /offline/);
+            await settled();
+            assert.notStrictEqual(warmSplitPane(main), pending, 'nothing is left parked: warming boots a new one');
+        });
+    });
 });
