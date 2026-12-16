@@ -496,11 +496,12 @@ body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header {
     min-width: 0;
 }
 
+/* 8px between actions, as a record panel's header actions space theirs. */
 .fb-overlay-sheet-actions {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 
 .fb-overlay-sheet-body {
