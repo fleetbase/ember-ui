@@ -425,7 +425,11 @@ module('Integration | Component | date-picker', function (hooks) {
             assert.deepEqual(calls[0], ['show', false]);
 
             await triggerKeyEvent(INPUT, 'keydown', 'Escape');
-            assert.deepEqual(calls.at(-1), ['hide', false]);
+            // The hide that finishes the closing animation may already have followed it.
+            assert.deepEqual(
+                calls.find(([name]) => name === 'hide'),
+                ['hide', false]
+            );
         });
 
         test('in a modal, or drawn inline, the calendar stays with its field', async function (assert) {
