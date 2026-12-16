@@ -216,6 +216,11 @@ module('Unit | Service | sidebar-navigator', function (hooks) {
         test('a route matches by prefix', function (assert) {
             assert.true(this.service.isActive({ route: 'console.orders' }, 'console.orders.index'));
             assert.false(this.service.isActive({ route: 'console.orders' }, 'console.drivers.index'));
+            assert.false(
+                this.service.isActive({ route: 'console.ledger.settings.accounting' }, 'console.ledger.settings.accounting-sync'),
+                'a sibling whose name starts with the same text is not active'
+            );
+            assert.true(this.service.isActive({ route: 'console.ledger.settings.accounting' }, 'console.ledger.settings.accounting'), 'the route itself');
             assert.false(this.service.isActive({ route: 'console.orders' }, undefined), 'with no current route, nothing is active');
         });
 

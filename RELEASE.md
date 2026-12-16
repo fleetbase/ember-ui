@@ -1,13 +1,14 @@
-> v0.4.7 ~ "Column picker groups"
+> v0.4.9 ~ "Menu items only light up for their own routes"
 
 ---
-## Highlights
+## Fixed
 
-- **Column picker groups.** `VisibleColumnPicker` (the Customize Columns dropdown of every table) lists columns that carry a `group` under a heading of that name, after the ungrouped columns and in the order the groups first appear. Extensions that add columns to another engine's table can keep theirs together instead of mixing them into the table's own list; fleetbase/ember-core v0.3.27 adds `TableColumn.inGroup()` to set it. Columns without a group are listed exactly as before.
+- **A menu item is active only on its own route and the routes under it.** The sidebar, the sidebar navigator and the header menu matched route names by their first characters, so a sibling route whose name began the same way lit up both items. In Ledger, opening Settings, then Accounting sync, also highlighted Accounting Settings. Routes are now matched a whole segment at a time.
 
 ---
 ## Upgrading
-No changes needed.
+
+- Nothing to change.
 
 ---
 ## Need help?

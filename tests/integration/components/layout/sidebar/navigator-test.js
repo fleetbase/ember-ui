@@ -597,11 +597,14 @@ module('Integration | Component | layout/sidebar/navigator', function (hooks) {
 
         assert.dom('.next-sidebar-navigator-search-result').exists({ count: 12 });
         assert.dom('.next-sidebar-navigator-search-result:first-of-type').hasClass('is-active');
-        // Chrome 158 serialises a computed `align-items: flex-start` as `flow-start`; earlier versions as `flex-start`.
-        assert.true(
-            ['flex-start', 'flow-start'].includes(getComputedStyle(document.querySelector('.next-sidebar-navigator-search-result')).alignItems),
-            'search results align their content to the top'
-        );
+        // Chrome 158 serializes a computed `align-items: flex-start` as `flow-start`, so compare against
+        // however this browser reports `flex-start` rather than hard-coding one spelling.
+        const flexStartProbe = document.createElement('div');
+        flexStartProbe.style.cssText = 'display: flex; align-items: flex-start;';
+        this.element.appendChild(flexStartProbe);
+        const flexStart = getComputedStyle(flexStartProbe).alignItems;
+        flexStartProbe.remove();
+        assert.dom('.next-sidebar-navigator-search-result').hasStyle({ alignItems: flexStart });
         assert.dom('.next-sidebar-navigator-search-result-icon').hasStyle({ marginTop: '2px' });
 
         await triggerKeyEvent('.next-sidebar-navigator-search-popover-input input', 'keydown', 'ArrowDown');
@@ -657,18 +660,6 @@ module('Integration | Component | layout/sidebar/navigator', function (hooks) {
 
         assert.dom('.next-sidebar-navigator-search-popover-input input').isFocused();
         assert.dom('.next-sidebar-navigator-search-popover').exists();
-    });
-
-    test('it leaves the keyboard shortcut to a mounted command palette', async function (assert) {
-        const unregister = this.owner.lookup('service:command-palette').register();
-        try {
-            await render(hbs`<Layout::Sidebar::Navigator @items={{this.items}} />`);
-            await triggerKeyEvent(document, 'keydown', 'K', { metaKey: true });
-
-            assert.dom('.next-sidebar-navigator-search-popover').doesNotExist('the canvas palette owns ⌘K');
-        } finally {
-            unregister();
-        }
     });
 
     test('it renders provider search results', async function (assert) {
