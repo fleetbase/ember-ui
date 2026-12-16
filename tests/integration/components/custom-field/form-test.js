@@ -33,8 +33,8 @@ module('Integration | Component | custom-field/form', function (hooks) {
 
         assert.dom(this.element).containsText('Field Label');
         assert.dom(this.element).containsText('Field Type');
-        assert.dom(this.element).containsText('Field is Required');
-        assert.dom(this.element).containsText('Field is Editable');
+        assert.dom(this.element).containsText('Field is required');
+        assert.dom(this.element).containsText('Field is editable');
         const [label, description, helpText] = findAll('input');
         assert.dom(label).hasValue('Gate code');
         assert.dom(description).hasValue('Code for the gate');
@@ -49,7 +49,7 @@ module('Integration | Component | custom-field/form', function (hooks) {
 
             assert.strictEqual(find(TYPE_SELECT).value, 'select');
             assert.strictEqual(this.resource.component, 'select', 'the rendering component follows the type');
-            assert.dom(this.element).containsText('Field Options', 'a type with options shows the options editor');
+            assert.dom('.fb-cf-options').exists('a type with options shows the options editor');
         });
 
         test('a type without options hides the options editor', async function (assert) {
@@ -58,7 +58,7 @@ module('Integration | Component | custom-field/form', function (hooks) {
             await render(hbs`<CustomField::Form @resource={{this.resource}} />`);
 
             assert.strictEqual(this.resource.component, 'input');
-            assert.dom(this.element).doesNotContainText('Field Options');
+            assert.dom('.fb-cf-options').doesNotExist();
         });
 
         test('a new field with no type has no field map yet', async function (assert) {
@@ -67,7 +67,7 @@ module('Integration | Component | custom-field/form', function (hooks) {
             await render(hbs`<CustomField::Form @resource={{this.resource}} />`);
 
             assert.strictEqual(this.resource.component, undefined);
-            assert.dom(this.element).doesNotContainText('Field Options');
+            assert.dom('.fb-cf-options').doesNotExist();
         });
 
         test('a type that is not in the map is left alone', async function (assert) {
@@ -96,7 +96,7 @@ module('Integration | Component | custom-field/form', function (hooks) {
 
             assert.strictEqual(this.resource.type, 'radio-button');
             assert.strictEqual(this.resource.component, 'radio-button-select');
-            assert.dom(this.element).containsText('Field Options');
+            assert.dom('.fb-cf-options').exists();
         });
     });
 
@@ -140,12 +140,12 @@ module('Integration | Component | custom-field/form', function (hooks) {
             assert.dom(widthOption(1)).doesNotHaveClass('is-selected').hasAttribute('aria-checked', 'false');
         });
 
-        test('a field with no stored width is one column', async function (assert) {
+        test('a field with no stored width takes the full row, as a new field is made', async function (assert) {
             this.set('resource', createResource({ meta: {} }));
 
             await render(hbs`<CustomField::Form @resource={{this.resource}} />`);
 
-            assert.dom(widthOption(1)).hasClass('is-selected');
+            assert.dom(widthOption(3)).hasClass('is-selected');
             assert.dom(`${OPTION}.is-selected`).exists({ count: 1 });
         });
 
@@ -153,18 +153,18 @@ module('Integration | Component | custom-field/form', function (hooks) {
             this.set('resource', createResource({ meta: { modelName: 'driver' } }));
 
             await render(hbs`<CustomField::Form @resource={{this.resource}} />`);
-            await click(widthOption(3));
+            await click(widthOption(1));
 
-            assert.deepEqual(this.resource.meta, { modelName: 'driver', colSpan: 3 });
-            assert.dom(widthOption(3)).hasClass('is-selected');
-            assert.dom(widthOption(1)).doesNotHaveClass('is-selected');
+            assert.deepEqual(this.resource.meta, { modelName: 'driver', colSpan: 1 });
+            assert.dom(widthOption(1)).hasClass('is-selected');
+            assert.dom(widthOption(3)).doesNotHaveClass('is-selected');
         });
 
         test('a field with no meta object gets one', async function (assert) {
             this.set('resource', createResource({ meta: null }));
 
             await render(hbs`<CustomField::Form @resource={{this.resource}} />`);
-            assert.dom(widthOption(1)).hasClass('is-selected', 'no meta is one column');
+            assert.dom(widthOption(3)).hasClass('is-selected', 'no meta is the full row');
 
             await click(widthOption(2));
 

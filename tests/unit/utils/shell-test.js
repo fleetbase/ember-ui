@@ -256,7 +256,7 @@ module('Unit | Utility | shell', function () {
     });
 
     module('modulePages', function () {
-        test('menu panels become titled groups, loose items an untitled one', function (assert) {
+        test('menu panels become titled groups, loose items an untitled one; a panel left with no pages is dropped', function (assert) {
             const universe = {
                 menuService: {
                     getMenuPanels(registry) {
@@ -271,7 +271,6 @@ module('Unit | Utility | shell', function () {
 
             assert.deepEqual(modulePages(universe, 'fleet-ops'), [
                 { title: 'Operations', items: [{ title: 'Orders' }] },
-                { title: null, items: [] },
                 { title: null, items: [{ title: 'Settings' }] },
             ]);
         });

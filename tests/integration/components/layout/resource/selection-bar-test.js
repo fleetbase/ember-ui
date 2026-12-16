@@ -8,7 +8,9 @@ import { MAX_TABS } from '@fleetbase/ember-ui/components/layout/resource/selecti
 const TEMPLATE = hbs`<Layout::Resource::SelectionBar @table={{this.table}} @actions={{this.actions}} @columns={{this.columns}} />`;
 
 const actionLabels = () => findAll('[data-test-selection-action]').map((button) => button.textContent.trim());
-const menuLabels = () => findAll('.fb-chrome-menu-item').map((item) => item.textContent.trim());
+// The More menu is detached: its panel renders on <body>, outside the test container.
+const menuItems = () => [...document.querySelectorAll('.fb-chrome-menu-panel.is-detached .fb-chrome-menu-item')];
+const menuLabels = () => menuItems().map((item) => item.textContent.trim());
 
 function rows(count) {
     return Array.from({ length: count }, (_, i) => ({ id: `order_${i + 1}`, public_id: `ORD-${i + 1}` }));
@@ -55,7 +57,7 @@ module('Integration | Component | layout/resource/selection-bar', function (hook
 
         await click('.fb-selection-more .fb-chrome-menu-trigger');
         assert.deepEqual(menuLabels(), ['Dispatch', 'Assign driver'], 'separators are dropped');
-        await click(findAll('.fb-chrome-menu-item')[1]);
+        await click(menuItems()[1]);
         assert.deepEqual(this.ran, ['cancel', 'assign']);
     });
 
@@ -102,7 +104,7 @@ module('Integration | Component | layout/resource/selection-bar', function (hook
         assert.dom(cancel).isNotDisabled();
         assert.dom(remove).isDisabled();
         await click('.fb-selection-more .fb-chrome-menu-trigger');
-        assert.dom(findAll('.fb-chrome-menu-item')[0]).isDisabled();
+        assert.dom(menuItems()[0]).isDisabled();
     });
 
     test('a permission is allowed when no abilities service is registered', async function (assert) {

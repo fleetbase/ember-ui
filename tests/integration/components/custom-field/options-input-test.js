@@ -29,7 +29,8 @@ module('Integration | Component | custom-field/options-input', function (hooks) 
 
         await render(hbs`<CustomField::OptionsInput @customField={{this.customField}} />`);
 
-        assert.dom(this.element).containsText('Field Options');
+        assert.dom('.fb-cf-options-title').hasText('Options');
+        assert.dom('.fb-cf-options-count').hasText('2');
         const inputs = findAll('input');
         assert.strictEqual(inputs.length, 2, 'one input per option is rendered');
         assert.deepEqual(
@@ -42,7 +43,7 @@ module('Integration | Component | custom-field/options-input', function (hooks) 
         this.set('customField', createCustomField({ options: ['Red'] }));
 
         await render(hbs`<CustomField::OptionsInput @customField={{this.customField}} />`);
-        await click(findButtonByText(this.element, 'Add new option'));
+        await click(findButtonByText(this.element, 'Add option'));
 
         const inputs = findAll('input');
         assert.strictEqual(inputs.length, 2, 'a new option row is appended');
@@ -75,7 +76,7 @@ module('Integration | Component | custom-field/options-input', function (hooks) 
 
         await render(hbs`<CustomField::OptionsInput @customField={{this.customField}} @onChange={{this.onChange}} />`);
 
-        const firstRemoveButton = findAll('button.btn-danger')[0];
+        const firstRemoveButton = findAll('.fb-cf-option-remove')[0];
         await click(firstRemoveButton);
 
         assert.deepEqual(customField.options, ['Blue'], 'the removed option is dropped from the custom field');
@@ -89,7 +90,7 @@ module('Integration | Component | custom-field/options-input', function (hooks) 
         await render(hbs`<CustomField::OptionsInput @customField={{this.customField}} />`);
         assert.strictEqual(findAll('input').length, 0, 'there is nothing to start with');
 
-        await click(findButtonByText(this.element, 'Add new option'));
+        await click(findButtonByText(this.element, 'Add option'));
         await fillIn(findAll('input')[0], 'Red');
         await triggerEvent(findAll('input')[0], 'blur');
 
@@ -102,7 +103,7 @@ module('Integration | Component | custom-field/options-input', function (hooks) 
         await render(hbs`<CustomField::OptionsInput @customField={{this.customField}} />`);
 
         assert.strictEqual(findAll('input').length, 0, 'an options object is discarded rather than indexed');
-        assert.dom(this.element).containsText('Field Options', 'and the editor still renders');
+        assert.dom('.fb-cf-options-empty').exists('and the editor still renders, with its empty state');
     });
 
     test('an option can be edited with no onChange handler attached', async function (assert) {

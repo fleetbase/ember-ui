@@ -34,9 +34,39 @@ module('Unit | Service | dock-preferences', function (hooks) {
     });
 
     test('it reads valid saved values and ignores the rest', function (assert) {
-        const { service } = setup(this.owner, { showBadges: false, openOnHover: 'yes', pinRail: true, position: 'top', size: 'compact', extra: true });
+        const { service } = setup(this.owner, {
+            showBadges: false,
+            openOnHover: 'yes',
+            pinRail: true,
+            position: 'top',
+            autoHide: true,
+            size: 'compact',
+            settingsRail: 'collapsed',
+            extra: true,
+        });
 
-        assert.deepEqual(service.toJSON(), { showBadges: false, openOnHover: false, pinRail: true, position: 'left', size: 'compact' });
+        assert.deepEqual(service.toJSON(), {
+            showBadges: false,
+            openOnHover: false,
+            pinRail: true,
+            position: 'left',
+            autoHide: true,
+            size: 'compact',
+            settingsRail: 'collapsed',
+        });
+    });
+
+    test('an invalid settings rail choice is ignored', function (assert) {
+        const { service } = setup(this.owner, { settingsRail: 'half' });
+        assert.strictEqual(service.settingsRail, 'open');
+    });
+
+    test('a saved "auto-hide" position, from when auto-hide was a position, reads as the left edge with auto-hide on', function (assert) {
+        const { service } = setup(this.owner, { position: 'auto-hide', size: 'compact' });
+
+        assert.strictEqual(service.position, 'left');
+        assert.true(service.autoHide);
+        assert.strictEqual(service.size, 'compact', 'the other saved values are kept');
     });
 
     test('update sets and saves, and ignores unknown keys and invalid values', function (assert) {

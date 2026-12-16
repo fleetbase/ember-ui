@@ -93,7 +93,9 @@ module('Integration | Component | filter/model', function (hooks) {
     });
 
     test('a different name path is honoured', async function (assert) {
-        this.set('filter', { key: 'driver_uuid', model: 'driver', modelNamePath: 'id' });
+        // `gadget`, not `driver`: fleetops-data (a dev dependency) registers a select-option for
+        // driver, and a registered select-option renders the option instead of the name path.
+        this.set('filter', { key: 'gadget_uuid', model: 'gadget', modelNamePath: 'id' });
 
         await render(TEMPLATE);
 
