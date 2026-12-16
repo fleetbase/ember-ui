@@ -25,16 +25,18 @@ export default class LeafletThemedTileLayerComponent extends BaseLayer {
     }
 
     createLayer() {
-        this.stopWatching = onConsoleThemeChange(() => this.refresh());
         return createThemedTileLayer(this.L, this.tileSource, this.options);
+    }
+
+    didCreateLayer() {
+        this.stopWatching = onConsoleThemeChange(() => this.refresh());
     }
 
     refresh() {
         this._layer.setSource(this.tileSource);
     }
 
-    willDestroyParent() {
+    willDestroyLayer() {
         this.stopWatching();
-        super.willDestroyParent(...arguments);
     }
 }
