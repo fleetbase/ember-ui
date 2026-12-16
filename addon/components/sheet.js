@@ -234,6 +234,7 @@ export default class SheetComponent extends Component {
     }
 
     @action openAsTab() {
+        /* istanbul ignore else -- its ↗ is drawn only under showOpenAsTab, the same check */
         if (typeof this.args.onOpenAsTab === 'function') {
             this.args.onOpenAsTab();
         }

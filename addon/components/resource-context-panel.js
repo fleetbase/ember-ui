@@ -194,6 +194,9 @@ export default class ResourceContextPanelComponent extends Component {
      * @param {String} id - The overlay ID
      * @action
      */
+    // Unreachable today: a canvas sheet's own ▁ (sheetControls.park, from canParkSheet — the same
+    // canPark) wins over @onPark, and the classic panel draws no ▁. Kept for a layout that passes it on.
+    /* istanbul ignore next */
     @action parkOverlay(id) {
         this.resourceContextPanel.parkSheet(id);
     }

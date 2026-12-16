@@ -7,6 +7,7 @@ import EmberObject from '@ember/object';
 import Service from '@ember/service';
 import { listUrlOf } from '@fleetbase/ember-ui/components/layout/resource/panel';
 import { shellState } from '@fleetbase/ember-ui/services/shell';
+import { withoutService } from '../../../../helpers/shell-stubs';
 
 const OVERLAY = '.next-content-overlay';
 const PANEL = '.next-content-overlay-panel';
@@ -484,6 +485,26 @@ module('Integration | Component | layout/resource/panel', function (hooks) {
             } finally {
                 shellState.reset();
             }
+        });
+
+        test('in a host without a workspace service a page sheet has neither ↗ nor ▁', async function (assert) {
+            withoutService(this.owner, 'workspace');
+            await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} />`);
+
+            assert.dom('.fb-sheet-open-tab').doesNotExist();
+            assert.strictEqual(this.panels.base.park, null);
+        });
+
+        test('outside an engine, with no host router, it reads the application router', async function (assert) {
+            // The route the sheet was set up with, on the application's own router.
+            const { currentURL, currentRoute, urlFor } = this.router;
+            withoutService(this.owner, 'host-router');
+            this.owner.unregister('service:router');
+            this.owner.register('service:router', { currentURL, currentRoute, urlFor }, { instantiate: false });
+            await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} />`);
+
+            await click('.fb-sheet-open-tab');
+            assert.deepEqual(this.calls.slice(-1), [['openTab', '/fleet-ops/manage/vehicles/v1', { title: 'Order 123', leaveAt: '/fleet-ops/manage/vehicles?page=2' }]]);
         });
 
         test('without workspaces a page sheet has neither ↗ nor ▁', async function (assert) {

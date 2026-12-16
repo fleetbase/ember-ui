@@ -51,7 +51,11 @@ export default class LayoutResourceOverflowActionsComponent extends Component {
 
     @action watch(element) {
         this.#controls = element.parentElement;
+        // Rendered, the controls and their row are always in the page, and ResizeObserver is in
+        // every browser the suite runs in: the guard is for a detached render or FastBoot.
+        /* istanbul ignore next */
         this.#row = this.#controls?.parentElement ?? null;
+        /* istanbul ignore if */
         if (!this.#row || typeof ResizeObserver === 'undefined') {
             return;
         }
@@ -86,6 +90,7 @@ export default class LayoutResourceOverflowActionsComponent extends Component {
     /** Fold as few controls as needed for the rest to fit: unfold all, then fold from the end until they do. */
     measure() {
         const controls = this.#controls;
+        /* istanbul ignore if -- unwatch (will-destroy) cancels the pending frame and clears the controls before they leave the page */
         if (!controls?.isConnected) {
             return;
         }

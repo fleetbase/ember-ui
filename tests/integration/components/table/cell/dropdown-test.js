@@ -224,6 +224,11 @@ module('Integration | Component | table/cell/dropdown', function (hooks) {
             host.style.transform = 'scale(0.5)';
             assert.strictEqual(fixedOrigin(element).scale, 0.5, 'and its scale is read');
             assert.strictEqual(element.style.left, '5px', 'the element keeps its own style');
+            host.style.transform = 'scale(0)';
+            assert.strictEqual(fixedOrigin(element).scale, 1, 'an ancestor scaled to nothing counts as unscaled');
+            host.style.transform = 'translateX(0)';
+            element.style.width = '0px';
+            assert.strictEqual(fixedOrigin(element).scale, 1, 'an element with no width cannot be measured, so it is unscaled');
             assert.deepEqual(fixedOrigin(null), { left: 0, top: 0, scale: 1 });
             host.remove();
         });

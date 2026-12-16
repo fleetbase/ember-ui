@@ -96,6 +96,7 @@ export default class LayoutResourcePanelComponent extends Component {
         if (this.isBaseSheet) {
             this.baseEntry = this.#createBaseEntry();
             schedule('afterRender', () => {
+                /* istanbul ignore else -- nothing tears the sheet down between the render that built it and that render's afterRender */
                 if (!this.isDestroying && !this.isDestroyed) {
                     this.resourceContextPanel.setBase(this.baseEntry);
                 }
