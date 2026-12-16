@@ -256,7 +256,7 @@
 }
 
 .fb-auth-card a:hover,
-.fb-auth-link:hover {
+.fb-auth-link:hover:not(:disabled) {
     color: var(--fb-auth-link-hover);
 }
 
@@ -353,11 +353,15 @@
     cursor: pointer;
 }
 
+/* The box itself is the canonical checkbox (layout/controls.css, `form-checkbox`). */
 .fb-auth-check > input {
-    width: 14px;
-    height: 14px;
     margin: 0;
-    accent-color: var(--fb-auth-primary);
+}
+
+/* A link button the page has switched off while a request runs (2FA verify, resend). */
+.fb-auth-link:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 /* Buttons */
