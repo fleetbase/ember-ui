@@ -144,6 +144,10 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
             class extends Service {
                 id = 'usr_1';
                 companyId = 'cmp_1';
+                // The top bar's test mode reads the sandbox option (ember-core's sandbox service).
+                getOption(key, defaultValue = null) {
+                    return defaultValue;
+                }
             }
         );
     });
