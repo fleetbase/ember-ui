@@ -248,5 +248,11 @@ export default class LayoutCanvasComponent extends Component {
         if (stacked !== this.isCenterStacked) {
             this.isCenterStacked = stacked;
         }
+        // The compact form is measured the frame after it is first tried. Ask for that frame:
+        // a centred item whose compact form is no narrower resizes nothing, so the observer
+        // would never call back and the row would stay compact even though it does not fit.
+        if (compact && !this.compactCenterWidth) {
+            requestAnimationFrame(() => this.measureTopRow(canvas, slot));
+        }
     }
 }

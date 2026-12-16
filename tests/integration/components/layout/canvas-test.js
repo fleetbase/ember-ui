@@ -155,6 +155,32 @@ module('Integration | Component | layout/canvas', function (hooks) {
             assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center', 'widening puts it back');
         });
 
+        test('short of room, a centred item with a narrower compact form takes it and keeps the top row', async function (assert) {
+            // The centred item's compact form (a dashboard bar's buttons folded to icons) is narrower.
+            const style = document.createElement('style');
+            style.textContent = '.fb-canvas.has-compact-center .test-center { width: 120px !important; }';
+            document.head.appendChild(style);
+            try {
+                await render(WITH_CENTER);
+                const canvas = applyStyle(find('.fb-canvas'), { width: '1200px', height: '700px' });
+                await waitUntil(() => canvas.style.getPropertyValue('--fb-center-slot-width') === '300px');
+
+                applyStyle(canvas, { width: '800px' });
+                await waitUntil(() => canvas.style.getPropertyValue('--fb-center-slot-width') === '120px');
+                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                await settled();
+                assert.dom('.fb-canvas').hasClass('has-compact-center', 'the compact form fits beside the crumbs');
+                assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center', 'so it keeps the top row');
+                assert.strictEqual(find('.fb-canvas-center-slot').offsetTop, 12);
+
+                applyStyle(canvas, { width: '1200px' });
+                await waitUntil(() => !canvas.classList.contains('has-compact-center'));
+                assert.dom('.fb-canvas').doesNotHaveClass('has-stacked-center', 'widening restores the full form');
+            } finally {
+                style.remove();
+            }
+        });
+
         test('with nothing centred there is no width and no second row', async function (assert) {
             await render(hbs`<Layout::Canvas />`);
             const canvas = applyStyle(find('.fb-canvas'), { width: '600px', height: '700px' });
