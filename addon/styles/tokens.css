@@ -98,7 +98,13 @@
     --fb-split-label: #2563eb;
     /* Mentions in notifications and chat (G1, G2). */
     --fb-mention: #4338ca;
-    --fb-tray-on: #0f172a;
+    /* An open tray button (notifications, chat): an accent tint with the accent icon */
+    --fb-tray-on: #e8f0fe;
+    --fb-tray-on-fg: #1d4ed8;
+    /* Primary buttons (New, a window's primary action): the accent, not an ink slab */
+    --fb-primary: #2563eb;
+    --fb-primary-hover: #1d4ed8;
+    --fb-primary-fg: #ffffff;
     --fb-mention-subtle: #e0e7ff;
     --fb-unread-row: rgba(37, 99, 235, 0.06);
 
@@ -223,6 +229,10 @@
     --fb-split-label: #93c5fd;
     --fb-mention: #c7d2fe;
     --fb-tray-on: #2563eb;
+    --fb-tray-on-fg: #ffffff;
+    --fb-primary: #2563eb;
+    --fb-primary-hover: #1d4ed8;
+    --fb-primary-fg: #ffffff;
     --fb-mention-subtle: #1e1b4b;
     --fb-unread-row: rgba(59, 130, 246, 0.07);
 

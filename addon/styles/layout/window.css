@@ -432,9 +432,9 @@
 }
 
 .fb-window-tool.is-primary {
-    border-color: var(--fb-text);
-    background: var(--fb-text);
-    color: var(--fb-surface);
+    border-color: var(--fb-primary);
+    background: var(--fb-primary);
+    color: var(--fb-primary-fg);
     font-weight: 600;
 }
 
@@ -444,9 +444,9 @@
 }
 
 .fb-window-tool.is-primary:hover:not(:disabled) {
-    background: var(--fb-text);
-    color: var(--fb-surface);
-    opacity: 0.88;
+    border-color: var(--fb-primary-hover);
+    background: var(--fb-primary-hover);
+    color: var(--fb-primary-fg);
 }
 
 .fb-window-tool:disabled {

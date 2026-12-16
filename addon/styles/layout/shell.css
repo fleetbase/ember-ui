@@ -1473,20 +1473,24 @@
     height: 17px;
 }
 
-/* The canvas tray's own icon buttons (notifications, chat): open, they fill like the mock's. */
-.fb-top-bar-icon-button {
+/* The canvas tray's own icon buttons (notifications, chat): muted at rest, the text
+   colour on hover, and open they take one state, the tray-on tint and its icon colour.
+   The id beats the classic tray's transparent trigger reset (next.css), which left the
+   open chat button white on nothing. */
+#view-header-tray-items .fb-top-bar-icon-button {
     position: relative;
     width: 34px;
+    color: var(--fb-muted);
+}
+
+#view-header-tray-items .fb-top-bar-icon-button:hover {
+    background-color: var(--fb-subtle);
     color: var(--fb-text);
 }
 
-.fb-top-bar-icon-button:hover {
-    background-color: var(--fb-subtle);
-}
-
-.fb-top-bar-icon-button[aria-expanded='true'] {
+#view-header-tray-items .fb-top-bar-icon-button[aria-expanded='true'] {
     background-color: var(--fb-tray-on);
-    color: #fff;
+    color: var(--fb-tray-on-fg);
 }
 
 .fb-top-bar-badge {
@@ -2520,8 +2524,14 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
 }
 
 .fb-top-bar-org-trigger:hover,
-.fb-top-bar-account-trigger:hover {
+.fb-top-bar-account-trigger:hover,
+.fb-top-bar-org-trigger[aria-expanded='true'],
+.fb-top-bar-account-trigger[aria-expanded='true'] {
     background-color: var(--fb-subtle);
+}
+
+.fb-top-bar-org-trigger > svg {
+    color: var(--fb-muted);
 }
 
 .fb-org-badge,
@@ -2650,6 +2660,7 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
 .fb-account-row-icon {
     width: 16px;
     flex: none;
+    color: var(--fb-muted);
 }
 
 .fb-account-row-label {
@@ -3624,8 +3635,8 @@ body:has(.fb-canvas.is-focus-mode) .chat-container {
     padding: 0 12px;
     border: 0;
     border-radius: 9px;
-    background-color: var(--fb-text);
-    color: var(--fb-surface);
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;

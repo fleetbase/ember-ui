@@ -67,13 +67,13 @@
 }
 
 .fb-view-switch-primary {
-    background-color: var(--fb-text);
-    color: var(--fb-surface);
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
     font-weight: 600;
 }
 
 .fb-view-switch-primary:hover {
-    opacity: 0.9;
+    background-color: var(--fb-primary-hover);
 }
 
 /* On dark glass the primary is a quiet glass button, not an inverted slab (C_Map, C2_Nav). */
