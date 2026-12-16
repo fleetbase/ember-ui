@@ -131,15 +131,20 @@
 }
 
 /* Short of room a crumb is cut with an ellipsis rather than running under the next;
-   the page's own crumb gives way last. */
+   the page's own crumb gives way last. A menu crumb cuts only its button: its panel
+   opens inside the menu, so clipping the menu itself would hide the panel. */
 .fb-crumb > .fb-crumb-button,
-.fb-crumb > .fb-crumb-menu,
 .fb-crumb-menu > .fb-crumb-button {
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.fb-crumb > .fb-crumb-menu {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .fb-crumb-menu > .fb-crumb-button {
