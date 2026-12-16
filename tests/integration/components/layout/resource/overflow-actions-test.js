@@ -95,6 +95,70 @@ module('Integration | Component | layout/resource/overflow-actions', function (h
         assert.dom('[data-test-overflow-actions]').hasClass('is-empty');
     });
 
+    test('very narrow, the density toggle folds last, after every button', async function (assert) {
+        this.setWidth(200);
+        await render(TEMPLATE);
+        await measured();
+
+        assert.true(folded().includes('Row density: comfortable'), `the toggle folds once every button has (${folded().join(', ')})`);
+        await click('[data-test-overflow-actions] button');
+        assert.dom('[data-test-overflow-action="Row density: comfortable"]').exists('a folded toggle is listed by its label');
+    });
+
+    test('without a density toggle only buttons fold, and a button with no name is not listed', async function (assert) {
+        this.setWidth(200);
+        await render(hbs`
+            <style>.test-controls > span.btn-wrapper > .btn { width: 70px; padding: 0; } .test-controls > .fb-overflow-actions .btn { width: 30px; padding: 0; }</style>
+            <div class="test-row" style={{this.rowStyle}}>
+                <div style="flex: 0 0 80px;"></div>
+                <div class="test-controls" style="display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; gap: 4px;">
+                    <Button @text="Import" @onClick={{fn this.ran "import"}} />
+                    <Button @text="Export" @onClick={{fn this.ran "export"}} />
+                    <Button @onClick={{fn this.ran "nameless"}} />
+                    <Layout::Resource::OverflowActions />
+                </div>
+            </div>
+        `);
+        await measured();
+
+        assert.strictEqual(
+            folded()[folded().length - 1],
+            null,
+            `the nameless button, last, folds first (${JSON.stringify(folded())}; controls ${find('.test-controls').scrollWidth}/${find('.test-controls').clientWidth}, ${findAll('.test-controls > span').length} wrappers)`
+        );
+        assert.notOk(folded().includes('Row density: comfortable'));
+        await click('[data-test-overflow-actions] button');
+        assert.deepEqual(
+            menuLabels(),
+            folded().filter((label) => label !== null),
+            'it has no entry in the menu'
+        );
+    });
+
+    test('removed before its first measure, nothing is left to run', async function (assert) {
+        // Hold the frame its first measure waits for, so it is still pending when it goes.
+        const { requestAnimationFrame: request, cancelAnimationFrame: cancel } = window;
+        const cancelled = [];
+        window.requestAnimationFrame = () => 4242;
+        window.cancelAnimationFrame = (id) => cancelled.push(id);
+        try {
+            this.setWidth(200);
+            this.set('show', true);
+            await render(hbs`{{#if this.show}}<div class="test-row" style={{this.rowStyle}}><div class="test-controls"><Layout::Resource::OverflowActions /></div></div>{{/if}}`);
+            // Two real frames: the resize observer's first report asks again, and finds a frame already asked for.
+            for (let frame = 0; frame < 2; frame++) {
+                await new Promise((resolve) => request.call(window, resolve));
+            }
+            this.set('show', false);
+            await settled();
+        } finally {
+            Object.assign(window, { requestAnimationFrame: request, cancelAnimationFrame: cancel });
+        }
+
+        assert.true(cancelled.includes(4242), 'the pending frame is cancelled');
+        assert.dom('[data-test-overflow-actions]').doesNotExist();
+    });
+
     test('labelOf names a control by its text, its label, its title or its icon', function (assert) {
         const make = (html) => {
             const div = document.createElement('div');
@@ -111,5 +175,6 @@ module('Integration | Component | layout/resource/overflow-actions', function (h
         assert.strictEqual(make('<span><button title="Sync"></button></span>'), 'Sync');
         assert.strictEqual(make('<span><button><svg data-icon="arrows-rotate"></svg></button></span>'), 'Arrows rotate');
         assert.strictEqual(make('<span></span>'), null);
+        assert.strictEqual(make('<span><button><svg></svg></button></span>'), null, 'an icon without a name names nothing');
     });
 });
