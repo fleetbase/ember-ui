@@ -39,7 +39,7 @@
                     @doubleClickZoom={{false}}
                     as |layers|
                 >
-                    <layers.tile @url={{this.tileSourceUrl}} @attribution={{this.tileAttribution}} />
+                    <layers.themed-tile @source={{@tileSource}} @theme={{or this.mapTheme @mapTheme}} />
                 </LeafletMap>
                 <div class="coordinates-input-zoom-controls {{@zoomControlClass}}">
                     <div class="coordinates-input-zoom-controls-container {{@zoomControlContainerClass}}">

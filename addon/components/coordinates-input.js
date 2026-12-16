@@ -9,7 +9,8 @@ import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 import { registerDestructor } from '@ember/destroyable';
-import leafletTileSource, { DEFAULT_TILE_URL, DEFAULT_TILE_ATTRIBUTION } from '../utils/leaflet-tile-source';
+import { getOwner } from '@ember/application';
+import { registerThemedTileLayer } from '../instance-initializers/register-leaflet-themed-tile-layer';
 
 const DEFAULT_LATITUDE = 1.3521;
 const DEFAULT_LONGITUDE = 103.8198;
@@ -25,8 +26,8 @@ export default class CoordinatesInputComponent extends Component {
     @tracked mapLat;
     @tracked mapLng;
     @tracked lookupQuery;
-    // The constructor assigns each of these — directly, or through setInitialMapCoordinates and
-    // changeTileSource — before anything reads it.
+    // The constructor assigns each of these — directly, or through setInitialMapCoordinates —
+    // before anything reads it.
     /* istanbul ignore next */
     @tracked isLoading = false;
     /* istanbul ignore next */
@@ -34,12 +35,13 @@ export default class CoordinatesInputComponent extends Component {
     /* istanbul ignore next */
     @tracked isInitialMoveEnded = false;
     /* istanbul ignore next */
-    @tracked tileSourceUrl = DEFAULT_TILE_URL;
-    tileAttribution = DEFAULT_TILE_ATTRIBUTION;
-    /* istanbul ignore next */
-    @tracked mapTheme = 'light';
-    /* istanbul ignore next */
     @tracked disabled = false;
+
+    /**
+     * 'dark' when `@darkMode` asks for it; otherwise `@mapTheme`, then the tile settings'
+     * own theme, and then the console theme decide (see the themed tile layer).
+     */
+    mapTheme;
 
     /**
      * Constructor for CoordinatesInputComponent. Sets initial map coordinates and values.
@@ -49,7 +51,8 @@ export default class CoordinatesInputComponent extends Component {
         super(...arguments);
         this.setInitialMapCoordinates();
         this.setInitialValueFromPoint(value);
-        this.changeTileSource(darkMode ? 'dark' : 'light');
+        this.mapTheme = darkMode ? 'dark' : undefined;
+        registerThemedTileLayer(getOwner(this));
         this.zoom = zoom;
         this.zoomControl = zoomControl;
         this.disabled = disabled;
@@ -57,13 +60,6 @@ export default class CoordinatesInputComponent extends Component {
         if (typeof onInit === 'function') {
             onInit(this);
         }
-    }
-
-    // The only caller is the constructor, which passes 'dark' or 'light'.
-    changeTileSource(/* istanbul ignore next */ sourceUrl = null) {
-        const { theme, url } = leafletTileSource(sourceUrl);
-        this.mapTheme = theme;
-        this.tileSourceUrl = url;
     }
 
     /**
