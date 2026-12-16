@@ -221,8 +221,11 @@ body[data-theme]:has(.fb-canvas) .form-select:hover:not(:disabled, :focus) {
     border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
 }
 
-/* The 2px focus border: the 1px border plus a 1px inset, so nothing moves. */
+/* The 2px focus border: the 1px border plus a 1px inset, so nothing moves.
+   input.form-input is named so this matches the field rule above, which outranks a bare
+   .form-input:focus and kept a focused text input on its hairline. */
 body[data-theme]:has(.fb-canvas) .form-input:focus,
+body[data-theme]:has(.fb-canvas) input.form-input:focus,
 body[data-theme]:has(.fb-canvas) .form-select:focus,
 body[data-theme]:has(.fb-canvas) .form-select.ember-power-select-trigger--active {
     border-color: var(--fb-accent);
@@ -231,6 +234,7 @@ body[data-theme]:has(.fb-canvas) .form-select.ember-power-select-trigger--active
 }
 
 body[data-theme]:has(.fb-canvas) .form-input:disabled,
+body[data-theme]:has(.fb-canvas) input.form-input:disabled,
 body[data-theme]:has(.fb-canvas) .form-select:disabled {
     background-color: var(--fb-subtle);
     color: var(--fb-muted);
