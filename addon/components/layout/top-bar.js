@@ -24,7 +24,9 @@ export const THEMES = Object.freeze([
  *
  * Arguments:
  * - `@environment` — label for the environment chip (no chip without it);
- *   `@environmentTone` is `ok` (default), `warn` or `info`.
+ *   `@environmentTone` is `ok` (default), `warn` or `info`. While test mode
+ *   (the `sandbox` service) is on, the chip reads "Test mode" in the warn tone
+ *   with an Exit button, and a thin band runs along the top of the window.
  * - `@onAction(name, ...params)` — the same callback the classic header's menus
  *   use, called with `switchOrganization`, `createOrJoinOrg`,
  *   `changeTimezone` and `invalidateSession`. (`showKeyboardShortcuts` and
@@ -92,6 +94,7 @@ export default class LayoutTopBarComponent extends Component {
     @service theme;
     @service docsPanel;
     @service shell;
+    @service sandbox;
 
     /** The submenu open beside the account menu: `language`, `timezone` or null. */
     @tracked picker = null;
@@ -114,6 +117,21 @@ export default class LayoutTopBarComponent extends Component {
 
     get environmentTone() {
         return this.args.environmentTone || 'ok';
+    }
+
+    /** Whether the console shows sandbox (test) data: the account menu switches it. */
+    get isSandbox() {
+        return this.sandbox?.isEnabled === true;
+    }
+
+    /** Whether test mode is being switched (the windows reload). */
+    get isSwitchingSandbox() {
+        return this.sandbox?.toggle?.isRunning === true;
+    }
+
+    /** Where the test-mode band goes: the body, so the bar's glass can't contain it. */
+    get bandDestination() {
+        return document.body;
     }
 
     get companyInitial() {
@@ -281,6 +299,12 @@ export default class LayoutTopBarComponent extends Component {
         } else {
             this.theme.setTheme(value);
         }
+    }
+
+    /** The account menu's Test mode switch, and the chip's Exit. */
+    @action toggleSandbox(enabled) {
+        if (this.isSwitchingSandbox) return;
+        return this.sandbox.toggle.perform(typeof enabled === 'boolean' ? enabled : !this.isSandbox);
     }
 
     @action openDocs(menu) {

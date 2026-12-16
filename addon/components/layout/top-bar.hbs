@@ -12,7 +12,15 @@
         <Layout::NotificationPanel @onClickNotification={{@onClickNotification}} />
         <ChatTray @variant="card" />
     </div>
-    {{#if @environment}}
+    {{#if this.isSandbox}}
+        <span class="fb-env-chip is-warn fb-sandbox-chip" role="status" title="You’re viewing sandbox data, not live data" data-test-sandbox-chip>
+            <span class="fb-env-chip-dot" aria-hidden="true"></span>Test mode
+            <button type="button" class="fb-sandbox-chip-exit" disabled={{this.isSwitchingSandbox}} {{on "click" (fn this.toggleSandbox false)}}>Exit</button>
+        </span>
+        {{#in-element this.bandDestination insertBefore=null}}
+            <div class="fb-sandbox-band" aria-hidden="true"></div>
+        {{/in-element}}
+    {{else if @environment}}
         <span class="fb-env-chip is-{{this.environmentTone}}"><span class="fb-env-chip-dot" aria-hidden="true"></span>{{@environment}}</span>
     {{/if}}
     <Layout::ChromeMenu
@@ -131,6 +139,23 @@
                             {{/each}}
                         </div>
                     </div>
+                    {{! A menuitemcheckbox in a group (ARIA 1.2), like the rows above; its icon is aria-hidden. }}
+                    {{! template-lint-disable require-context-role require-presentational-children }}
+                    <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        class="fb-account-row fb-account-sandbox"
+                        aria-checked={{if this.isSandbox "true" "false"}}
+                        aria-busy={{if this.isSwitchingSandbox "true" "false"}}
+                        title="Show sandbox data across the console instead of live data"
+                        data-account-row="sandbox"
+                        {{on "click" this.toggleSandbox}}
+                    >
+                        <FaIcon @icon="flask" class="fb-account-row-icon" aria-hidden="true" />
+                        <span class="fb-account-row-label">Test mode</span>
+                        <span class="fb-account-row-value">{{if this.isSandbox "Sandbox data" "Live data"}}</span>
+                        <span class="fb-switch-track" aria-hidden="true"></span>
+                    </button>
                 </div>
                 <ul class="fb-account-section fb-account-links" role="group" aria-label="Help">
                     <li role="none"><button
