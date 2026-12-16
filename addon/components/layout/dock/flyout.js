@@ -12,9 +12,6 @@ export const COLLAPSED_STORAGE_KEY = 'fb-dock-flyout-collapsed';
 /** How long a module's record counts are reused when the server gives no `ttl`, in ms. */
 export const COUNT_TTL = 60 * 1000;
 
-/** Sections open on a module's first visit: the first two (C2_Nav: Operations and Resources). */
-export const OPEN_BY_DEFAULT = 2;
-
 /**
  * Record counts by the URL that gives them, shared by every flyout:
  * `{ counts, at, ttl, pending }`. A module answers every page's count in one
@@ -182,8 +179,8 @@ export default class LayoutDockFlyoutComponent extends Component {
                 opensElsewhere: Boolean(item.route) && !item.external,
             }));
             const key = group.title || `#${index}`;
-            const holdsCurrent = items.some((page) => page.isCurrent);
-            const foldedByUser = key in folded ? folded[key] : index >= OPEN_BY_DEFAULT && !holdsCurrent;
+            // Every section starts open; one the user folds (or opens again) stays that way for the module.
+            const foldedByUser = Boolean(folded[key]);
             return { key, title: group.title, items, isOpen: searching || !group.title || !foldedByUser };
         });
     }

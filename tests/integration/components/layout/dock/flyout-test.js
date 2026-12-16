@@ -179,7 +179,7 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
             );
         });
 
-        test('the first two sections are open, the rest folded, and a fold is remembered', async function (assert) {
+        test('every section starts open, and a fold or reopen is remembered', async function (assert) {
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
 
             assert.deepEqual(
@@ -187,25 +187,28 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
                 [
                     ['Operations', 'true'],
                     ['Resources', 'true'],
-                    ['Maintenance', 'false'],
-                    ['Settings', 'false'],
+                    ['Maintenance', 'true'],
+                    ['Settings', 'true'],
                 ]
             );
-            assert.deepEqual(pageTitles(), ['Orders', 'Drivers'], 'a folded section hides its pages');
+            assert.deepEqual(pageTitles(), ['Orders', 'Drivers', 'Work orders', 'Routing'], 'every section shows its pages');
 
             await click('[data-flyout-group="Maintenance"]');
             await click('[data-flyout-group="Operations"]');
-            assert.deepEqual(pageTitles(), ['Drivers', 'Work orders']);
+            assert.deepEqual(pageTitles(), ['Drivers', 'Routing'], 'a folded section hides its pages');
 
+            await click('[data-flyout-group="Maintenance"]');
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
-            assert.deepEqual(pageTitles(), ['Drivers', 'Work orders'], 'remembered for the module');
+            assert.deepEqual(pageTitles(), ['Drivers', 'Work orders', 'Routing'], 'remembered for the module');
             assert.deepEqual(JSON.parse(window.localStorage.getItem(COLLAPSED_STORAGE_KEY))['fleet-ops'], { Maintenance: false, Operations: true });
         });
 
-        test('the section holding the current page opens, and a search opens them all', async function (assert) {
+        test('the current page is marked, and a search opens folded sections', async function (assert) {
             this.router.currentRouteName = 'console.fleet-ops.settings.routing';
+            window.localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify({ 'fleet-ops': { Maintenance: true } }));
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
             assert.dom('[data-flyout-group="Settings"]').hasAttribute('aria-expanded', 'true');
+            assert.dom('[data-flyout-group="Maintenance"]').hasAttribute('aria-expanded', 'false');
             assert.dom('.fb-dock-flyout-page.is-current').hasText('Routing 3');
 
             await fillIn('.fb-dock-flyout-filter-input', 'or');
@@ -214,25 +217,25 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
 
         test('a page shows its own count or its model’s, from one request for the whole module', async function (assert) {
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
-            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 3);
             assert.deepEqual(
                 findAll('.fb-dock-flyout-page').map((page) => page.querySelector('[data-flyout-count]')?.textContent.trim() ?? null),
-                ['57', '0'],
-                'zero is a count too'
+                ['57', '0', null, '3'],
+                'zero is a count too, and a page with no count shows none'
             );
             assert.deepEqual(this.requests, [COUNTS_URL], 'one request answers every page');
 
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{false}} />`);
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
             await click('[data-flyout-group="Maintenance"]');
-            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 3);
             assert.deepEqual(this.requests, [COUNTS_URL], 'reopening the menu asks for nothing while the counts are fresh');
         });
 
         test('the counts are asked for again only once they expire, and a failure is not retried at once', async function (assert) {
             this.countsResponse = { counts: { order: 5 }, ttl: 0.05 };
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
-            await waitUntil(() => findAll('[data-flyout-count]').length === 1);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
             assert.strictEqual(this.requests.length, 1);
 
             await new Promise((resolve) => setTimeout(resolve, 80));
@@ -241,14 +244,15 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
             await waitUntil(() => this.requests.length === 2);
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
             assert.strictEqual(this.requests.length, 2, 'a failed request waits out the default minute');
-            await waitUntil(() => findAll('[data-flyout-count]').length === 1);
+            await waitUntil(() => findAll('[data-flyout-count]').length === 2);
             assert.dom('[data-flyout-count]').hasText('5', 'the last counts stay shown');
         });
 
         test('without a fetch service or a counts URL nothing is asked for', async function (assert) {
             this.owner.unregister('service:fetch');
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
-            assert.dom('[data-flyout-count]').exists({ count: 0 }, 'no counts for Orders and Drivers');
+            assert.dom('[data-flyout-count]').exists({ count: 1 }, 'no counts for Orders and Drivers');
+            assert.dom('[data-flyout-count]').hasText('3', 'only the page that carries its own count');
             assert.deepEqual(this.requests, []);
         });
 
