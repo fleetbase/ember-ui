@@ -195,6 +195,60 @@ export function moduleColor(item) {
     return token ? `var(--fb-mod-${token})` : null;
 }
 
+/**
+ * The module (a header menu item) a page belongs to: the item whose route is the
+ * page's route or an ancestor of it, else whose URL starts the page's URL (a split
+ * pane knows only its URL). The longest match wins, so a nested module beats its parent.
+ * Shortcuts are skipped. Null when no module owns the page.
+ */
+export function moduleForPage(universe, router, { route, url } = {}) {
+    const path = typeof url === 'string' ? url.split(/[?#]/)[0] : null;
+    let best = null;
+    let bestLength = 0;
+    for (const item of universe?.headerMenuItems ?? []) {
+        if (!item?.route || item._isShortcut) {
+            continue;
+        }
+        let length = 0;
+        if (typeof route === 'string' && (route === item.route || route.startsWith(`${item.route}.`))) {
+            length = item.route.length;
+        } else if (path && !route) {
+            const prefix = moduleUrl(router, item.route);
+            if (prefix && (path === prefix || path.startsWith(`${prefix}/`))) {
+                length = prefix.length;
+            }
+        }
+        if (length > bestLength) {
+            best = item;
+            bestLength = length;
+        }
+    }
+    return best;
+}
+
+function moduleUrl(router, route) {
+    try {
+        return router?.urlFor?.(route) ?? null;
+    } catch (_) {
+        return null;
+    }
+}
+
+/** What a taskbar tab shows for its module: its dock icon, tinted with its colour. */
+export function moduleMark(item) {
+    if (!item) {
+        return null;
+    }
+    return {
+        title: item.title,
+        icon: item.icon || 'circle-dot',
+        iconPrefix: item.iconPrefix,
+        iconComponent: item.iconComponent,
+        iconComponentOptions: item.iconComponentOptions,
+        color: moduleColor(item),
+    };
+}
+
 export function dockEntry(item, index, { lockedIds = [], modifierKey = modifierKeyLabel() } = {}) {
     const status = item.status ? { tone: normalizeTone(item.status.tone), text: item.status.text } : null;
     const shortcut = item.shortcut || (index < 9 ? `${modifierKey}${index + 1}` : null);

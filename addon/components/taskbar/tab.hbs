@@ -1,4 +1,4 @@
-{{! template-lint-disable require-context-role }}
+{{! template-lint-disable require-context-role require-presentational-children }}
 {{! The role="tab" element's tablist is in Layout::Taskbar; this wrapper only carries the close button beside it. }}
 <div
     class="fb-taskbar-tab
@@ -12,7 +12,7 @@
         {{if @dropSide (concat 'is-drop-' @dropSide)}}"
     data-tab-id={{@tab.id}}
     draggable={{if @tab.pinned false true}}
-    {{set-css-var "--fb-module-color" @tab.color}}
+    {{set-css-var "--fb-module-color" this.color}}
     {{on "auxclick" this.onAuxClick}}
     {{on "mousedown" this.onMouseDown}}
     {{on "dragstart" this.onDragStart}}
@@ -37,13 +37,33 @@
             <span class="fb-taskbar-tab-home" aria-hidden="true"></span>
             <span class="fb-sr-only">Home:</span>
         {{else}}
-            <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+            {{#if this.module}}
+                <span class="fb-taskbar-tab-icon" aria-hidden="true" {{set-css-var "--fb-mark-color" this.module.color}}>
+                    {{#if this.module.iconComponent}}
+                        {{component (lazy-engine-component this.module.iconComponent) options=this.module.iconComponentOptions}}
+                    {{else}}
+                        <FaIcon @icon={{this.module.icon}} @prefix={{this.module.iconPrefix}} @fixedWidth={{true}} />
+                    {{/if}}
+                </span>
+            {{else}}
+                <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+            {{/if}}
         {{/if}}
         <span class="fb-taskbar-tab-title">{{this.title}}</span>
         {{#if this.splitTitle}}
             {{! A split view (C2): the second page's name after the tab's own. }}
             <span class="fb-taskbar-tab-split" aria-hidden="true">⧉</span>
-            <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+            {{#if this.splitModule}}
+                <span class="fb-taskbar-tab-icon" aria-hidden="true" {{set-css-var "--fb-mark-color" this.splitModule.color}}>
+                    {{#if this.splitModule.iconComponent}}
+                        {{component (lazy-engine-component this.splitModule.iconComponent) options=this.splitModule.iconComponentOptions}}
+                    {{else}}
+                        <FaIcon @icon={{this.splitModule.icon}} @prefix={{this.splitModule.iconPrefix}} @fixedWidth={{true}} />
+                    {{/if}}
+                </span>
+            {{else}}
+                <span class="fb-taskbar-tab-dot" aria-hidden="true"></span>
+            {{/if}}
             <span class="fb-taskbar-tab-title" data-test-taskbar-tab-split>{{this.splitTitle}}</span>
             <span class="fb-sr-only">, split with {{this.splitTitle}}</span>
         {{/if}}

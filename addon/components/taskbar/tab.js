@@ -1,13 +1,17 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
+import { inject as service } from '@ember/service';
+import { moduleForPage, moduleMark } from '../../utils/shell';
 
 /**
  * `Taskbar::Tab` — one workspace tab in `Layout::Taskbar`.
  *
  * `@tab` is a workspace tab: `{ id, title, color, badge, status, pinned, window }`
  * (status `live`, `warn` or null). A tab is a window (D): a minimized one has
- * a dashed outline. The module colour tints the dot and, on the
+ * a dashed outline. Its module's dock icon (and a split page's) marks which
+ * module the page belongs to; a page no module owns gets a dot. The module
+ * colour tints the mark and, on the
  * active tab, the fill and outline. A pinned tab has no close button and
  * cannot be dragged.
  *
@@ -18,7 +22,26 @@ import { guidFor } from '@ember/object/internals';
  * `@dropSide` (`before` / `after`) style it.
  */
 export default class TaskbarTabComponent extends Component {
+    @service universe;
+    @service router;
     id = guidFor(this);
+
+    /** The module the tab's page belongs to, as its mark: `{ title, icon, …, color }` or null. */
+    get module() {
+        const { route, url } = this.args.tab ?? {};
+        return moduleMark(moduleForPage(this.universe, this.router, { route, url }));
+    }
+
+    /** The split page's module mark, if the tab is split. */
+    get splitModule() {
+        const split = this.args.tab?.split;
+        return split ? moduleMark(moduleForPage(this.universe, this.router, { url: split.url })) : null;
+    }
+
+    /** The tab's own colour, else its module's (a token), else the accent (the CSS default). */
+    get color() {
+        return this.args.tab?.color || this.module?.color || null;
+    }
 
     get tabId() {
         return `${this.id}-tab`;

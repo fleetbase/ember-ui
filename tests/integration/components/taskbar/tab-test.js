@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
 
 module('Integration | Component | taskbar/tab', function (hooks) {
     setupRenderingTest(hooks);
@@ -132,5 +133,73 @@ module('Integration | Component | taskbar/tab', function (hooks) {
         this.set('tab', { ...this.tab, split: null });
         assert.dom('.fb-taskbar-tab-split').doesNotExist();
         assert.dom('[role="tab"]').hasAttribute('title', 'Orders · Map');
+    });
+
+    module('the module mark', function (hooks) {
+        hooks.beforeEach(function () {
+            const items = [
+                { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops', icon: 'route' },
+                { id: 'fleet-ops-orders', title: 'Orders', route: 'console.fleet-ops.operations', icon: 'box', _isShortcut: true },
+                { id: 'ledger', title: 'Ledger', route: 'console.ledger', icon: 'book', iconPrefix: 'fas', color: '#16a34a' },
+            ];
+            this.owner.unregister('service:universe');
+            this.owner.register(
+                'service:universe',
+                class extends Service {
+                    headerMenuItems = items;
+                }
+            );
+            const router = this.owner.lookup('service:router');
+            this.savedUrlFor = router.urlFor;
+            router.urlFor = (route) => {
+                if (route === 'console.ledger') {
+                    return '/ledger';
+                }
+                if (route === 'console.fleet-ops') {
+                    return '/fleet-ops';
+                }
+                throw new Error(`no route ${route}`);
+            };
+        });
+
+        hooks.afterEach(function () {
+            this.owner.lookup('service:router').urlFor = this.savedUrlFor;
+        });
+
+        test('a tab shows its module’s dock icon in the module’s colour, instead of a dot', async function (assert) {
+            this.tab = { id: 'orders', title: 'Orders', route: 'console.fleet-ops.operations.orders.index' };
+            await render(hbs`<Taskbar::Tab @tab={{this.tab}} />`);
+            assert.dom('.fb-taskbar-tab-main > .fb-taskbar-tab-dot').doesNotExist();
+            assert.dom('.fb-taskbar-tab-icon').exists({ count: 1 }).hasAttribute('aria-hidden', 'true');
+            assert.dom('.fb-taskbar-tab-icon svg').hasClass('fa-route', 'the module, not the shortcut that also matches');
+            assert.strictEqual(
+                document.querySelector('.fb-taskbar-tab').style.getPropertyValue('--fb-module-color'),
+                'var(--fb-mod-fleet-ops)',
+                'a module without its own colour takes its token'
+            );
+
+            this.set('tab', { ...this.tab, color: '#2563eb' });
+            assert.strictEqual(document.querySelector('.fb-taskbar-tab').style.getPropertyValue('--fb-module-color'), '#2563eb', 'the tab’s own colour wins');
+        });
+
+        test('a split page gets its own module’s mark from its URL', async function (assert) {
+            this.tab = { id: 'orders', title: 'Orders', route: 'console.fleet-ops.operations.orders.index', split: { url: '/ledger/invoices?page=2', title: 'Invoices' } };
+            await render(hbs`<Taskbar::Tab @tab={{this.tab}} />`);
+            assert.dom('.fb-taskbar-tab-icon').exists({ count: 2 });
+            const marks = [...document.querySelectorAll('.fb-taskbar-tab-icon')];
+            assert.dom(marks[1].querySelector('svg')).hasClass('fa-book');
+            assert.strictEqual(marks[1].style.getPropertyValue('--fb-mark-color'), '#16a34a');
+
+            this.set('tab', { ...this.tab, split: { url: '/somewhere/else', title: 'Elsewhere' } });
+            assert.dom('.fb-taskbar-tab-icon').exists({ count: 1 });
+            assert.dom('.fb-taskbar-tab-dot').exists({ count: 1 }, 'a page no module owns keeps the dot');
+        });
+
+        test('a page no module owns keeps the dot', async function (assert) {
+            this.tab = { id: 'x', title: 'Account', route: 'console.account.index' };
+            await render(hbs`<Taskbar::Tab @tab={{this.tab}} />`);
+            assert.dom('.fb-taskbar-tab-icon').doesNotExist();
+            assert.dom('.fb-taskbar-tab-dot').exists({ count: 1 });
+        });
     });
 });

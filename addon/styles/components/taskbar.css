@@ -238,6 +238,25 @@
     background-color: var(--fb-module-color);
 }
 
+/* The module a tab's page belongs to: its dock icon, in the module's colour. */
+.fb-taskbar-tab-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: var(--fb-mark-color, var(--fb-module-color));
+    font-size: 12px;
+    line-height: 1;
+}
+
+.fb-taskbar-tab-icon > svg,
+.fb-taskbar-tab-icon > img {
+    max-width: 14px;
+    max-height: 14px;
+}
+
 /* Its page is on its way: a sweep along the tab's foot, in its module's colour (the window bar has the same). */
 .fb-taskbar-tab.is-loading::after {
     content: '';
