@@ -116,6 +116,39 @@
     --fb-mod-developers: #7c3aed;
     --fb-mod-extensions: #0d9488;
     --fb-module-on: #ffffff;
+
+    /* Badge tones: text, tint and dot/icon colour for each status family a
+       Badge can take (components/badge.css). ok/warn/critical/info reuse the
+       status tokens above for text and tint; the rest are extra hues so
+       statuses keep telling apart. Text is >= 4.5:1 on its tint. */
+    --fb-neutral: #374151;
+    --fb-neutral-subtle: #f1f3f6;
+    --fb-neutral-dot: #9ca3af;
+    --fb-ok-dot: #22c55e;
+    --fb-warn-dot: #f59e0b;
+    --fb-critical-dot: #ef4444;
+    --fb-info-dot: #3b82f6;
+    --fb-hue-emerald: #065f46;
+    --fb-hue-emerald-subtle: #d1fae5;
+    --fb-hue-emerald-dot: #10b981;
+    --fb-hue-sky: #075985;
+    --fb-hue-sky-subtle: #e0f2fe;
+    --fb-hue-sky-dot: #0ea5e9;
+    --fb-hue-cyan: #155e75;
+    --fb-hue-cyan-subtle: #cffafe;
+    --fb-hue-cyan-dot: #06b6d4;
+    --fb-hue-indigo: #3730a3;
+    --fb-hue-indigo-subtle: #e0e7ff;
+    --fb-hue-indigo-dot: #6366f1;
+    --fb-hue-violet: #5b21b6;
+    --fb-hue-violet-subtle: #ede9fe;
+    --fb-hue-violet-dot: #8b5cf6;
+    --fb-hue-orange: #9a3412;
+    --fb-hue-orange-subtle: #ffedd5;
+    --fb-hue-orange-dot: #f97316;
+    --fb-hue-slate: #334155;
+    --fb-hue-slate-subtle: #e2e8f0;
+    --fb-hue-slate-dot: #64748b;
 }
 
 [data-theme='dark'] {
@@ -204,6 +237,35 @@
     --fb-mod-developers: #c4b5fd;
     --fb-mod-extensions: #2dd4bf;
     --fb-module-on: #0b1220;
+
+    --fb-neutral: #e5e7eb;
+    --fb-neutral-subtle: #1f2937;
+    --fb-neutral-dot: #9ca3af;
+    --fb-ok-dot: #4ade80;
+    --fb-warn-dot: #fbbf24;
+    --fb-critical-dot: #f87171;
+    --fb-info-dot: #60a5fa;
+    --fb-hue-emerald: #a7f3d0;
+    --fb-hue-emerald-subtle: #022c22;
+    --fb-hue-emerald-dot: #34d399;
+    --fb-hue-sky: #bae6fd;
+    --fb-hue-sky-subtle: #082f49;
+    --fb-hue-sky-dot: #38bdf8;
+    --fb-hue-cyan: #a5f3fc;
+    --fb-hue-cyan-subtle: #083344;
+    --fb-hue-cyan-dot: #22d3ee;
+    --fb-hue-indigo: #c7d2fe;
+    --fb-hue-indigo-subtle: #1e1b4b;
+    --fb-hue-indigo-dot: #818cf8;
+    --fb-hue-violet: #ddd6fe;
+    --fb-hue-violet-subtle: #2e1065;
+    --fb-hue-violet-dot: #a78bfa;
+    --fb-hue-orange: #fed7aa;
+    --fb-hue-orange-subtle: #431407;
+    --fb-hue-orange-dot: #fb923c;
+    --fb-hue-slate: #e2e8f0;
+    --fb-hue-slate-subtle: #1e293b;
+    --fb-hue-slate-dot: #94a3b8;
 }
 
 /* Theme-independent: geometry is the same in both themes. */

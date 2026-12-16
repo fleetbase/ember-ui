@@ -1186,17 +1186,6 @@ body[data-theme='light'] .details-wrapper .next-content-panel-wrapper .next-cont
     max-height: 1.75rem;
 }
 
-body[data-theme='light']
-    .next-content-panel-wrapper
-    .next-content-panel-container
-    .next-content-panel
-    > .next-content-panel-header
-    .next-content-panel-header-right
-    .status-badge.info-status-badge
-    > span {
-    @apply bg-blue-500 border border-blue-600;
-}
-
 /* .next-content-panel-wrapper .next-content-panel-container .next-content-panel.next-content-panel-is-closed > .next-content-panel-header,
 .next-content-panel-wrapper .next-content-panel-container .next-content-panel.cp-is-closed > .next-content-panel-header {
     @apply rounded-md;
