@@ -962,3 +962,54 @@ body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic:hover:not(:disabl
     background-color: var(--fb-subtle);
     color: var(--fb-text);
 }
+
+/* ── Info blocks (InfoBlock) ───────────────────────────────────────────
+   A notice in a page: the status token's tint, a hairline of its colour and
+   its text, in both themes, in place of the saturated blue/yellow/red/green
+   fills (a dark-brown warning in a light window). A button in one is filled
+   with the tone's colour. */
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block {
+    --fb-info-block-fg: var(--fb-info);
+    --fb-info-block-bg: var(--fb-info-subtle);
+    border: 1px solid color-mix(in srgb, var(--fb-info-block-fg) 28%, transparent);
+    border-radius: 9px;
+    background-color: var(--fb-info-block-bg);
+    color: var(--fb-info-block-fg);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.warning {
+    --fb-info-block-fg: var(--fb-warn);
+    --fb-info-block-bg: var(--fb-warn-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.danger {
+    --fb-info-block-fg: var(--fb-critical);
+    --fb-info-block-bg: var(--fb-critical-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.success {
+    --fb-info-block-fg: var(--fb-ok);
+    --fb-info-block-bg: var(--fb-ok-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block :is(.ui-input-info-block-text, .ui-input-info-block-text span, .ui-input-info-block-text p, svg):not(.btn, .btn *) {
+    color: var(--fb-info-block-fg);
+}
+
+/* Outranks the theme files' info-block button rules, which name the whole chain. */
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn,
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn :is(span, svg) {
+    border-color: transparent;
+    background-color: var(--fb-info-block-fg);
+    color: var(--fb-info-block-bg);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn :is(span, svg) {
+    background-color: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--fb-info-block-fg) 86%, var(--fb-info-block-bg));
+}
