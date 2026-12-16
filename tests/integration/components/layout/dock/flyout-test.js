@@ -4,7 +4,7 @@ import { render, click, fillIn, focus, triggerKeyEvent, findAll, waitUntil } fro
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { COLLAPSED_STORAGE_KEY, resetFlyoutCounts } from '@fleetbase/ember-ui/components/layout/dock/flyout';
-import { setupShellStubs, stubModulePages } from '../../../../helpers/shell-stubs';
+import { setupShellStubs, stubModulePages, withoutService } from '../../../../helpers/shell-stubs';
 
 function pageTitles() {
     return findAll('.fb-dock-flyout-page-title').map((title) => title.textContent.trim());
@@ -288,6 +288,7 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
         });
 
         test('without a workspace there is nothing to open beside, so no actions or key hints', async function (assert) {
+            withoutService(this.owner, 'workspace');
             await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
             assert.dom('[data-flyout-open]').doesNotExist();
             assert.dom('.fb-dock-flyout-footer').doesNotExist();

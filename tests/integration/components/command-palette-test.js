@@ -2,7 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, focus, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import { setupShellStubs, stubHeaderMenuItems, stubModulePages } from '../../helpers/shell-stubs';
+import { setupShellStubs, stubHeaderMenuItems, stubModulePages, withoutService } from '../../helpers/shell-stubs';
 import { navigationProvider, PILL_GAP } from '@fleetbase/ember-ui/components/command-palette';
 import { WorkspaceStub } from '../../helpers/workspace-stub';
 
@@ -467,7 +467,7 @@ module('Integration | Component | command-palette', function (hooks) {
         });
 
         test('without the workspace service it navigates the current tab', async function (assert) {
-            this.owner.unregister('service:workspace');
+            withoutService(this.owner, 'workspace');
             await render(hbs`<CommandPalette @providers={{array this.newTabProvider}} @includeNavigation={{false}} />`);
             this.palette.openInNewTab('mixed');
             await settled();
@@ -540,7 +540,7 @@ module('Integration | Component | command-palette', function (hooks) {
         });
 
         test('without a workspace that splits, Shift+Enter just opens', async function (assert) {
-            this.owner.unregister('service:workspace');
+            withoutService(this.owner, 'workspace');
             await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
             this.palette.open();
             await settled();
@@ -631,7 +631,7 @@ module('Integration | Component | command-palette', function (hooks) {
         });
 
         test('without a workspace that splits, rows have no "⧉ Beside"', async function (assert) {
-            this.owner.unregister('service:workspace');
+            withoutService(this.owner, 'workspace');
             await render(hbs`<CommandPalette @providers={{array this.splitProvider}} @includeNavigation={{false}} />`);
             this.palette.open();
             await settled();
@@ -647,7 +647,7 @@ module('Integration | Component | command-palette', function (hooks) {
             this.palette.close();
             await settled();
 
-            this.owner.unregister('service:workspace');
+            withoutService(this.owner, 'workspace');
             await triggerKeyEvent(document, 'keydown', '\\', { ctrlKey: true });
             assert.false(this.palette.isOpen, 'nothing to split with');
         });

@@ -2,7 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, findAll, find, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import { setupShellStubs } from '../../../helpers/shell-stubs';
+import { setupShellStubs, setupWithoutServices } from '../../../helpers/shell-stubs';
 import { setupWorkspaceStub } from '../../../helpers/workspace-stub';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 
@@ -16,6 +16,7 @@ module('Integration | Component | layout/context-bar', function (hooks) {
 
     module('without the context-bar service', function (hooks) {
         setupShellStubs(hooks);
+        setupWithoutServices(hooks, 'context-bar');
 
         test('it renders the logo, the classic mount points and nothing else', async function (assert) {
             await render(hbs`<Layout::ContextBar class="extra"><span class="yielded">y</span></Layout::ContextBar>`);

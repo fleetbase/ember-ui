@@ -5,7 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import { run } from '@ember/runloop';
 import { setupShellTheme, eachShellTheme, setShellTheme } from '@fleetbase/ember-ui/test-support';
 import { taskbarState } from '@fleetbase/ember-ui/utils/taskbar';
-import { setupShellStubs } from '../../../helpers/shell-stubs';
+import { setupShellStubs, withoutService } from '../../../helpers/shell-stubs';
 import { WorkspaceStub } from '../../../helpers/workspace-stub';
 
 const TAB = '.fb-taskbar-tab';
@@ -612,6 +612,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
 
     module('degrading', function () {
         test('without the workspace service it keeps parked panels, status and the pager', async function (assert) {
+            withoutService(this.owner, 'workspace');
             this.owner.lookup('service:resource-context-panel').parked = [{ id: 'p1', title: 'CEN-01' }];
             run(() => taskbarState.addPagerSource({ meta: { current_page: 1, last_page: 1, from: 1, to: 3, total: 3 } }));
             await render(hbs`<Layout::Taskbar @env="Production" />`);

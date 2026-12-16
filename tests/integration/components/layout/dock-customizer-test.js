@@ -2,7 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, triggerEvent, triggerKeyEvent, fillIn, findAll, find, focus } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import { setupShellStubs } from '../../../helpers/shell-stubs';
+import { setupShellStubs, setupWithoutServices } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
 
 const ROW = (id) => `[data-dock-row="${id}"]`;
@@ -27,6 +27,7 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
 
     module('without the dock service', function (hooks) {
         setupShellStubs(hooks);
+        setupWithoutServices(hooks, 'dock');
 
         test('it explains that modules need a newer Fleetbase and keeps the behaviour toggles', async function (assert) {
             await render(hbs`<Layout::DockCustomizer @onClose={{this.onClose}} />`);
@@ -35,7 +36,7 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
             assert.dom('[data-dock-row]').doesNotExist();
             assert.dom('.fb-dock-customizer-role').doesNotExist();
             assert.dom('.fb-dock-customizer-reset').doesNotExist();
-            assert.dom('.fb-switch').exists({ count: 3 });
+            assert.dom('.fb-switch').exists({ count: 4 });
 
             await click('.fb-dock-customizer-done');
             assert.strictEqual(this.closes, 1, 'Done just closes');
@@ -200,11 +201,21 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
             assert.dom('[data-preference="openOnHover"]').hasAttribute('aria-checked', 'true');
             assert.dom('[data-preference="pinRail"]').hasAttribute('aria-checked', 'true');
 
-            await click('[role="radiogroup"][aria-label="Position"] [role="radio"]:nth-of-type(3)');
+            await click('[role="radiogroup"][aria-label="Position"] [role="radio"]:nth-of-type(2)');
+            await click('[data-preference="autoHide"]');
             await click('[role="radiogroup"][aria-label="Size"] [role="radio"]:nth-of-type(1)');
-            assert.dom('[role="radiogroup"][aria-label="Position"] [aria-checked="true"]').hasText('Auto-hide');
+            assert.dom('[role="radiogroup"][aria-label="Position"] [aria-checked="true"]').hasText('Right');
+            assert.dom('[data-preference="autoHide"]').hasAttribute('aria-checked', 'true', 'auto-hide is its own switch beside Left | Right');
             assert.dom('[role="radiogroup"][aria-label="Size"] [aria-checked="true"]').hasText('Compact');
-            assert.deepEqual(this.preferences.toJSON(), { showBadges: false, openOnHover: true, pinRail: true, position: 'auto-hide', size: 'compact' });
+            assert.deepEqual(this.preferences.toJSON(), {
+                showBadges: false,
+                openOnHover: true,
+                pinRail: true,
+                position: 'right',
+                autoHide: true,
+                size: 'compact',
+                settingsRail: 'open',
+            });
         });
 
         test('"Reset to company default" appears when the dock can reset, and reloads the draft', async function (assert) {

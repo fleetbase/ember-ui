@@ -8,8 +8,8 @@ import { hbs } from 'ember-cli-htmlbars';
  *
  * `dock` and `context-bar` are being added to ember-core alongside these
  * components; ember-ui depends on a published ember-core that may not have
- * them, so the tests register these stubs (and test the fallbacks by leaving
- * them out). The router is stubbed so navigation can be observed without the
+ * them, so the tests register these stubs (and test the fallbacks with
+ * `withoutService`, since a linked ember-core resolves its own). The router is stubbed so navigation can be observed without the
  * dummy app having the console's routes.
  */
 export class RouterStub extends Service {
@@ -171,6 +171,29 @@ export function setupShellStubs(hooks, { dock = false, contextBar = false } = {}
             this.owner.register('service:context-bar', ContextBarStub);
         }
         this.router = this.owner.lookup('service:router');
+    });
+}
+
+/**
+ * Makes `name` an absent service: `owner.lookup('service:<name>')` answers
+ * `null`, as it answers `undefined` in a host that has no such service.
+ *
+ * `owner.unregister` alone does not do it — the resolver still finds the
+ * service ember-core (or this addon) ships in its app tree — so the name is
+ * registered as `null` instead, which the registry caches and returns without
+ * asking the resolver.
+ */
+export function withoutService(owner, name) {
+    owner.unregister(`service:${name}`);
+    owner.register(`service:${name}`, null, { instantiate: false });
+}
+
+/** `withoutService` for each name, before each test of the module. */
+export function setupWithoutServices(hooks, ...names) {
+    hooks.beforeEach(function () {
+        for (const name of names) {
+            withoutService(this.owner, name);
+        }
     });
 }
 
