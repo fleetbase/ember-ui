@@ -15,7 +15,9 @@ export default class CurrencySelectComponent extends Component {
 
         let whois = this.currentUser.getOption('whois');
 
-        this.currency = this.args.currency ?? this.args.value ?? whois?.currency?.code ?? 'USD';
+        // `||`, not `??`: an empty code ('' from a user without a whois currency) falls back too.
+        // Otherwise getCurrency('') returns the whole list, which the trigger drew as a blank "-" choice.
+        this.currency = this.args.currency || this.args.value || whois?.currency?.code || 'USD';
         this.currencyData = this.args.currencyData ?? getCurrency(this.currency);
     }
 

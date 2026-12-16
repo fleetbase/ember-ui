@@ -20,6 +20,12 @@ module('Integration | Component | currency-select', function (hooks) {
         assert.dom('.ember-power-select-trigger').containsText('EUR');
     });
 
+    test('an empty @currency falls back to the default instead of a blank choice', async function (assert) {
+        await render(hbs`<CurrencySelect @currency="" />`);
+
+        assert.dom('.ember-power-select-trigger').containsText('USD');
+    });
+
     test('it defaults to the current user whois currency when available', async function (assert) {
         const currentUser = this.owner.lookup('service:current-user');
         currentUser.setOption('whois', { currency: { code: 'GBP' } });
