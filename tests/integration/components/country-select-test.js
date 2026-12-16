@@ -6,8 +6,8 @@ import { clickTrigger } from 'ember-power-select/test-support/helpers';
 import { selectChoose } from 'ember-power-select/test-support';
 
 const COUNTRIES = [
-    { name: 'Singapore', cca2: 'SG', flag: '', emoji: '🇸🇬' },
-    { name: 'United States', cca2: 'US', flag: '', emoji: '🇺🇸' },
+    { name: 'Singapore', cca2: 'SG', emoji: '🇸🇬' },
+    { name: 'United States', cca2: 'US', emoji: '🇺🇸' },
 ];
 
 module('Integration | Component | country-select', function (hooks) {
@@ -23,6 +23,7 @@ module('Integration | Component | country-select', function (hooks) {
 
         const lookupCall = this.fetch.calls.find((call) => call.args[0] === 'lookup/countries');
         assert.ok(lookupCall, 'countries were fetched');
+        assert.deepEqual(lookupCall.args[1], { columns: ['name', 'cca2', 'emoji'] }, 'without the unused flag column (~5 MB of SVG markup)');
         assert.dom('.fleetbase-power-select .ember-power-select-trigger').exists();
         assert.dom('.ember-power-select-placeholder').containsText('common.select-field');
     });

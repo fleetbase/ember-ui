@@ -45,6 +45,22 @@ class DocsPanelStub extends Service {
     }
 }
 
+class SandboxStub extends Service {
+    @tracked isEnabled = false;
+    performed = [];
+    toggle = new (class {
+        @tracked isRunning = false;
+        constructor(owner) {
+            this.owner = owner;
+        }
+        perform(enabled) {
+            this.owner.performed.push(enabled);
+            this.owner.isEnabled = enabled;
+            return Promise.resolve(enabled);
+        }
+    })(this);
+}
+
 const ORG = '.fb-top-bar-org-trigger';
 const ACCOUNT = '.fb-top-bar-account-trigger';
 
@@ -446,6 +462,73 @@ module('Integration | Component | layout/top-bar', function (hooks) {
                 assert.strictEqual(find('.fb-account-picker').offsetWidth, 280, 'the picker is 280px wide');
                 assert.strictEqual(menuElement.offsetWidth, 320, 'the menu is 320px wide');
             });
+        });
+    });
+
+    module('test mode', function (hooks) {
+        hooks.beforeEach(function () {
+            this.owner.unregister('service:sandbox');
+            this.owner.register('service:sandbox', SandboxStub);
+            this.sandbox = this.owner.lookup('service:sandbox');
+        });
+
+        hooks.afterEach(function () {
+            document.querySelectorAll('body > .fb-sandbox-band').forEach((band) => band.remove());
+        });
+
+        test('off: no chip or band, the environment chip shows, and the switch reads Live data', async function (assert) {
+            await render(hbs`<Layout::TopBar @environment="Production" />`);
+
+            assert.dom('[data-test-sandbox-chip]').doesNotExist();
+            assert.dom('.fb-sandbox-band', document.body).doesNotExist();
+            assert.dom('.fb-env-chip.is-ok').hasText('Production');
+
+            await click(ACCOUNT);
+            assert.dom('[data-account-row="sandbox"]').hasAttribute('role', 'menuitemcheckbox').hasAttribute('aria-checked', 'false').hasAttribute('aria-busy', 'false');
+            assert.dom('[data-account-row="sandbox"] .fb-account-row-label').hasText('Test mode');
+            assert.dom('[data-account-row="sandbox"] .fb-account-row-value').hasText('Live data');
+        });
+
+        test('the switch turns test mode on: a warn chip with Exit replaces the environment chip, and a band runs along the top of the page', async function (assert) {
+            await render(hbs`<Layout::TopBar @environment="Production" />`);
+            await click(ACCOUNT);
+            await click('[data-account-row="sandbox"]');
+
+            assert.deepEqual(this.sandbox.performed, [true]);
+            assert.dom('[data-test-sandbox-chip]').hasClass('is-warn').hasAttribute('role', 'status');
+            assert.dom('[data-test-sandbox-chip]').includesText('Test mode');
+            assert.dom('[data-test-sandbox-chip] .fb-sandbox-chip-exit').hasText('Exit').isNotDisabled();
+            assert.dom('.fb-env-chip.is-ok').doesNotExist('the environment chip gives way');
+            assert.strictEqual(document.querySelectorAll('body > .fb-sandbox-band').length, 1, 'the band is in the body, outside the bar');
+            assert.dom('[data-account-row="sandbox"]').hasAttribute('aria-checked', 'true');
+            assert.dom('[data-account-row="sandbox"] .fb-account-row-value').hasText('Sandbox data');
+        });
+
+        test('the switch turns it off again, and Exit turns it off', async function (assert) {
+            this.sandbox.isEnabled = true;
+            await render(hbs`<Layout::TopBar />`);
+
+            await click('[data-test-sandbox-chip] .fb-sandbox-chip-exit');
+            assert.deepEqual(this.sandbox.performed, [false], 'Exit always switches off');
+            assert.dom('[data-test-sandbox-chip]').doesNotExist();
+            assert.dom('.fb-sandbox-band', document.body).doesNotExist();
+
+            this.sandbox.isEnabled = true;
+            await click(ACCOUNT);
+            await click('[data-account-row="sandbox"]');
+            assert.deepEqual(this.sandbox.performed, [false, false], 'the switch flips what is on');
+        });
+
+        test('while it switches, Exit is disabled, the switch is busy and clicks are ignored', async function (assert) {
+            this.sandbox.isEnabled = true;
+            this.sandbox.toggle.isRunning = true;
+            await render(hbs`<Layout::TopBar />`);
+
+            assert.dom('[data-test-sandbox-chip] .fb-sandbox-chip-exit').isDisabled();
+            await click(ACCOUNT);
+            assert.dom('[data-account-row="sandbox"]').hasAttribute('aria-busy', 'true');
+            await click('[data-account-row="sandbox"]');
+            assert.deepEqual(this.sandbox.performed, [], 'not switched twice');
         });
     });
 

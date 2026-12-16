@@ -26,11 +26,8 @@ export default class CountrySelectComponent extends Component {
     /* istanbul ignore next -- the constructor is the only caller and always passes `value`. */
     @task *fetchCountries(value = null) {
         try {
-            this.countries = yield this.fetch.get(
-                'lookup/countries',
-                { columns: ['name', 'cca2', 'flag', 'emoji'] },
-                { fromCache: true, expirationInterval: 1, expirationIntervalUnit: 'week' }
-            );
+            // No `flag`: nothing reads it, and its SVG markup made the response ~5 MB.
+            this.countries = yield this.fetch.get('lookup/countries', { columns: ['name', 'cca2', 'emoji'] }, { fromCache: true, expirationInterval: 1, expirationIntervalUnit: 'week' });
             this.selected = this.findCountry(value);
         } catch (error) {
             this.countries = [];
