@@ -32,6 +32,7 @@ export class TaskbarState {
     @tracked env;
     @tracked warningsById;
     @tracked jobsById;
+    @tracked jobPanel;
 
     constructor() {
         this.reset();
@@ -44,6 +45,7 @@ export class TaskbarState {
         this.env = null;
         this.warningsById = {};
         this.jobsById = {};
+        this.jobPanel = null;
     }
 
     // ── Pager ───────────────────────────────────────────────────────────
@@ -147,6 +149,12 @@ export class TaskbarState {
      * Shows a background job's progress chip (`{ label, progress? }`, progress
      * 0–100, omitted for an indeterminate job). Returns a handle with
      * `update(changes)` and `finish()`.
+     *
+     * Jobs given a `group` (such as `Extension jobs`) share one chip that opens
+     * the group's `Taskbar::JobsPanel`, where each job can also carry a `title`,
+     * a `detail` line, `steps`, an `icon`, `actions`, `onSelect` and a `status`
+     * (`running`, `failed` or `done`); see that component. `groupNote` is the
+     * line beside the panel's heading.
      */
     startJob(id, job) {
         this.#writeJob(id, job, false);
@@ -160,8 +168,26 @@ export class TaskbarState {
     finishJob(id) {
         schedule('actions', this, () => {
             const jobs = { ...this.jobsById };
+            const group = jobs[id]?.group;
             delete jobs[id];
             this.jobsById = jobs;
+            // The group's last job gone, its panel closes, so the next job does not open it.
+            if (group && this.jobPanel === group && !Object.values(jobs).some((job) => job.group === group)) {
+                this.jobPanel = null;
+            }
+        });
+    }
+
+    /** Opens the jobs panel of a group (the chip toggles it; a job's owner may open it to show a result). */
+    openJobPanel(group) {
+        schedule('actions', this, () => {
+            this.jobPanel = group;
+        });
+    }
+
+    closeJobPanel() {
+        schedule('actions', this, () => {
+            this.jobPanel = null;
         });
     }
 

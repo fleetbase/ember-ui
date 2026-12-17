@@ -133,6 +133,41 @@ module('Unit | Utility | taskbar', function (hooks) {
         assert.deepEqual(state.jobs, []);
     });
 
+    test('the jobs panel of a group opens and closes, and closes with the last job of the group', function (assert) {
+        const { state } = this;
+        assert.strictEqual(state.jobPanel, null);
+        run(() => {
+            state.startJob('a', { label: 'A', group: 'Extension jobs' });
+            state.startJob('b', { label: 'B', group: 'Extension jobs' });
+            state.startJob('c', { label: 'C' });
+            state.openJobPanel('Extension jobs');
+        });
+        assert.strictEqual(state.jobPanel, 'Extension jobs');
+
+        run(() => state.finishJob('a'));
+        assert.strictEqual(state.jobPanel, 'Extension jobs', 'it stays open while the group has a job');
+        run(() => state.finishJob('c'));
+        assert.strictEqual(state.jobPanel, 'Extension jobs', 'a job outside the group leaves it open');
+        run(() => state.finishJob('b'));
+        assert.strictEqual(state.jobPanel, null, 'the last job of the group closes it');
+
+        run(() => {
+            state.startJob('d', { label: 'D', group: 'Exports' });
+            state.startJob('e', { label: 'E', group: 'Extension jobs' });
+            state.openJobPanel('Exports');
+            state.finishJob('e');
+        });
+        assert.strictEqual(state.jobPanel, 'Exports', 'the last job of another group leaves it open');
+
+        run(() => state.closeJobPanel());
+        assert.strictEqual(state.jobPanel, null);
+        run(() => state.finishJob('missing'));
+        assert.deepEqual(
+            state.jobs.map((job) => job.id),
+            ['d']
+        );
+    });
+
     test('resetTaskbarState and resetShellState clear the shared state', function (assert) {
         run(() => {
             taskbarState.setEnv('Staging');

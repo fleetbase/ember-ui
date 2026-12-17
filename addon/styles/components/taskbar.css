@@ -640,3 +640,313 @@
     font-weight: 700;
     content: '✓';
 }
+
+/* ── Grouped jobs (E4b): one chip per group, and the panel it opens ──── */
+.fb-taskbar-jobs {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+
+.fb-taskbar-job.is-group {
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-taskbar-job.is-group:hover,
+.fb-taskbar-job.is-group[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 30%, transparent);
+}
+
+.fb-taskbar-job.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-taskbar-job.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-taskbar-job-failed {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+    font-size: 11px;
+}
+
+.fb-jobs-panel {
+    position: absolute;
+    right: -8px;
+    bottom: calc(100% + 14px);
+    z-index: 40;
+    width: 440px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+    cursor: default;
+}
+
+.fb-jobs-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-jobs-panel-title {
+    font-weight: 600;
+}
+
+.fb-jobs-panel-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+}
+
+.fb-jobs-panel-note {
+    margin-left: auto;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-jobs-panel-list {
+    max-height: min(420px, 60vh);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.fb-jobs-panel-job {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+}
+
+.fb-jobs-panel-job + .fb-jobs-panel-job {
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-jobs-panel-job.is-failed {
+    background-color: color-mix(in srgb, var(--fb-critical-subtle) 60%, transparent);
+}
+
+.fb-jobs-panel-job.is-done {
+    background-color: color-mix(in srgb, var(--fb-ok-subtle) 60%, transparent);
+}
+
+.fb-jobs-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fb-jobs-panel-icon {
+    display: grid;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 8px;
+    background-color: var(--fb-accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    object-fit: cover;
+}
+
+.fb-jobs-panel-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fb-jobs-panel-job-title,
+.fb-jobs-panel-percent {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fb-jobs-panel-detail {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-jobs-panel-open {
+    display: inline-grid;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-jobs-panel-open:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-jobs-panel-bar {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 4px;
+    background-color: var(--fb-subtle);
+}
+
+.fb-jobs-panel-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--fb-accent);
+}
+
+.fb-jobs-panel-steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-jobs-panel-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* A step that does not fit gives way to the current one: its label ends in an ellipsis. */
+.fb-jobs-panel-step-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The rule between two steps. */
+.fb-jobs-panel-step + .fb-jobs-panel-step::before {
+    flex: 1;
+    min-width: 10px;
+    height: 1px;
+    margin-right: 0;
+    background-color: var(--fb-border);
+    content: '';
+}
+
+.fb-jobs-panel-step + .fb-jobs-panel-step {
+    flex: 1;
+}
+
+.fb-jobs-panel-dot {
+    display: grid;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    border: 1px solid var(--fb-border);
+    border-radius: 50%;
+    background-color: var(--fb-surface);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.fb-jobs-panel-step.is-done .fb-jobs-panel-dot {
+    border-color: transparent;
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-jobs-panel-step.is-current {
+    flex-shrink: 0;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fb-jobs-panel-step.is-current .fb-jobs-panel-dot {
+    border-color: transparent;
+    background-color: var(--fb-accent);
+    color: #fff;
+}
+
+.fb-jobs-panel-step.is-failed .fb-jobs-panel-dot {
+    border-color: transparent;
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-jobs-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fb-jobs-panel-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fb-jobs-panel-action:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-jobs-panel-action.is-primary {
+    border-color: transparent;
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    font-weight: 600;
+}
+
+.fb-jobs-panel-action.is-ghost {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--fb-muted);
+}
+
+.fb-jobs-panel-action.is-end {
+    margin-left: auto;
+}

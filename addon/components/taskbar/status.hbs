@@ -29,6 +29,36 @@
                 {{/if}}
             </span>
         {{/each}}
+        {{#each this.groups key="title" as |group|}}
+            <span class="fb-taskbar-jobs" data-test-taskbar-jobs={{group.title}}>
+                <button
+                    type="button"
+                    class="fb-taskbar-job is-group is-{{group.tone}}"
+                    title={{if group.single group.single.label group.title}}
+                    aria-haspopup="dialog"
+                    aria-expanded={{if group.isOpen "true" "false"}}
+                    data-test-taskbar-jobs-chip
+                    {{on "click" (fn this.togglePanel group)}}
+                >
+                    {{#if group.single}}
+                        <span class="fb-taskbar-job-label">{{group.single.label}}</span>
+                        {{#if group.single.hasProgress}}
+                            <span class="fb-taskbar-job-percent">{{group.single.percent}}%</span>
+                            <span class="fb-taskbar-job-bar" aria-hidden="true" {{set-css-var "--fb-job-progress" group.single.width}}></span>
+                        {{/if}}
+                    {{else}}
+                        <FaIcon @icon="download" @size="xs" aria-hidden="true" />
+                        <span class="fb-taskbar-job-label">{{group.jobs.length}} jobs</span>
+                        {{#if group.failed}}
+                            <span class="fb-taskbar-job-failed" title="{{group.failed}} failed" data-test-taskbar-jobs-failed>{{group.failed}}</span>
+                        {{/if}}
+                    {{/if}}
+                </button>
+                {{#if group.isOpen}}
+                    <Taskbar::JobsPanel @title={{group.title}} @note={{group.note}} @jobs={{group.jobs}} @onClose={{this.closePanel}} />
+                {{/if}}
+            </span>
+        {{/each}}
         {{#if @env}}
             <span class="fb-taskbar-env">{{@env}}</span>
         {{/if}}

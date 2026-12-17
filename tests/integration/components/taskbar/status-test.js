@@ -1,12 +1,17 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, find } from '@ember/test-helpers';
+import { render, find, click, settled, triggerKeyEvent } from '@ember/test-helpers';
+import { run } from '@ember/runloop';
+import { taskbarState, resetTaskbarState } from '@fleetbase/ember-ui/utils/taskbar';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellTheme, eachShellTheme, setShellTheme } from '@fleetbase/ember-ui/test-support';
 
 module('Integration | Component | taskbar/status', function (hooks) {
     setupRenderingTest(hooks);
     setupShellTheme(hooks);
+    hooks.afterEach(function () {
+        resetTaskbarState();
+    });
 
     test('with nothing to show it renders nothing', async function (assert) {
         await render(hbs`<Taskbar::Status @warnings={{(array)}} @jobs={{(array)}} />`);
@@ -51,6 +56,62 @@ module('Integration | Component | taskbar/status', function (hooks) {
 
         this.set('live', false);
         assert.dom('.fb-taskbar-live').hasClass('is-offline').hasText('Offline');
+    });
+
+    test('grouped jobs share one chip that opens their panel', async function (assert) {
+        this.jobs = [
+            { id: 'a', label: 'Installing Samsara', progress: 33.6, group: 'Extension jobs', groupNote: 'You can keep working' },
+            { id: 'x', label: 'Exporting' },
+        ];
+        await render(hbs`<Taskbar::Status @jobs={{this.jobs}} />`);
+
+        assert.dom('.fb-taskbar-job:not(.is-group)').hasText('Exporting', 'a job without a group keeps its own chip');
+        const chip = '[data-test-taskbar-jobs="Extension jobs"] [data-test-taskbar-jobs-chip]';
+        assert.dom(chip).hasClass('is-info').hasAttribute('aria-expanded', 'false').hasAttribute('title', 'Installing Samsara');
+        assert.dom(`${chip} .fb-taskbar-job-label`).hasText('Installing Samsara', 'one job: the chip is the job');
+        assert.dom(`${chip} .fb-taskbar-job-percent`).hasText('34%');
+        assert.strictEqual(find(`${chip} .fb-taskbar-job-bar`).style.getPropertyValue('--fb-job-progress'), '34%');
+        assert.dom('[data-test-jobs-panel]').doesNotExist();
+
+        await click(chip);
+        assert.strictEqual(taskbarState.jobPanel, 'Extension jobs');
+        assert.dom(chip).hasAttribute('aria-expanded', 'true');
+        assert.dom('[data-test-jobs-panel] .fb-jobs-panel-title').hasText('Extension jobs');
+        assert.dom('.fb-jobs-panel-note').hasText('You can keep working');
+
+        await click(chip);
+        assert.dom('[data-test-jobs-panel]').doesNotExist('the chip toggles it');
+
+        await click(chip);
+        await triggerKeyEvent('[data-test-jobs-panel]', 'keydown', 'Escape');
+        assert.dom('[data-test-jobs-panel]').doesNotExist('Escape closes it');
+
+        this.set('jobs', [
+            { id: 'a', label: 'Installing Samsara', progress: 34, group: 'Extension jobs' },
+            { id: 'b', label: 'Valhalla failed', status: 'failed', group: 'Extension jobs' },
+            { id: 'c', label: 'Updating Ledger', group: 'Extension jobs' },
+        ]);
+        assert.dom(chip).hasClass('is-critical').hasAttribute('title', 'Extension jobs');
+        assert.dom(`${chip} .fb-taskbar-job-label`).hasText('3 jobs');
+        assert.dom(`${chip} [data-test-taskbar-jobs-failed]`).hasText('1');
+        await click(chip);
+        assert.dom('.fb-jobs-panel-note').doesNotExist('no job gave a note');
+        assert.dom('[data-test-jobs-panel-count]').hasText('3');
+
+        this.set('jobs', [
+            { id: 'a', label: 'Ledger is ready', status: 'done', progress: 100, group: 'Extension jobs' },
+            { id: 'b', label: 'Pallet is ready', status: 'done', group: 'Extension jobs' },
+        ]);
+        assert.dom(chip).hasClass('is-ok');
+        assert.dom(`${chip} [data-test-taskbar-jobs-failed]`).doesNotExist();
+
+        this.set('jobs', [{ id: 'b', label: 'Valhalla failed', status: 'failed', progress: 20, group: 'Extension jobs' }]);
+        assert.dom(chip).hasClass('is-critical');
+        assert.dom(`${chip} .fb-taskbar-job-percent`).doesNotExist('a failed job shows no percent');
+
+        run(() => taskbarState.openJobPanel('Other'));
+        await settled();
+        assert.dom('[data-test-jobs-panel]').doesNotExist('the panel of another group is not this one');
     });
 
     test('the version shows on its own, with one leading v', async function (assert) {

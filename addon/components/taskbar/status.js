@@ -1,5 +1,7 @@
 import Component from '@glimmer/component';
+import { action } from '@ember/object';
 import { normalizeTone } from '../../utils/shell';
+import { taskbarState } from '../../utils/taskbar';
 
 /**
  * `Taskbar::Status` — the taskbar's readouts: realtime connection, warnings
@@ -8,7 +10,10 @@ import { normalizeTone } from '../../utils/shell';
  * - `@live`: true shows "Live", false "Offline", null/undefined nothing.
  * - `@warnings`: `[{ text, tone = 'warn', title? }]`, tone `warn`, `error`, `info` or `ok`.
  * - `@jobs`: `[{ id, label, progress? }]`; progress 0–100, or none for an
- *   indeterminate job ("Installing… 62%").
+ *   indeterminate job ("Installing… 62%"). Jobs with a `group` share one chip
+ *   (the job itself while it is the only one, else "3 jobs" with how many
+ *   failed) that opens the group's `Taskbar::JobsPanel` (E4b), wherever the
+ *   page is; which panel is open is `taskbarState.jobPanel`.
  * - `@env`: the environment label, such as "Production".
  * - `@version`: the console version, shown as "v0.8.3" (a leading "v" is kept, not doubled).
  *
@@ -23,12 +28,52 @@ export default class TaskbarStatusComponent extends Component {
         return (this.args.warnings ?? []).map((warning) => ({ ...warning, tone: normalizeTone(warning.tone ?? 'warn') }));
     }
 
-    get jobs() {
+    get allJobs() {
         return (this.args.jobs ?? []).map((job) => {
-            const hasProgress = typeof job.progress === 'number' && !Number.isNaN(job.progress);
+            const hasProgress = job.status !== 'failed' && job.status !== 'done' && typeof job.progress === 'number' && !Number.isNaN(job.progress);
             const percent = hasProgress ? Math.round(Math.min(100, Math.max(0, job.progress))) : null;
             return { ...job, hasProgress, percent, width: hasProgress ? `${percent}%` : null };
         });
+    }
+
+    /** Jobs on chips of their own. */
+    get jobs() {
+        return this.allJobs.filter((job) => !job.group);
+    }
+
+    /** Grouped jobs, one chip and panel per group, in the order the groups first appear. */
+    get groups() {
+        const groups = new Map();
+        for (const job of this.allJobs.filter((entry) => entry.group)) {
+            if (!groups.has(job.group)) {
+                groups.set(job.group, []);
+            }
+            groups.get(job.group).push(job);
+        }
+        return [...groups.entries()].map(([title, jobs]) => {
+            const failed = jobs.filter((job) => job.status === 'failed').length;
+            return {
+                title,
+                jobs,
+                note: jobs.find((job) => job.groupNote)?.groupNote ?? null,
+                single: jobs.length === 1 ? jobs[0] : null,
+                failed,
+                tone: jobs.every((job) => job.status === 'done') ? 'ok' : failed ? 'critical' : 'info',
+                isOpen: taskbarState.jobPanel === title,
+            };
+        });
+    }
+
+    @action togglePanel(group) {
+        if (group.isOpen) {
+            taskbarState.closeJobPanel();
+        } else {
+            taskbarState.openJobPanel(group.title);
+        }
+    }
+
+    @action closePanel() {
+        taskbarState.closeJobPanel();
     }
 
     get versionLabel() {
@@ -39,6 +84,6 @@ export default class TaskbarStatusComponent extends Component {
     }
 
     get hasContent() {
-        return this.showLive || this.warnings.length > 0 || this.jobs.length > 0 || Boolean(this.args.env) || Boolean(this.args.version);
+        return this.showLive || this.warnings.length > 0 || this.allJobs.length > 0 || Boolean(this.args.env) || Boolean(this.args.version);
     }
 }
