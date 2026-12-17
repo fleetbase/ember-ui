@@ -25,15 +25,15 @@ module('Unit | Utility | settings-page', function (hooks) {
     test('registerSettingsScope: routes outside a module become settings pages with the scope’s pages; the nearest scope wins', function (assert) {
         const profile = { title: 'Profile', route: 'console.account.index' };
         const undoAccount = registerSettingsScope('console.account', { title: 'Account', color: '#111', pages: () => [profile] });
-        const undoAuth = registerSettingsScope('console.account.auth', { title: 'Sign-in', pages: [profile] });
+        const undoAuth = registerSettingsScope('console.account.auth', { title: 'Sign-in', heading: 'Sign-in and security', pages: [profile] });
         const undoEmpty = registerSettingsScope('console.empty', { pages: () => null });
 
         assert.true(isSettingsRoute('console.account.index'));
         assert.true(isSettingsRoute('console.account'));
         assert.false(isSettingsRoute('console.accounting'), 'a segment, not a prefix');
-        assert.deepEqual(settingsScopeOf('console.account.index'), { route: 'console.account', title: 'Account', color: '#111', pages: [profile] });
-        assert.deepEqual(settingsScopeOf('console.account.auth'), { route: 'console.account.auth', title: 'Sign-in', color: null, pages: [profile] }, 'pages may be a list');
-        assert.deepEqual(settingsScopeOf('console.empty.index'), { route: 'console.empty', title: '', color: null, pages: [] });
+        assert.deepEqual(settingsScopeOf('console.account.index'), { route: 'console.account', title: 'Account', color: '#111', heading: null, pages: [profile] });
+        assert.deepEqual(settingsScopeOf('console.account.auth'), { route: 'console.account.auth', title: 'Sign-in', color: null, heading: 'Sign-in and security', pages: [profile] }, 'pages may be a list; a heading names the rail');
+        assert.deepEqual(settingsScopeOf('console.empty.index'), { route: 'console.empty', title: '', color: null, heading: null, pages: [] });
         assert.strictEqual(settingsScopeOf('console.fleet-ops.settings'), null);
         assert.strictEqual(settingsScopeOf(null), null);
 

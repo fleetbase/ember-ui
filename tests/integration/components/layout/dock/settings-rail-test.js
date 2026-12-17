@@ -37,6 +37,24 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         assert.dom('.fb-settings-rail-search-input').hasAttribute('placeholder', 'Find a setting').hasAttribute('aria-label', 'Find a setting');
     });
 
+    test('a scope may name its rail; pages may carry a badge, toned or not, unless they are edited', async function (assert) {
+        this.entry = { title: 'System admin', heading: 'System admin' };
+        this.pages = [
+            { id: 'hub', title: 'Settings Hub', route: 'console.fleet-ops.settings.index', badge: { count: 2, tone: 'crit', title: '2 checks need attention' } },
+            { id: 'routing', title: 'Routing', route: 'console.fleet-ops.settings.routing', badge: { count: 12 } },
+            { id: 'map', title: 'Map', route: 'console.fleet-ops.settings.map', badge: { count: '!', tone: 'warn' } },
+        ];
+        this.owner.lookup('service:settings-draft').mark('console.fleet-ops.settings.map', 'Style');
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);
+
+        assert.dom('.fb-settings-rail-title').hasText('System admin', 'the heading, not "System admin settings"');
+        assert.dom('nav.fb-settings-rail').hasAttribute('aria-label', 'System admin');
+        assert.dom('[data-settings-page="console.fleet-ops.settings.index"] [data-test-settings-rail-badge]').hasText('2').hasClass('is-crit').hasAttribute('title', '2 checks need attention');
+        assert.dom('[data-settings-page="console.fleet-ops.settings.routing"] [data-test-settings-rail-badge]').hasText('12').doesNotHaveClass('is-crit').doesNotHaveClass('is-warn');
+        assert.dom('[data-settings-page="console.fleet-ops.settings.map"] [data-test-settings-rail-badge]').doesNotExist('Edited wins');
+        assert.dom('[data-settings-page="console.fleet-ops.settings.map"] .fb-settings-rail-tag').hasText('Edited');
+    });
+
     test('pages with unsaved changes are tagged Edited', async function (assert) {
         const draft = this.owner.lookup('service:settings-draft');
         await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);

@@ -125,7 +125,7 @@ export default class LayoutWindowComponent extends Component {
             this.docsPanel.close();
             return;
         }
-        this.docsPanel.open(windowDocsFor(this.router.currentRouteName), { title: `${this.title} guide`, source: 'window-bar' });
+        this.docsPanel.open(windowDocsFor(this.router.currentRouteName, this.router.currentRoute), { title: `${this.title} guide`, source: 'window-bar' });
     }
 
     constructor() {

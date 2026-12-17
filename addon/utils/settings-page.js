@@ -19,6 +19,7 @@ const scopes = new Map();
  * @param {Object} scope
  * @param {String} scope.title The rail's heading, e.g. "Account" ("Account settings")
  * @param {String} [scope.color] The rail's stripe
+ * @param {String} [scope.heading] The rail's heading in place of "<title> settings" (System admin's is "System admin")
  * @param {Function|Array} scope.pages Menu items (`title`, `route`, `icon`, `group`,
  *   and `slug`/`view` for a `*.virtual` route), or a function returning them, read on every render
  * @returns {Function} Undoes the registration
@@ -51,7 +52,7 @@ function scopeEntry(routeName) {
  * pages read now, or null.
  *
  * @param {String} routeName
- * @returns {{route: String, title: String, color: String, pages: Array}|null}
+ * @returns {{route: String, title: String, color: String, heading: String, pages: Array}|null}
  */
 export function settingsScopeOf(routeName) {
     const found = scopeEntry(routeName);
@@ -59,8 +60,8 @@ export function settingsScopeOf(routeName) {
         return null;
     }
 
-    const { title = '', color = null, pages } = found.scope;
-    return { route: found.route, title, color, pages: (typeof pages === 'function' ? pages() : pages) || [] };
+    const { title = '', color = null, heading = null, pages } = found.scope;
+    return { route: found.route, title, color, heading, pages: (typeof pages === 'function' ? pages() : pages) || [] };
 }
 
 /** Whether `routeName` is a settings page: it has a `settings` segment, or is in a registered settings scope. */

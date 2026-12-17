@@ -69,6 +69,12 @@
                             <span class="fb-settings-rail-page-title">{{page.title}}</span>
                             {{#if page.isEdited}}
                                 <span class="fb-settings-rail-tag">Edited</span>
+                            {{else if page.item.badge}}
+                                <span
+                                    class="fb-settings-rail-badge {{if page.item.badge.tone (concat 'is-' page.item.badge.tone)}}"
+                                    title={{page.item.badge.title}}
+                                    data-test-settings-rail-badge
+                                >{{page.item.badge.count}}</span>
                             {{/if}}
                         {{/unless}}
                     </button>

@@ -252,6 +252,35 @@
     font-weight: 600;
 }
 
+/* A page's badge: a count, muted; "info", "warn" and "crit" for something to look at. */
+.fb-settings-rail-badge {
+    flex: none;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.fb-settings-rail-badge.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-settings-rail-badge.is-crit {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-settings-rail-badge.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
 .fb-settings-rail-empty {
     padding: 8px 10px;
     color: var(--fb-muted);

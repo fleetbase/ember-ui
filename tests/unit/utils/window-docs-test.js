@@ -20,6 +20,23 @@ module('Unit | Utility | window-docs', function (hooks) {
         assert.strictEqual(windowDocsFor(undefined), null);
     });
 
+    test('a registration may be a function of the current route, asked with its route info', function (assert) {
+        const asked = [];
+        registerWindowDocs('console.admin', (routeInfo) => {
+            asked.push(routeInfo);
+            return routeInfo?.queryParams?.view === 'users' ? 'platform/identity-and-access/users' : null;
+        });
+        const users = { name: 'console.admin.virtual', queryParams: { view: 'users' } };
+
+        assert.strictEqual(windowDocsFor('console.admin.virtual', users), 'platform/identity-and-access/users', 'the page’s own');
+        assert.strictEqual(windowDocsFor('console.admin.virtual', { queryParams: { view: 'audit-log' } }), null, 'a page without a guide');
+        assert.strictEqual(windowDocsFor('console.admin.index'), null, 'no route info');
+        assert.deepEqual(asked, [users, { queryParams: { view: 'audit-log' } }, null]);
+
+        registerWindowDocs('console.admin.index', () => undefined);
+        assert.strictEqual(windowDocsFor('console.admin.index'), null, 'an undefined answer is none');
+    });
+
     test('a registration needs both a route and a slug; reset forgets them all', function (assert) {
         registerWindowDocs('console.iam', null);
         registerWindowDocs(null, 'iam/overview');

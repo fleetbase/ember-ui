@@ -12,7 +12,8 @@ import { activateItem, isItemActive, moveFocus } from '../../../utils/shell';
  * It names the module's settings, filters the pages from its search field,
  * lists them under their groups (`group` on a page, e.g. "Operations") with
  * their icons, marks the current one and tags those with unsaved changes
- * ("Edited", from the `settings-draft` service).
+ * ("Edited", from the `settings-draft` service). A page may carry a badge
+ * (`badge: { count, tone?: 'info'|'warn'|'crit', title? }`): a count, or "!" for a problem.
  *
  * Settings outside a module (`registerSettingsScope`, e.g. the account) come
  * without `@onShowModule`: the rail has no way back to a module menu then.
@@ -30,8 +31,9 @@ export default class LayoutDockSettingsRailComponent extends Component {
         return this.dockPreferences.settingsRail === 'collapsed';
     }
 
+    /** "Fleet-Ops settings"; a settings scope may name its rail itself (`heading`, e.g. "System admin"). */
     get title() {
-        return `${this.args.entry?.title ?? ''} settings`.trim();
+        return this.args.entry?.heading || `${this.args.entry?.title ?? ''} settings`.trim();
     }
 
     get pages() {
