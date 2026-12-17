@@ -19,8 +19,16 @@ import { windowControlsSlot } from '../../../utils/window-controls';
  * `fb-window-tool is-icon` (a square ghost button), `fb-window-tool is-primary`,
  * `fb-window-segment` with `fb-window-segment-option` buttons (a segmented
  * control), and `fb-window-label` (a bold label, e.g. the date).
+ *
+ * `@align="end"` sets them at the right, just before Split (a page switch such
+ * as Discover | Library) instead of after the title.
  */
 export default class LayoutWindowControlsComponent extends Component {
+    /** Whether the controls sit at the bar's right, beside Split. */
+    get isEnd() {
+        return this.args.align === 'end';
+    }
+
     get target() {
         return windowControlsSlot(getOwner(this)).element;
     }

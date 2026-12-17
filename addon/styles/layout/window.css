@@ -336,6 +336,24 @@
     background: var(--fb-border);
 }
 
+/* `@align="end"`: the controls sit at the right, just before Split. The bar's
+   (or pane header's) spacer gives way to an auto margin, and the rule moves to
+   their right, between them and the window's own actions. */
+:has(> .fb-window-overflow .fb-window-controls-group.is-end) > .fb-window-spacer,
+:has(> .fb-window-overflow .fb-window-controls-group.is-end) > .fb-pane-header-spacer {
+    display: none;
+}
+
+.fb-window-overflow:has(.fb-window-controls-group.is-end) > .fb-window-controls,
+.fb-window-overflow.is-folded:has(.fb-window-controls-group.is-end) {
+    margin-left: auto;
+}
+
+.fb-window-overflow:has(.fb-window-controls-group.is-end) > .fb-window-controls::before {
+    order: 1;
+    margin: 0 4px 0 8px;
+}
+
 .fb-window-overflow.is-folded {
     position: relative;
     display: flex;

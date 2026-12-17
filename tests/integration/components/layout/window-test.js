@@ -205,6 +205,58 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('[data-test-today]').doesNotExist();
     });
 
+    test('controls with @align="end" sit at the right of the bar, just before Split, with the rule between them', async function (assert) {
+        this.set('claims', true);
+        await render(hbs`
+            <div class="area" style="position: relative; width: 1000px; height: 600px">
+                <Layout::Window>
+                    <div class="page" {{window-claim this.claims}}>
+                        <Layout::Window::Controls @label="Store" @align="end">
+                            <button type="button" class="fb-window-tool" data-test-switch>Library</button>
+                        </Layout::Window::Controls>
+                    </div>
+                </Layout::Window>
+            </div>
+        `);
+
+        assert.dom('[data-test-window-controls-group]').hasClass('is-end');
+        const bar = find('[data-test-window-bar]');
+        const title = find('[data-test-window-title]').getBoundingClientRect();
+        const group = find('[data-test-window-controls-group]').getBoundingClientRect();
+        assert.strictEqual(getComputedStyle(bar.querySelector('.fb-window-spacer')).display, 'none', "the auto margin takes the spacer's place");
+        assert.true(group.left - title.right > 300, 'far from the title');
+        const actions = [...bar.querySelectorAll('.fb-window-action, .fb-window-control')].filter((el) => el.getBoundingClientRect().width > 0);
+        assert.true(actions.length > 0, 'the bar has window actions');
+        assert.true(
+            actions.every((el) => el.getBoundingClientRect().left >= group.right),
+            'before every window action'
+        );
+        assert.true(actions[0].getBoundingClientRect().left - group.right < 30, 'right beside the first of them');
+        assert.strictEqual(getComputedStyle(find('[data-test-window-controls]'), '::before').order, '1', 'the rule follows them');
+    });
+
+    test('controls without @align stay after the title', async function (assert) {
+        this.set('claims', true);
+        await render(hbs`
+            <div class="area" style="position: relative; width: 1000px; height: 600px">
+                <Layout::Window>
+                    <div class="page" {{window-claim this.claims}}>
+                        <Layout::Window::Controls><button type="button" class="fb-window-tool">Today</button></Layout::Window::Controls>
+                    </div>
+                </Layout::Window>
+            </div>
+        `);
+
+        assert.dom('[data-test-window-controls-group]').doesNotHaveClass('is-end');
+        assert.notStrictEqual(getComputedStyle(find('[data-test-window-bar] .fb-window-spacer')).display, 'none', 'the spacer still pushes the window actions right');
+    });
+
+    test('in place, @align="end" still marks the group', async function (assert) {
+        await render(hbs`<Layout::Window::Controls @inPlace={{true}} @align="end"><span>Switch</span></Layout::Window::Controls>`);
+
+        assert.dom('[data-test-window-controls-group]').hasClass('is-in-place').hasClass('is-end');
+    });
+
     test('where they do not fit beside the title they fold into ⋯, which opens them as a menu and closes on Escape or when the focus leaves', async function (assert) {
         this.set('claims', true);
         this.set('width', 420);
