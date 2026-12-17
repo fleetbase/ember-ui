@@ -139,6 +139,14 @@ export default class LayoutCanvasSplitComponent extends Component {
         this.bootError = null;
 
         try {
+            // Boot once this render has finished, not inside it: the pane's instance builds its own
+            // services as it boots (ember-intl sets its locale in its constructor), and a tracked
+            // value set within the render that called `did-insert` is an assertion in development.
+            await Promise.resolve();
+            /* istanbul ignore if -- a pane torn down in the same tick it rendered */
+            if (this.isDestroying || this.isDestroyed) {
+                return;
+            }
             const boot = this.args.boot ?? bootSplitPane;
             // A split saved before its page said what it opens as here (a map page as its table, say).
             const url = this.workspace?.splitUrlFor?.(this.split.url) ?? this.split.url;
