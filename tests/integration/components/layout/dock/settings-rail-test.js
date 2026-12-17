@@ -49,7 +49,11 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
 
         assert.dom('.fb-settings-rail-title').hasText('System admin', 'the heading, not "System admin settings"');
         assert.dom('nav.fb-settings-rail').hasAttribute('aria-label', 'System admin');
-        assert.dom('[data-settings-page="console.fleet-ops.settings.index"] [data-test-settings-rail-badge]').hasText('2').hasClass('is-crit').hasAttribute('title', '2 checks need attention');
+        assert
+            .dom('[data-settings-page="console.fleet-ops.settings.index"] [data-test-settings-rail-badge]')
+            .hasText('2')
+            .hasClass('is-crit')
+            .hasAttribute('title', '2 checks need attention');
         assert.dom('[data-settings-page="console.fleet-ops.settings.routing"] [data-test-settings-rail-badge]').hasText('12').doesNotHaveClass('is-crit').doesNotHaveClass('is-warn');
         assert.dom('[data-settings-page="console.fleet-ops.settings.map"] [data-test-settings-rail-badge]').doesNotExist('Edited wins');
         assert.dom('[data-settings-page="console.fleet-ops.settings.map"] .fb-settings-rail-tag').hasText('Edited');

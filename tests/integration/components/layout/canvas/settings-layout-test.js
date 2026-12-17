@@ -4,6 +4,7 @@ import { find, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, stubModulePages } from '../../../../helpers/shell-stubs';
 import { setupShellTheme, renderShell, eachShellTheme, shellToken } from '@fleetbase/ember-ui/test-support';
+import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
 
 // Test-only geometry is applied from JS: templates may not carry inline styles.
 function applyStyle(element, styles) {
@@ -85,6 +86,16 @@ module('Integration | Component | layout/canvas settings pages (B1)', function (
         assert.dom('.fb-canvas').doesNotHaveClass('is-settings-page');
         assert.dom('.fb-settings-rail').doesNotExist();
         assert.dom('[data-test-settings-bar]').doesNotExist();
+    });
+
+    test('a scope whose pages keep their own save bars is a settings page without the unsaved-changes bar', async function (assert) {
+        const undo = registerSettingsScope('console.admin', { title: 'System admin', ownSaveBar: true, pages: [{ title: 'Users', route: 'console.admin.users' }] });
+        this.router.currentRouteName = 'console.admin.users';
+        await renderShell(SETTINGS_PAGE);
+
+        assert.dom('.fb-canvas').hasClass('is-settings-page');
+        assert.dom('[data-test-settings-bar]').doesNotExist();
+        undo();
     });
 
     eachShellTheme((theme) => {

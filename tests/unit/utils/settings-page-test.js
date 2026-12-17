@@ -1,7 +1,16 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import { setOwner } from '@ember/application';
-import { currentRouteController, isSettingsRoute, registerSettingsScope, settingsActions, settingsFieldOf, settingsPages, settingsScopeOf } from '@fleetbase/ember-ui/utils/settings-page';
+import {
+    currentRouteController,
+    hasOwnSaveBar,
+    isSettingsRoute,
+    registerSettingsScope,
+    settingsActions,
+    settingsFieldOf,
+    settingsPages,
+    settingsScopeOf,
+} from '@fleetbase/ember-ui/utils/settings-page';
 
 function element(html) {
     const host = document.createElement('div');
@@ -32,7 +41,11 @@ module('Unit | Utility | settings-page', function (hooks) {
         assert.true(isSettingsRoute('console.account'));
         assert.false(isSettingsRoute('console.accounting'), 'a segment, not a prefix');
         assert.deepEqual(settingsScopeOf('console.account.index'), { route: 'console.account', title: 'Account', color: '#111', heading: null, pages: [profile] });
-        assert.deepEqual(settingsScopeOf('console.account.auth'), { route: 'console.account.auth', title: 'Sign-in', color: null, heading: 'Sign-in and security', pages: [profile] }, 'pages may be a list; a heading names the rail');
+        assert.deepEqual(
+            settingsScopeOf('console.account.auth'),
+            { route: 'console.account.auth', title: 'Sign-in', color: null, heading: 'Sign-in and security', pages: [profile] },
+            'pages may be a list; a heading names the rail'
+        );
         assert.deepEqual(settingsScopeOf('console.empty.index'), { route: 'console.empty', title: '', color: null, heading: null, pages: [] });
         assert.strictEqual(settingsScopeOf('console.fleet-ops.settings'), null);
         assert.strictEqual(settingsScopeOf(null), null);
@@ -49,6 +62,19 @@ module('Unit | Utility | settings-page', function (hooks) {
         registerSettingsScope(null, {})();
         registerSettingsScope('console.nothing')();
         assert.false(isSettingsRoute('console.nothing'), 'nothing registers without a route and a scope');
+    });
+
+    test('hasOwnSaveBar: a scope whose pages keep their own save bars, and only it', function (assert) {
+        const undoAdmin = registerSettingsScope('console.admin', { title: 'System admin', ownSaveBar: true, pages: [] });
+        const undoAccount = registerSettingsScope('console.account', { title: 'Account', pages: [] });
+
+        assert.true(hasOwnSaveBar('console.admin.virtual'));
+        assert.false(hasOwnSaveBar('console.account.index'), 'a scope without it');
+        assert.false(hasOwnSaveBar('console.fleet-ops.settings.routing'), 'a module’s settings');
+        assert.false(hasOwnSaveBar(null));
+
+        undoAdmin();
+        undoAccount();
     });
 
     test('settingsPages: the settings items across a module’s groups', function (assert) {

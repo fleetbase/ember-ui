@@ -20,6 +20,7 @@ const scopes = new Map();
  * @param {String} scope.title The rail's heading, e.g. "Account" ("Account settings")
  * @param {String} [scope.color] The rail's stripe
  * @param {String} [scope.heading] The rail's heading in place of "<title> settings" (System admin's is "System admin")
+ * @param {Boolean} [scope.ownSaveBar] Its pages keep their own save bars: the canvas shows no unsaved-changes bar for them
  * @param {Function|Array} scope.pages Menu items (`title`, `route`, `icon`, `group`,
  *   and `slug`/`view` for a `*.virtual` route), or a function returning them, read on every render
  * @returns {Function} Undoes the registration
@@ -62,6 +63,11 @@ export function settingsScopeOf(routeName) {
 
     const { title = '', color = null, heading = null, pages } = found.scope;
     return { route: found.route, title, color, heading, pages: (typeof pages === 'function' ? pages() : pages) || [] };
+}
+
+/** Whether `routeName` is in a settings scope whose pages keep their own save bars (`ownSaveBar`). */
+export function hasOwnSaveBar(routeName) {
+    return scopeEntry(routeName)?.scope.ownSaveBar === true;
 }
 
 /** Whether `routeName` is a settings page: it has a `settings` segment, or is in a registered settings scope. */
