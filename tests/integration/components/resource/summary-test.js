@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, findAll } from '@ember/test-helpers';
+import { render, click, findAll, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import ObjectProxy from '@ember/object/proxy';
 import Service from '@ember/service';
@@ -175,6 +175,7 @@ module('Integration | Component | resource/summary', function (hooks) {
 
             assert.dom('[data-test-resource-summary-title]').hasText('Widget One', 'the card still shows what it had');
             assert.dom('[data-test-resource-summary-skeleton]').doesNotExist('and it is no longer loading');
+            assert.dom('[data-test-resource-summary-failed]').exists('and says the rest is missing');
         });
 
         test('with no record there is nothing to hydrate', async function (assert) {
@@ -266,7 +267,7 @@ module('Integration | Component | resource/summary', function (hooks) {
             assert.dom('[data-test-resource-summary-view]').hasText('Open widget');
         });
 
-        test('it falls back to "View" when intl has no label for it', async function (assert) {
+        test('it falls back to "Open" when intl has no label for it', async function (assert) {
             registerWidget(this.owner);
             this.owner.unregister('service:intl');
             this.owner.register(
@@ -285,7 +286,71 @@ module('Integration | Component | resource/summary', function (hooks) {
 
             await render(hbs`<Resource::Summary @resource={{this.record}} @onView={{this.onView}} />`);
 
-            assert.dom('[data-test-resource-summary-view]').hasText('View', 'the built-in English label is the last resort');
+            assert.dom('[data-test-resource-summary-view]').hasText('Open', 'the built-in English label is the last resort');
         });
+    });
+
+    module('quick actions and the menu', function (hooks) {
+        hooks.beforeEach(function () {
+            this.ran = [];
+            this.set('onClose', () => this.ran.push('closed'));
+            registerWidget(this.owner, {
+                actions: () => [
+                    { key: 'find', label: 'Find', icon: 'map', fn: (record) => this.ran.push(`find ${record.serial}`) },
+                    { key: 'call', label: 'Call', icon: 'phone', href: 'tel:+6512345' },
+                    { key: 'nameless', icon: 'phone' },
+                ],
+                menu: () => [{ separator: true }, { text: 'Edit', fn: () => this.ran.push('edit') }, { separator: true }, { text: 'Remove', class: 'text-red-500' }, { separator: true }],
+            });
+        });
+
+        test('a quick action gets the record and closes the card', async function (assert) {
+            await render(hbs`<Resource::Summary @resource={{this.record}} @onClose={{this.onClose}} />`);
+
+            assert.dom('[data-test-resource-summary-action]').exists({ count: 2 }, 'one without a name is left out');
+            assert.dom('[data-test-resource-summary-action="call"]').hasAttribute('href', 'tel:+6512345');
+
+            await click('[data-test-resource-summary-action="find"]');
+            assert.deepEqual(this.ran, ['find W-1', 'closed']);
+        });
+
+        test('the menu drops separators at its ends, marks what is dangerous and runs items', async function (assert) {
+            await render(hbs`<Resource::Summary @resource={{this.record}} />`);
+            await click('[data-test-resource-summary-more]');
+
+            assert.dom('[data-test-resource-summary-menu] [role="menuitem"]').exists({ count: 2 });
+            assert.dom('[data-test-resource-summary-menu] [role="separator"]').exists({ count: 1 });
+            assert.dom('[data-test-resource-summary-menu] .is-danger').hasText('Remove');
+
+            await click('[data-test-resource-summary-menu] [role="menuitem"]');
+            assert.deepEqual(this.ran, ['edit']);
+            assert.dom('[data-test-resource-summary-menu]').doesNotExist();
+        });
+
+        test('Esc closes the menu first, then the card', async function (assert) {
+            await render(hbs`<Resource::Summary @resource={{this.record}} @onClose={{this.onClose}} />`);
+            await click('[data-test-resource-summary-more]');
+
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'Escape');
+            assert.dom('[data-test-resource-summary-menu]').doesNotExist();
+            assert.deepEqual(this.ran, []);
+
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'Escape');
+            assert.deepEqual(this.ran, ['closed']);
+        });
+    });
+
+    test('live readings show above the facts, and a notice takes the place of the online state', async function (assert) {
+        registerWidget(this.owner, { online: () => true });
+        this.set('live', [{ label: 'Speed', value: '42 km/h' }]);
+
+        await render(hbs`<Resource::Summary @resource={{this.record}} @live={{this.live}} @notice={{this.notice}} />`);
+        assert.dom('[data-test-resource-summary-live] dd').hasText('42 km/h');
+        assert.dom('[data-test-resource-summary-online]').hasText('Online');
+
+        this.set('notice', 'Reconnecting');
+        assert.dom('[data-test-resource-summary-notice]').hasText('Reconnecting');
+        assert.dom('[data-test-resource-summary-online]').doesNotExist();
+        assert.dom('[data-test-resource-summary-live]').hasClass('is-stale');
     });
 });

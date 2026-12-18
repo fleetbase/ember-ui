@@ -237,16 +237,17 @@ function humanizeKey(key) {
 }
 
 /**
- * The facts a summary lists: `[{ label, value, related, relatedType, pillComponent }]`.
+ * The facts a summary lists: `[{ label, value, related, relatedType, pillComponent, open }]`.
  * A fact with a related record renders as that record's pill when the owner
- * can render one, otherwise as its value text.
+ * can render one, as a link when it carries its own `open`, otherwise as its value text.
+ * `facts` replaces the descriptor's.
  */
-export function resourceFacts(owner, descriptor, record, { translate, limit = 6 } = {}) {
+export function resourceFacts(owner, descriptor, record, { translate, limit = 6, facts: given = null } = {}) {
     if (!record) {
         return [];
     }
 
-    const facts = readDescriptor(descriptor, 'facts', record);
+    const facts = given ?? readDescriptor(descriptor, 'facts', record);
     const list = Array.isArray(facts) ? facts : [];
     const output = [];
 
@@ -265,7 +266,7 @@ export function resourceFacts(owner, descriptor, record, { translate, limit = 6 
 
         const label = fact.label ?? (fact.labelKey ? (typeof translate === 'function' ? translate(fact.labelKey) : null) : null) ?? humanizeKey(fact.labelKey ?? 'value');
 
-        output.push({ label, value, related, relatedType: fact.relatedType ?? null, pillComponent });
+        output.push({ label, value, related, relatedType: fact.relatedType ?? null, pillComponent, open: typeof fact.open === 'function' ? fact.open : null });
 
         if (output.length >= limit) {
             break;

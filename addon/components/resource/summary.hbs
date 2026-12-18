@@ -1,6 +1,6 @@
-<div class="resource-summary {{@class}}" data-test-resource-summary {{did-insert (perform this.hydrate)}} ...attributes>
+<div class="resource-summary {{@class}}" data-test-resource-summary {{did-insert this.setup}} {{on "keydown" this.onKeydown}} ...attributes>
     <div class="resource-summary-header">
-        <div class="resource-summary-media">
+        <div class="resource-summary-media {{if (eq this.online false) 'is-offline'}}">
             {{#if this.image.component}}
                 {{component this.image.component resource=this.record}}
             {{else if this.image.url}}
@@ -10,48 +10,122 @@
                     <FaIcon @icon={{this.image.icon}} />
                 </div>
             {{/if}}
-            {{#if this.hasOnline}}
-                <FaIcon @icon="circle" @size="2xs" class="resource-summary-online-dot {{if this.online 'text-green-500' 'text-yellow-200'}}" data-test-resource-summary-online data-online={{if this.online "true" "false"}} />
-            {{/if}}
         </div>
         <div class="resource-summary-heading">
-            <div class="resource-summary-title" data-test-resource-summary-title>{{this.title}}</div>
-            {{#if this.identifier}}
-                <div class="resource-summary-identifier" data-test-resource-summary-identifier>{{this.identifier}}</div>
+            <div class="resource-summary-name">
+                <span class="resource-summary-title" title={{this.title}} data-test-resource-summary-title>{{this.title}}</span>
+                {{#if this.identifier}}
+                    <span class="resource-summary-identifier" data-test-resource-summary-identifier>{{this.identifier}}</span>
+                {{/if}}
+            </div>
+            {{#if this.hasBadges}}
+                <div class="resource-summary-badges">
+                    {{#if @notice}}
+                        <span class="resource-summary-badge is-warn" role="status" data-test-resource-summary-notice><i></i>{{@notice}}</span>
+                    {{else if this.hasOnline}}
+                        <span class="resource-summary-badge {{if this.online 'is-ok'}}" data-test-resource-summary-online data-online={{if this.online "true" "false"}}><i></i>{{this.onlineLabel}}</span>
+                    {{/if}}
+                    {{#if this.status}}
+                        <Badge @status={{this.status}} @hideStatusDot={{true}} class="resource-summary-status" data-test-resource-summary-status />
+                    {{/if}}
+                    {{#if @note}}
+                        <span class="resource-summary-note" data-test-resource-summary-note>{{@note}}</span>
+                    {{/if}}
+                </div>
             {{/if}}
         </div>
-        {{#if this.status}}
-            <Badge @status={{this.status}} @size="xxs" class="resource-summary-status" data-test-resource-summary-status />
+        {{#if @onDismiss}}
+            <button type="button" class="resource-summary-icon-button resource-summary-dismiss" aria-label={{this.closeLabel}} {{on "click" @onDismiss}} data-test-resource-summary-dismiss>
+                <FaIcon @icon="xmark" />
+            </button>
         {{/if}}
     </div>
-    {{#if this.hydrate.isRunning}}
-        <div class="resource-summary-skeleton" data-test-resource-summary-skeleton>
+    {{#if @live}}
+        <dl class="resource-summary-live {{if @notice 'is-stale'}}" data-test-resource-summary-live>
+            {{#each @live as |reading|}}
+                <div>
+                    <dt>{{reading.label}}</dt>
+                    <dd>{{reading.value}}</dd>
+                </div>
+            {{/each}}
+        </dl>
+    {{/if}}
+    {{#if this.isLoading}}
+        <div class="resource-summary-skeleton" aria-hidden="true" data-test-resource-summary-skeleton>
+            <span></span>
             <span></span>
             <span></span>
             <span></span>
         </div>
-    {{else if this.facts.length}}
-        <dl class="resource-summary-facts">
+    {{else if (or this.facts.length this.hydrateFailed)}}
+        {{! A followed link opens its record, so the card gives way to it. }}
+        {{! template-lint-disable no-invalid-interactive }}
+        <dl class="resource-summary-facts" {{on "click" this.followed}}>
             {{#each this.facts as |fact|}}
                 <div class="resource-summary-fact" data-test-resource-summary-fact>
                     <dt>{{fact.label}}</dt>
                     <dd>
                         {{#if fact.pillComponent}}
                             {{component fact.pillComponent resource=fact.related resourceType=fact.relatedType noPopover=true}}
+                        {{else if fact.open}}
+                            <button type="button" class="resource-summary-link" title={{fact.value}} {{on "click" fact.open}}>{{fact.value}}</button>
                         {{else}}
-                            {{fact.value}}
+                            <span title={{fact.value}}>{{fact.value}}</span>
                         {{/if}}
                     </dd>
                 </div>
             {{/each}}
+            {{#if this.hydrateFailed}}
+                <div class="resource-summary-failed" role="status" data-test-resource-summary-failed>
+                    <FaIcon @icon="triangle-exclamation" />
+                    {{this.failedLabel}}
+                </div>
+            {{/if}}
         </dl>
     {{/if}}
-    {{#if this.showView}}
+    {{#if this.hasFooter}}
         <div class="resource-summary-actions">
-            <button type="button" class="btn btn-default btn-xs resource-summary-view" {{on "click" this.view}} data-test-resource-summary-view>
-                <FaIcon @icon="eye" class="mr-1" />
-                {{this.viewLabel}}
-            </button>
+            {{#if this.showView}}
+                <button type="button" class="resource-summary-button is-primary resource-summary-view" {{on "click" this.view}} data-test-resource-summary-view>{{this.viewLabel}}</button>
+            {{/if}}
+            {{#each this.quickActions as |item|}}
+                {{#if item.href}}
+                    <a href={{item.href}} class="resource-summary-button" data-test-resource-summary-action={{item.key}}>
+                        <FaIcon @icon={{item.icon}} />{{item.label}}
+                    </a>
+                {{else}}
+                    <button type="button" class="resource-summary-button" {{on "click" (fn this.run item)}} data-test-resource-summary-action={{item.key}}>
+                        <FaIcon @icon={{item.icon}} />{{item.label}}
+                    </button>
+                {{/if}}
+            {{/each}}
+            {{#if this.menuItems.length}}
+                <button
+                    type="button"
+                    class="resource-summary-icon-button resource-summary-more"
+                    aria-label={{this.moreLabel}}
+                    aria-haspopup="menu"
+                    aria-expanded={{if this.menuOpen "true" "false"}}
+                    {{on "click" this.toggleMenu}}
+                    data-test-resource-summary-more
+                >
+                    <FaIcon @icon="ellipsis" />
+                </button>
+            {{/if}}
+        </div>
+    {{/if}}
+    {{#if this.menuOpen}}
+        <div class="resource-summary-menu {{if this.menuAbove 'is-above'}}" role="menu" data-test-resource-summary-menu {{did-insert this.focusMenu}}>
+            {{#each this.menuItems as |item|}}
+                {{#if item.separator}}
+                    <div class="resource-summary-menu-separator" role="separator"></div>
+                {{else}}
+                    <button type="button" role="menuitem" class={{if item.danger "is-danger"}} {{on "click" (fn this.run item)}}>
+                        <span class="resource-summary-menu-icon">{{#if item.icon}}<FaIcon @icon={{item.icon}} />{{/if}}</span>
+                        <span class="resource-summary-menu-label">{{item.label}}</span>
+                    </button>
+                {{/if}}
+            {{/each}}
         </div>
     {{/if}}
 </div>
