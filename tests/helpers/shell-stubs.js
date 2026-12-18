@@ -40,8 +40,25 @@ export class RouterStub extends Service {
         return `${path || '/'}${query ? `?${query}` : ''}`;
     }
 
-    on() {}
-    off() {}
+    listeners = [];
+
+    on(name, target, method) {
+        this.listeners.push({ name, target, method });
+    }
+
+    off(name, target, method) {
+        this.listeners = this.listeners.filter((listener) => !(listener.name === name && listener.target === target && listener.method === method));
+    }
+
+    /** Lands on `routeName` and tells listeners, as a finished transition does. */
+    land(routeName) {
+        this.currentRouteName = routeName;
+        for (const { name, target, method } of this.listeners) {
+            if (name === 'routeDidChange') {
+                method.call(target);
+            }
+        }
+    }
 }
 
 export const DOCK_MODULES = [

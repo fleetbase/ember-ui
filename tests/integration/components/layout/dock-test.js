@@ -355,6 +355,36 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).isFocused();
         });
 
+        test('pinned, the rail follows the module the user lands in, however they got there', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            this.preferences.update('pinRail', true);
+            await render(hbs`<Layout::Dock />`);
+            assert.dom('.fb-dock-flyout-title').hasText('Fleet-Ops');
+
+            await click(ITEM('storefront'));
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront', 'choosing a module shows its pages at once');
+            this.router.land('console.storefront.products');
+            await settled();
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront', 'and the rail keeps them once there');
+            await click('.fb-dock-flyout-close');
+            assert.false(this.preferences.pinRail, 'it is the rail now, not a module opened over it: closing it unpins');
+
+            this.preferences.update('pinRail', true);
+            this.router.land('console.fleet-ops.operations.orders');
+            await settled();
+            assert.dom('.fb-dock-flyout-title').hasText('Fleet-Ops', 'a taskbar tab, the palette or a link: the rail follows too');
+
+            await click(ITEM('storefront'));
+            this.router.land('console.fleet-ops.operations.drivers');
+            await settled();
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront', 'moving within the module keeps a module opened over the rail');
+
+            this.router.land('console.ledger');
+            await settled();
+            assert.dom('#fb-dock-flyout').hasClass('is-pinned');
+            assert.dom('.fb-dock-flyout-title').hasText('Ledger', 'landing in another module gives it the rail');
+        });
+
         test('pinned with no current module, the rail stays closed', async function (assert) {
             this.preferences.update('pinRail', true);
             await render(hbs`<Layout::Dock />`);

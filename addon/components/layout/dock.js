@@ -68,6 +68,7 @@ export default class LayoutDockComponent extends Component {
 
     id = guidFor(this);
     hoverTimer = null;
+    lastActiveId = null;
     revealTimer = null;
     hideTimer = null;
 
@@ -77,7 +78,8 @@ export default class LayoutDockComponent extends Component {
         // A tooltip never outlives the place it was shown in.
         document.addEventListener('scroll', this.hideTooltip, true);
         window.addEventListener('blur', this.hideTooltip);
-        this.router.on('routeDidChange', this, this.hideTooltip);
+        this.router.on('routeDidChange', this, this.onRouteChange);
+        this.lastActiveId = this.activeEntry?.id ?? null;
     }
 
     willDestroy() {
@@ -85,7 +87,7 @@ export default class LayoutDockComponent extends Component {
         document.removeEventListener('keydown', this.onDocumentKeydown);
         document.removeEventListener('scroll', this.hideTooltip, true);
         window.removeEventListener('blur', this.hideTooltip);
-        this.router.off('routeDidChange', this, this.hideTooltip);
+        this.router.off('routeDidChange', this, this.onRouteChange);
         cancel(this.hoverTimer);
         cancel(this.revealTimer);
         cancel(this.hideTimer);
@@ -336,6 +338,22 @@ export default class LayoutDockComponent extends Component {
         activateItem(this.router, entry.item);
     }
 
+    /**
+     * Pinned, the rail follows the current module: once the user lands in
+     * another module, however they got there (dock, taskbar, palette, a link),
+     * a module opened over the rail gives way and the rail shows the new
+     * module's pages. Moving within the module keeps it open.
+     */
+    @action onRouteChange() {
+        this.hideTooltip();
+        const activeId = this.activeEntry?.id ?? null;
+        const moduleChanged = activeId !== this.lastActiveId;
+        this.lastActiveId = activeId;
+        if (this.isPinned && this.flyoutId !== null && (moduleChanged || this.flyoutId === activeId)) {
+            this.flyoutId = null;
+        }
+    }
+
     @action openFlyout(entry) {
         this.flyoutId = entry.id;
     }
@@ -355,8 +373,12 @@ export default class LayoutDockComponent extends Component {
         document.querySelector(`[data-dock-item="${entry.id}"]`).focus();
     }
 
+    /** Pinning the current module's flyout makes it the rail itself, not a module opened over it. */
     @action togglePin() {
         this.dockPreferences.toggle('pinRail');
+        if (this.isPinned && this.flyoutId !== null && this.flyoutId === this.activeEntry?.id) {
+            this.flyoutId = null;
+        }
     }
 
     @action showTooltip(entry, event) {
