@@ -26,6 +26,11 @@ class DashboardStubService extends Service {
         this.period = period;
     };
 
+    showPeriod = (defaultPeriod) => {
+        this.calls.push({ method: 'showPeriod', args: [defaultPeriod] });
+        this.period = defaultPeriod ?? 'today';
+    };
+
     currentWidgetSourceDashboardId = 'widget-source-dashboard';
 
     _spyTask(method) {
@@ -400,6 +405,15 @@ module('Integration | Component | dashboard', function (hooks) {
             await click('[data-test-dashboard-bar] [data-view="week"]');
             assert.deepEqual(calls(this.dashboardService, 'setPeriod'), [['week']]);
             assert.dom('[data-test-dashboard-bar] [data-view="week"]').hasAttribute('aria-checked', 'true');
+        });
+
+        test('it starts on its default period; the classic layout has no period', async function (assert) {
+            await render(hbs`<Dashboard @layout="canvas" @defaultPeriod="month" />`);
+            assert.deepEqual(calls(this.dashboardService, 'showPeriod'), [['month']]);
+            assert.dom('[data-test-dashboard-bar] [data-view="month"]').hasAttribute('aria-checked', 'true');
+
+            await render(hbs`<Dashboard @layout="classic" @defaultPeriod="month" />`);
+            assert.strictEqual(calls(this.dashboardService, 'showPeriod').length, 1);
         });
 
         test('Customize toggles layout editing; + Widget opens the widget panel', async function (assert) {

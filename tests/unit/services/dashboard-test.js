@@ -251,6 +251,36 @@ module('Unit | Service | dashboard selection and lifecycle', function (hooks) {
             this.service.setPeriod('year');
             assert.strictEqual(this.service.period, 'today');
         });
+
+        test('a dashboard starts on its own default until the user picks a period', function (assert) {
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.period, 'month');
+
+            this.service.showPeriod();
+            assert.strictEqual(this.service.period, 'today', 'the next dashboard has its own default');
+
+            this.service.showPeriod('year');
+            assert.strictEqual(this.service.period, 'today', 'an unknown default is today');
+
+            this.service.setPeriod('week');
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.period, 'week', 'the choice carries over');
+        });
+
+        test('followers hear of the period when it is shown or set, until they stop', function (assert) {
+            const heard = [];
+            const stop = this.service.followPeriod((period) => heard.push(period));
+            assert.strictEqual(this.service.shownPeriod, null, 'no toggle on screen, nothing to follow');
+
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.shownPeriod, 'month');
+            this.service.setPeriod('week');
+            assert.deepEqual(heard, ['month', 'week']);
+
+            stop();
+            this.service.setPeriod('today');
+            assert.deepEqual(heard, ['month', 'week']);
+        });
     });
 
     module('editing flags', function () {

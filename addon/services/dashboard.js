@@ -66,7 +66,10 @@ export default class DashboardService extends Service {
 
     /**
      * The window the dashboard's widgets report on: `today`, `week` or `month`.
-     * Widgets get it as `@period`, and its metrics-API form as `@metricPeriod`.
+     * Widgets get it as `@period`, and its metrics-API form as `@metricPeriod`; both are
+     * empty where the toggle is not shown (the classic layout), and a widget then reports
+     * on its own default window. A module service that holds its widgets' date range can
+     * follow the toggle with `followPeriod`.
      *
      * @type {string}
      */
@@ -76,14 +79,66 @@ export default class DashboardService extends Service {
         return PERIODS.find((period) => period.id === this.period).metric;
     }
 
+    /** Whether a dashboard has shown the period toggle. */
+    isPeriodShown = false;
+
+    /** Whether the user picked the period. Their choice carries over to every dashboard. */
+    isPeriodChosen = false;
+
+    periodFollowers = new Set();
+
     /**
      * Sets the period; anything that is not one of `PERIODS` is ignored.
      * @param {string} period
      */
     @action setPeriod(period) {
         if (PERIODS.some((option) => option.id === period)) {
+            this.isPeriodChosen = true;
             this.period = period;
+            this._announcePeriod();
         }
+    }
+
+    /**
+     * A dashboard with the period toggle came on screen. It starts on its own default
+     * until the user picks a period.
+     * @param {string} [defaultPeriod] One of `PERIODS`' ids.
+     */
+    showPeriod(defaultPeriod = DEFAULT_PERIOD) {
+        if (!this.isPeriodChosen) {
+            this.period = PERIODS.some((option) => option.id === defaultPeriod) ? defaultPeriod : DEFAULT_PERIOD;
+        }
+
+        this.isPeriodShown = true;
+        this._announcePeriod();
+    }
+
+    /**
+     * The period the toggle shows, or null when no dashboard has shown one: the classic
+     * layout has no toggle, and the modules' own date pickers set the range there.
+     * @type {?string}
+     */
+    get shownPeriod() {
+        return this.isPeriodShown ? this.period : null;
+    }
+
+    /**
+     * Calls back with the period whenever it is set or a dashboard shows it (for the one
+     * already shown, read `shownPeriod`). It may repeat the same period, so a follower that
+     * reloads its widgets should skip a range it already has.
+     * @param {(period: string) => void} callback
+     * @returns {Function} Stops following.
+     */
+    followPeriod(callback) {
+        this.periodFollowers.add(callback);
+
+        return () => {
+            this.periodFollowers.delete(callback);
+        };
+    }
+
+    _announcePeriod() {
+        this.periodFollowers.forEach((callback) => callback(this.period));
     }
 
     /**

@@ -10,6 +10,9 @@ import { PERIODS } from '../services/dashboard';
  * This component handles actions such as selecting, creating, deleting dashboards,
  * and managing widget selectors and dashboard editing states.
  *
+ * `@defaultPeriod` (`today`, `week` or `month`) is the period the toggle starts on until
+ * the user picks one: `month` suits a dashboard of money, `today` one of live operations.
+ *
  * @extends Component
  */
 export default class DashboardComponent extends Component {
@@ -37,6 +40,10 @@ export default class DashboardComponent extends Component {
         // not interleaved with the synchronous reset().
         this.dashboard.reset();
         next(() => {
+            // Before the widgets load, so they start on the period the toggle shows.
+            if (this.isCanvas) {
+                this.dashboard.showPeriod(this.args.defaultPeriod);
+            }
             this.dashboard.showPanelWhenZeroWidgets = showPanelWhenZeroWidgets;
             this.dashboard.loadDashboards.perform({ defaultDashboardId, defaultDashboardName, extension, slot });
         });

@@ -146,8 +146,8 @@
         @isSystemDashboard={{this.isSystemDashboard}}
         @dashboard={{this.dashboard.currentDashboard}}
         @isCanvas={{this.isCanvas}}
-        @period={{this.dashboard.period}}
-        @metricPeriod={{this.dashboard.metricPeriod}}
+        @period={{if this.isCanvas this.dashboard.period}}
+        @metricPeriod={{if this.isCanvas this.dashboard.metricPeriod}}
     />
     {{#if (and this.isCanvas this.dashboard.isEditingDashboard (not this.isSystemDashboard))}}
         {{! F2: while editing on the canvas, a bar at the bottom says so and holds the way out. }}
