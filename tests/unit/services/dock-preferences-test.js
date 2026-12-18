@@ -49,6 +49,7 @@ module('Unit | Service | dock-preferences', function (hooks) {
             showBadges: false,
             openOnHover: false,
             pinRail: true,
+            railOpen: true,
             position: 'left',
             autoHide: true,
             size: 'compact',
@@ -97,5 +98,31 @@ module('Unit | Service | dock-preferences', function (hooks) {
 
         assert.deepEqual(service.toJSON(), { ...DOCK_PREFERENCE_DEFAULTS });
         assert.deepEqual(currentUser.writes, [[DOCK_PREFERENCES_KEY, { ...DOCK_PREFERENCE_DEFAULTS }]]);
+    });
+
+    test('undecided, menus are pinned on a wide window only; a choice holds on any', function (assert) {
+        const { service } = setup(this.owner, { pinRail: false, size: 'compact' });
+        assert.strictEqual(service.pinRail, null, 'saved before pinning by default: the old default, not a choice');
+
+        service.isWide = false;
+        assert.false(service.isRailPinned);
+        service.isWide = true;
+        assert.true(service.isRailPinned);
+        assert.false(service.railOpen, 'pinned, but not open until the user opens it');
+
+        service.toggle('pinRail');
+        assert.false(service.pinRail, 'toggling turns off what is in effect');
+        assert.false(service.isRailPinned);
+
+        service.update('pinRail', true);
+        service.isWide = false;
+        assert.true(service.isRailPinned);
+        assert.true(service.railOpen, 'pinning opens it');
+    });
+
+    test('a saved choice not to pin is kept', function (assert) {
+        const { service } = setup(this.owner, { pinRail: false, railOpen: false });
+        service.isWide = true;
+        assert.false(service.isRailPinned);
     });
 });

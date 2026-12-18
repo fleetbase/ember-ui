@@ -31,8 +31,9 @@ export const HIDE_DELAY = 450;
  * press, a scroll, leaving the window or a route change takes it away. They are
  * also its accessible name. The module of the current route is filled in its colour and carries an
  * indicator. Choosing a module navigates to it and opens its flyout of pages
- * (choosing the current one toggles the flyout); the flyout can be pinned open
- * as a rail (`dock-preferences.pinRail`), and the rail collapsed to a strip of
+ * (choosing the current one toggles the flyout). Pinned, as it is by default on
+ * a wide window (`dock-preferences.isRailPinned`), an opened flyout stays beside
+ * the page as a rail until it is closed; the rail can be collapsed to a strip of
  * its pages' icons, a choice it shares with the settings rail
  * (`dock-preferences.settingsRail`) so moving between the two keeps the width.
  *
@@ -125,7 +126,12 @@ export default class LayoutDockComponent extends Component {
     }
 
     get isPinned() {
-        return this.dockPreferences.pinRail;
+        return this.dockPreferences.isRailPinned;
+    }
+
+    /** The current module's pinned menu is open beside the page. */
+    get showsRail() {
+        return this.isPinned && this.dockPreferences.railOpen && !this.showsSettingsRail;
     }
 
     /**
@@ -168,15 +174,15 @@ export default class LayoutDockComponent extends Component {
     }
 
     /**
-     * The module whose pages the flyout shows: the one opened, else (pinned) the
-     * current one, unless the settings rail takes the rail's place.
+     * The module whose pages the flyout shows: the one opened, else (pinned and
+     * open) the current one, unless the settings rail takes the rail's place.
      */
     get flyoutEntry() {
         if (this.flyoutId) {
             return this.entries.find((entry) => entry.id === this.flyoutId) || null;
         }
 
-        return this.isPinned && !this.showsSettingsRail ? this.activeEntry : null;
+        return this.showsRail ? this.activeEntry : null;
     }
 
     /** The menus' shared choice: the whole menu, or a strip of its pages' icons (the settings rail's too). */
@@ -347,12 +353,19 @@ export default class LayoutDockComponent extends Component {
 
     /**
      * Choosing a module that is not current navigates to it and opens its
-     * flyout. Choosing the current module only toggles its flyout, so it never
-     * pulls the user out of the page they are on.
+     * flyout. Choosing the current module only toggles its flyout (a collapsed
+     * rail opens whole over its strip), so it never pulls the user out of the
+     * page they are on.
      */
     @action activate(entry) {
         if (entry.isActive) {
-            this.flyoutId = this.flyoutId === entry.id ? null : entry.id;
+            if (this.flyoutId === entry.id) {
+                this.flyoutId = null;
+            } else if (this.flyoutId === null && this.showsRail && !this.isRailCollapsed) {
+                this.dockPreferences.update('railOpen', false);
+            } else {
+                this.openFlyout(entry);
+            }
             return;
         }
 
@@ -372,32 +385,49 @@ export default class LayoutDockComponent extends Component {
         const moduleChanged = activeId !== this.lastActiveId;
         this.lastActiveId = activeId;
         if (this.isPinned && this.flyoutId !== null && (moduleChanged || this.flyoutId === activeId)) {
+            // The menu opened is the one landed in: it stays, as the rail.
+            if (this.flyoutId === activeId && !this.dockPreferences.railOpen) {
+                this.dockPreferences.update('railOpen', true);
+            }
             this.flyoutId = null;
         }
     }
 
+    /** Pinned, the current module's menu opens as the rail; any other opens over the page (or the rail). */
     @action openFlyout(entry) {
+        if (this.isPinned && !this.dockPreferences.railOpen && !this.showsSettingsRail && entry.id === this.activeEntry?.id) {
+            this.dockPreferences.update('railOpen', true);
+            this.flyoutId = null;
+            return;
+        }
+
         this.flyoutId = entry.id;
     }
 
     /**
-     * Closes the flyout and returns focus to its module. Closing the rail of a
-     * pinned flyout unpins it; closing a module opened over the rail goes back
-     * to the rail.
+     * Closes the flyout and returns focus to its module. Closing the rail
+     * keeps it pinned: opened again, it is the rail again. Closing a module
+     * opened over the rail goes back to the rail.
      */
     @action closeFlyout() {
         const entry = this.flyoutEntry;
         if (this.flyoutId) {
             this.flyoutId = null;
         } else {
-            this.dockPreferences.update('pinRail', false);
+            this.dockPreferences.update('railOpen', false);
         }
         document.querySelector(`[data-dock-item="${entry.id}"]`).focus();
     }
 
-    /** Pinning the current module's flyout makes it the rail itself, not a module opened over it. */
+    /** Pinning the current module's flyout makes it the rail itself, not a module opened over it. Unpinned, it stays open over the page. */
     @action togglePin() {
+        const openId = this.flyoutEntry?.id ?? null;
         this.dockPreferences.toggle('pinRail');
+        if (!this.isPinned) {
+            this.flyoutId = openId;
+            return;
+        }
+
         if (this.isPinned && this.flyoutId !== null && this.flyoutId === this.activeEntry?.id) {
             this.flyoutId = null;
         }
@@ -411,7 +441,8 @@ export default class LayoutDockComponent extends Component {
         }
 
         this.dockPreferences.update('settingsRail', 'collapsed');
-        this.dockPreferences.update('pinRail', true);
+        // Already pinned, by default or by choice, it only has to be open; the default is not made a choice.
+        this.dockPreferences.update(this.isPinned ? 'railOpen' : 'pinRail', true);
         this.flyoutId = null;
     }
 

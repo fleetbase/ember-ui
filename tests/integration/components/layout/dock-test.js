@@ -24,6 +24,8 @@ module('Integration | Component | layout/dock', function (hooks) {
     hooks.beforeEach(function () {
         this.preferences = this.owner.lookup('service:dock-preferences');
         this.preferences.reset();
+        // Whatever the size of the test window: unpinned unless a test says so.
+        this.preferences.isWide = false;
     });
 
     module('without the dock service', function (hooks) {
@@ -339,7 +341,9 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom('.fb-dock-flyout-pin').hasAttribute('aria-pressed', 'true').hasAttribute('aria-label', 'Unpin pages rail');
 
             await click(ITEM('fleet-ops'));
-            assert.dom('#fb-dock-flyout').hasClass('is-pinned').doesNotHaveAttribute('hidden', 'choosing the module again leaves the rail open');
+            assert.dom('#fb-dock-flyout').hasAttribute('hidden', '', 'choosing the module again closes the rail');
+            await click(ITEM('fleet-ops'));
+            assert.dom('#fb-dock-flyout').hasClass('is-pinned').doesNotHaveAttribute('hidden', 'and opens it again');
 
             await click('.fb-dock-flyout-page');
             assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'opening a page leaves the rail open');
@@ -350,9 +354,34 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom('.fb-dock-flyout-title').hasText('Fleet-Ops', 'closing it goes back to the rail');
 
             await click('.fb-dock-flyout-close');
-            assert.false(this.preferences.pinRail, 'closing the rail unpins it');
+            assert.true(this.preferences.pinRail, 'closing the rail keeps it pinned for the next time');
             assert.dom('#fb-dock-flyout').hasAttribute('hidden');
             assert.dom(ITEM('fleet-ops')).isFocused();
+        });
+
+        test('on a wide window a menu opens pinned, and closing it does not change that', async function (assert) {
+            this.preferences.isWide = true;
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await render(hbs`<Layout::Dock />`);
+            assert.dom('#fb-dock-flyout').hasAttribute('hidden', '', 'closed until the user opens it');
+
+            await click(ITEM('fleet-ops'));
+            assert.dom('#fb-dock-flyout').hasClass('is-pinned').doesNotHaveAttribute('hidden');
+            await click('.fb-dock-flyout-page');
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'opening a page leaves it open');
+            await click('.fb-dock-flyout-close');
+            assert.dom('#fb-dock-flyout').hasAttribute('hidden');
+            assert.true(this.preferences.isRailPinned);
+
+            await click(ITEM('storefront'));
+            this.router.land('console.storefront.products');
+            await settled();
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront');
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'landing in the module opened keeps its menu');
+
+            await click('.fb-dock-flyout-pin');
+            assert.false(this.preferences.isRailPinned);
+            assert.dom('#fb-dock-flyout').doesNotHaveClass('is-pinned').doesNotHaveAttribute('hidden', 'unpinned, it stays open over the page');
         });
 
         test('collapsing the menu pins it as a strip of icons; expanding brings it back', async function (assert) {
@@ -383,7 +412,7 @@ module('Integration | Component | layout/dock', function (hooks) {
             await settled();
             assert.dom('.fb-dock-flyout-title').hasText('Storefront', 'and the rail keeps them once there');
             await click('.fb-dock-flyout-close');
-            assert.false(this.preferences.pinRail, 'it is the rail now, not a module opened over it: closing it unpins');
+            assert.dom('#fb-dock-flyout').hasAttribute('hidden', '', 'it is the rail now, not a module opened over it');
 
             this.preferences.update('pinRail', true);
             this.router.land('console.fleet-ops.operations.orders');

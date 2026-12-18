@@ -5,6 +5,7 @@ import { inject as service } from '@ember/service';
 import { modifier } from 'ember-modifier';
 import { getOwner } from '@ember/application';
 import { activateItem, filterGroups, hasMethod, isRouteActive, isVirtualRoute, modifierKeyLabel, modulePages, moveFocus, optionalService, routeTarget } from '../../../utils/shell';
+import stripTooltips from '../../../utils/strip-tooltips';
 
 /** Where the flyout remembers which of a module's sections are folded. */
 export const COLLAPSED_STORAGE_KEY = 'fb-dock-flyout-collapsed';
@@ -103,6 +104,9 @@ export default class LayoutDockFlyoutComponent extends Component {
         observer.observe(element, { childList: true });
         return () => observer.disconnect();
     });
+
+    /** Collapsed, each icon's name beside it. */
+    showTooltips = modifier((element) => stripTooltips(element));
 
     /** Tracks whether a module has wormholed a context control in. */
     watchContext = modifier((element) => {

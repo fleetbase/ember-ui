@@ -157,7 +157,7 @@
                     class="fb-switch"
                     role="switch"
                     data-preference="pinRail"
-                    aria-checked={{if this.dockPreferences.pinRail "true" "false"}}
+                    aria-checked={{if this.dockPreferences.isRailPinned "true" "false"}}
                     {{on "click" (fn this.togglePreference "pinRail")}}
                 >
                     <span class="fb-switch-track" aria-hidden="true"></span>Keep module pages pinned as a rail

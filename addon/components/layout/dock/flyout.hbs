@@ -5,6 +5,7 @@
     hidden={{not @open}}
     {{set-css-var "--fb-module-color" @entry.color}}
     {{on "keydown" this.onKeydown}}
+    {{this.showTooltips}}
     ...attributes
 >
     {{#if @entry}}
@@ -28,7 +29,8 @@
                 <button
                     type="button"
                     class="fb-dock-flyout-action fb-dock-flyout-collapse"
-                    title={{if this.isCollapsed "Show menu" "Collapse menu"}}
+                    title={{unless this.isCollapsed "Collapse menu"}}
+                    data-tip={{if this.isCollapsed "Show menu"}}
                     aria-label={{if this.isCollapsed "Show menu" "Collapse menu"}}
                     aria-expanded={{if this.isCollapsed "false" "true"}}
                     data-test-dock-flyout-collapse
@@ -47,7 +49,7 @@
                                 <button
                                     type="button"
                                     class="fb-dock-flyout-page {{if page.isCurrent 'is-current'}}"
-                                    title={{page.title}}
+                                    data-tip={{page.title}}
                                     aria-label={{page.title}}
                                     aria-current={{if page.isCurrent "page"}}
                                     {{on "click" (fn this.onPageClick page)}}

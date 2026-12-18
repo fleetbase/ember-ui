@@ -2,7 +2,9 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { modifier } from 'ember-modifier';
 import { activateItem, isItemActive, moveFocus } from '../../../utils/shell';
+import stripTooltips from '../../../utils/strip-tooltips';
 
 /**
  * `Layout::Dock::SettingsRail` — a module's settings pages beside its settings (B1).
@@ -25,6 +27,9 @@ export default class LayoutDockSettingsRailComponent extends Component {
     @service settingsDraft;
     @service dockPreferences;
     @tracked query = '';
+
+    /** Collapsed, each icon's name beside it. */
+    showTooltips = modifier((element) => stripTooltips(element));
 
     /** Collapsed to an icon strip, so the settings window gets the room. */
     get isCollapsed() {

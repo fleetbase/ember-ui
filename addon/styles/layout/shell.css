@@ -715,6 +715,11 @@
     animation: fb-dock-tooltip-in 90ms ease-out;
 }
 
+/* A collapsed menu's icons (strip-tooltips.js): in the body, above the windows, below dialogs. */
+.fb-dock-tooltip.is-strip {
+    z-index: var(--fb-z-popover);
+}
+
 /* Beside a right-hand dock: placed by its right edge. */
 .fb-dock-tooltip.is-left {
     transform: translate(-100%, -50%);

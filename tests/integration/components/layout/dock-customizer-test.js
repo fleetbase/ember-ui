@@ -191,6 +191,7 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
         });
 
         test('the behaviour toggles apply immediately', async function (assert) {
+            this.preferences.isWide = false;
             await render(hbs`<Layout::DockCustomizer />`);
 
             assert.dom('[data-preference="showBadges"]').hasAttribute('role', 'switch').hasAttribute('aria-checked', 'true');
@@ -211,6 +212,7 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
                 showBadges: false,
                 openOnHover: true,
                 pinRail: true,
+                railOpen: true,
                 position: 'right',
                 autoHide: true,
                 size: 'compact',

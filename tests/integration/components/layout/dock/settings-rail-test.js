@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, find, findAll, focus, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, fillIn, find, findAll, focus, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs } from '../../../../helpers/shell-stubs';
 
@@ -144,6 +144,23 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         await click('[data-test-settings-rail-toggle]');
         assert.dom('.fb-settings-rail-page.is-module').doesNotExist();
         assert.dom('.fb-settings-rail-search').doesNotExist();
+        await click('[data-test-settings-rail-toggle]');
+    });
+
+    test('collapsed, an icon names its page beside it while hovered', async function (assert) {
+        const TOOLTIP = '[data-test-strip-tooltip]';
+        this.owner.lookup('service:settings-draft').mark('console.fleet-ops.settings.map', 'Style');
+        await render(hbs`<Layout::Dock::SettingsRail @entry={{this.entry}} @pages={{this.pages}} />`);
+        await triggerEvent('[data-settings-page="console.fleet-ops.settings.map"]', 'pointerover');
+        assert.dom(TOOLTIP, document).doesNotExist('the open menu shows the names');
+
+        await click('[data-test-settings-rail-toggle]');
+        await triggerEvent('[data-settings-page="console.fleet-ops.settings.routing"]', 'pointerover');
+        assert.dom(TOOLTIP, document).hasText('Routing');
+        await triggerEvent('[data-settings-page="console.fleet-ops.settings.map"]', 'pointerover');
+        assert.dom(TOOLTIP, document).hasText('Map Edited');
+        await triggerEvent('.fb-settings-rail', 'pointerleave');
+        assert.dom(TOOLTIP, document).doesNotExist();
         await click('[data-test-settings-rail-toggle]');
     });
 
