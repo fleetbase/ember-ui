@@ -20,7 +20,7 @@ const scopes = new Map();
  * @param {String} scope.title The rail's heading, e.g. "Account" ("Account settings")
  * @param {String} [scope.color] The rail's stripe
  * @param {String} [scope.heading] The rail's heading in place of "<title> settings" (System admin's is "System admin")
- * @param {Boolean} [scope.ownSaveBar] Its pages keep their own save bars: the canvas shows no unsaved-changes bar for them
+ * @param {Boolean} [scope.reportsDrafts] Its pages report their own edits (`Settings::Draft`): the settings bar does not watch their forms
  * @param {Function|Array} scope.pages Menu items (`title`, `route`, `icon`, `group`,
  *   and `slug`/`view` for a `*.virtual` route), or a function returning them, read on every render
  * @returns {Function} Undoes the registration
@@ -65,9 +65,9 @@ export function settingsScopeOf(routeName) {
     return { route: found.route, title, color, heading, pages: (typeof pages === 'function' ? pages() : pages) || [] };
 }
 
-/** Whether `routeName` is in a settings scope whose pages keep their own save bars (`ownSaveBar`). */
-export function hasOwnSaveBar(routeName) {
-    return scopeEntry(routeName)?.scope.ownSaveBar === true;
+/** Whether `routeName` is in a settings scope whose pages report their own edits (`reportsDrafts`). */
+export function reportsDrafts(routeName) {
+    return scopeEntry(routeName)?.scope.reportsDrafts === true;
 }
 
 /** Whether `routeName` is a settings page: it has a `settings` segment, or is in a registered settings scope. */
@@ -133,6 +133,65 @@ export function settingsActions(controller) {
     return {
         save,
         discard: runnable(controller, 'discardSettings') ?? runnable(controller, 'getSettings') ?? (save ? modelRollback(controller) : null),
+    };
+}
+
+/** Controls whose clicks change a setting: switches and choices, and any button a page marks `data-settings-edit` (a chip's ×). */
+const CLICK_CONTROLS = '[role="checkbox"], [role="switch"], [role="radio"], [role="menuitemradio"], [data-settings-edit]';
+
+/** Controls a click leaves as they are: disabled ones, and the option already chosen. */
+const UNCHANGED_CONTROLS = ':disabled, [aria-disabled="true"], [data-disabled="true"], [role="radio"][aria-checked="true"], [role="menuitemradio"][aria-checked="true"]';
+
+/** The element of the nearest `Settings::Draft` around `element`, or null. */
+function draftAround(element) {
+    return element?.closest?.('[data-settings-draft]') ?? null;
+}
+
+/**
+ * Calls `onEdit(field)` for every setting edited in `element`'s form: typing,
+ * native changes, clicks on switches and choices, and power-select picks.
+ * Edits inside a `Settings::Draft` further in are that draft's, not this form's.
+ *
+ * Clicks are read on their way down, before the control's own handler: a page
+ * may redraw the control (or its row) as it changes, and what is asked of it
+ * here is its field and whether the click changes it.
+ *
+ * @param {Element} element
+ * @param {Function} onEdit
+ * @returns {Function} Stops watching
+ */
+export function watchSettingsEdits(element, onEdit) {
+    const own = draftAround(element);
+    const report = (target) => {
+        const field = draftAround(target) === own ? settingsFieldOf(target) : null;
+        if (field) {
+            onEdit(field);
+        }
+    };
+    const onInput = (event) => report(event.target);
+    const onClick = (event) => {
+        const control = event.target.closest?.(CLICK_CONTROLS);
+        if (control && !control.matches(UNCHANGED_CONTROLS)) {
+            report(control);
+        }
+    };
+    // A power-select's options render outside the page: the pick belongs to the select open in it.
+    const onMouseup = (event) => {
+        const trigger = event.target.closest?.('.ember-power-select-option') && element.querySelector('.ember-power-select-trigger[aria-expanded="true"]');
+        if (trigger) {
+            report(trigger);
+        }
+    };
+
+    element.addEventListener('input', onInput);
+    element.addEventListener('change', onInput);
+    element.addEventListener('click', onClick, true);
+    document.addEventListener('mouseup', onMouseup);
+    return () => {
+        element.removeEventListener('input', onInput);
+        element.removeEventListener('change', onInput);
+        element.removeEventListener('click', onClick, true);
+        document.removeEventListener('mouseup', onMouseup);
     };
 }
 

@@ -3,9 +3,9 @@ import { setupTest } from 'dummy/tests/helpers';
 import { setOwner } from '@ember/application';
 import {
     currentRouteController,
-    hasOwnSaveBar,
     isSettingsRoute,
     registerSettingsScope,
+    reportsDrafts,
     settingsActions,
     settingsFieldOf,
     settingsPages,
@@ -64,14 +64,14 @@ module('Unit | Utility | settings-page', function (hooks) {
         assert.false(isSettingsRoute('console.nothing'), 'nothing registers without a route and a scope');
     });
 
-    test('hasOwnSaveBar: a scope whose pages keep their own save bars, and only it', function (assert) {
-        const undoAdmin = registerSettingsScope('console.admin', { title: 'System admin', ownSaveBar: true, pages: [] });
+    test('reportsDrafts: a scope whose pages report their own drafts, and only it', function (assert) {
+        const undoAdmin = registerSettingsScope('console.admin', { title: 'System admin', reportsDrafts: true, pages: [] });
         const undoAccount = registerSettingsScope('console.account', { title: 'Account', pages: [] });
 
-        assert.true(hasOwnSaveBar('console.admin.virtual'));
-        assert.false(hasOwnSaveBar('console.account.index'), 'a scope without it');
-        assert.false(hasOwnSaveBar('console.fleet-ops.settings.routing'), 'a module’s settings');
-        assert.false(hasOwnSaveBar(null));
+        assert.true(reportsDrafts('console.admin.virtual'));
+        assert.false(reportsDrafts('console.account.index'), 'a scope without it');
+        assert.false(reportsDrafts('console.fleet-ops.settings.routing'), 'a module’s settings');
+        assert.false(reportsDrafts(null));
 
         undoAdmin();
         undoAccount();

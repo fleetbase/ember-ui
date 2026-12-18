@@ -355,6 +355,22 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.dom(ITEM('fleet-ops')).isFocused();
         });
 
+        test('collapsing the menu pins it as a strip of icons; expanding brings it back', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await render(hbs`<Layout::Dock />`);
+            await click(ITEM('fleet-ops'));
+
+            await click('[data-test-dock-flyout-collapse]');
+            assert.true(this.preferences.pinRail, 'a strip stays, so it is pinned');
+            assert.strictEqual(this.preferences.settingsRail, 'collapsed', 'shared with the settings menu');
+            assert.dom('#fb-dock-flyout').hasClass('is-collapsed').doesNotHaveAttribute('hidden');
+            assert.dom('.fb-dock-flyout-strip .fb-dock-flyout-page').exists();
+
+            await click('[data-test-dock-flyout-collapse]');
+            assert.strictEqual(this.preferences.settingsRail, 'open');
+            assert.dom('#fb-dock-flyout').doesNotHaveClass('is-collapsed');
+        });
+
         test('pinned, the rail follows the module the user lands in, however they got there', async function (assert) {
             this.router.currentRouteName = 'console.fleet-ops.operations.orders';
             this.preferences.update('pinRail', true);

@@ -1,7 +1,8 @@
 {{! An option's icon is aria-hidden. }}
 {{! template-lint-disable require-presentational-children }}
 <div class="fb-settings-choice {{@class}}" role="radiogroup" aria-label={{@label}} ...attributes>
-    {{#each this.options as |option|}}
+    {{! Keyed by value: a choice updates its buttons in place, so a click still finds its row on its way up to the settings bar. }}
+    {{#each this.options key="value" as |option|}}
         <button
             type="button"
             role="radio"

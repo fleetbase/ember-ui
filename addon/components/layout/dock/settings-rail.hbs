@@ -1,5 +1,5 @@
 <nav
-    class="fb-settings-rail fb-chrome-surface {{if this.isCollapsed 'is-collapsed'}}"
+    class="fb-settings-rail fb-chrome-surface {{if this.isCollapsed 'is-collapsed'}} {{if @isCovered 'is-covered'}}"
     aria-label={{this.title}}
     {{set-css-var "--fb-module-color" @entry.color}}
     {{on "keydown" this.onKeydown}}

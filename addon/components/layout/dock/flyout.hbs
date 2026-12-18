@@ -1,6 +1,6 @@
 <section
     id="fb-dock-flyout"
-    class="fb-dock-flyout fb-chrome-surface {{if @pinned 'is-pinned'}}"
+    class="fb-dock-flyout fb-chrome-surface {{if @pinned 'is-pinned'}} {{if this.isCollapsed 'is-collapsed'}} {{if (and @railCollapsed (not this.adapterReplacesPages)) 'is-rail-collapsed'}}"
     aria-label={{this.label}}
     hidden={{not @open}}
     {{set-css-var "--fb-module-color" @entry.color}}
@@ -9,21 +9,58 @@
 >
     {{#if @entry}}
         <header class="fb-dock-flyout-header">
-            <strong class="fb-dock-flyout-title">{{@entry.title}}</strong>
-            <button
-                type="button"
-                class="fb-dock-flyout-action fb-dock-flyout-pin"
-                aria-label={{if @pinned "Unpin pages rail" "Pin pages as a rail"}}
-                aria-pressed={{if @pinned "true" "false"}}
-                {{on "click" (or @onTogglePin (noop))}}
-            >
-                <FaIcon @icon="thumbtack" @size="sm" aria-hidden="true" />
-            </button>
-            <button type="button" class="fb-dock-flyout-action fb-dock-flyout-close" aria-label="Close" {{on "click" (or @onClose (noop))}}>
-                <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
-            </button>
+            {{#unless this.isCollapsed}}
+                <strong class="fb-dock-flyout-title">{{@entry.title}}</strong>
+                <button
+                    type="button"
+                    class="fb-dock-flyout-action fb-dock-flyout-pin"
+                    aria-label={{if @pinned "Unpin pages rail" "Pin pages as a rail"}}
+                    aria-pressed={{if @pinned "true" "false"}}
+                    {{on "click" (or @onTogglePin (noop))}}
+                >
+                    <FaIcon @icon="thumbtack" @size="sm" aria-hidden="true" />
+                </button>
+                <button type="button" class="fb-dock-flyout-action fb-dock-flyout-close" aria-label="Close" {{on "click" (or @onClose (noop))}}>
+                    <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
+                </button>
+            {{/unless}}
+            {{#if this.canCollapse}}
+                <button
+                    type="button"
+                    class="fb-dock-flyout-action fb-dock-flyout-collapse"
+                    title={{if this.isCollapsed "Show menu" "Collapse menu"}}
+                    aria-label={{if this.isCollapsed "Show menu" "Collapse menu"}}
+                    aria-expanded={{if this.isCollapsed "false" "true"}}
+                    data-test-dock-flyout-collapse
+                    {{on "click" (or @onToggleCollapsed (noop))}}
+                >
+                    <FaIcon @icon={{if this.isCollapsed "angles-right" "angles-left"}} @size="xs" aria-hidden="true" />
+                </button>
+            {{/if}}
         </header>
-        {{#unless this.adapterReplacesPages}}
+        {{#if this.isCollapsed}}
+            <div class="fb-dock-flyout-strip" data-test-dock-flyout-strip>
+                {{#each this.groups as |group|}}
+                    <ul class="fb-dock-flyout-list" aria-label={{or group.title @entry.title}}>
+                        {{#each group.items as |page|}}
+                            <li>
+                                <button
+                                    type="button"
+                                    class="fb-dock-flyout-page {{if page.isCurrent 'is-current'}}"
+                                    title={{page.title}}
+                                    aria-label={{page.title}}
+                                    aria-current={{if page.isCurrent "page"}}
+                                    {{on "click" (fn this.onPageClick page)}}
+                                    {{on "keydown" (fn this.onPageKeydown page)}}
+                                >
+                                    <FaIcon @icon={{or page.icon "circle"}} @size="sm" aria-hidden="true" />
+                                </button>
+                            </li>
+                        {{/each}}
+                    </ul>
+                {{/each}}
+            </div>
+        {{else if (not this.adapterReplacesPages)}}
             <label class="fb-dock-flyout-filter">
                 <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
                 <input
@@ -118,9 +155,11 @@
             {{else if this.query}}
                 <p class="fb-dock-flyout-empty">No {{@entry.title}} page matches “{{this.query}}”.</p>
             {{/if}}
-        {{/unless}}
+        {{/if}}
     {{/if}}
     <div id="sidebar-menu-items" class="fb-dock-flyout-adapter" hidden={{not @showsAdapter}} {{this.watchAdapter}}></div>
     {{! The current module's context control (a store switcher, say), above its pages; see the class comment. }}
     <div id="dock-flyout-context" class="fb-dock-flyout-context" hidden={{not this.showsContext}} {{this.watchContext}}></div>
+    {{! Something the current module keeps at hand below its pages (Fleet-Ops' Live operations). }}
+    <div id="dock-flyout-section" class="fb-dock-flyout-section" hidden={{not this.showsSection}} {{this.watchSection}}></div>
 </section>

@@ -7,8 +7,9 @@
    fields are changed, Layout::Canvas::SettingsBar floats over the bottom. */
 
 .fb-canvas {
-    --fb-settings-rail-left: 78px;
-    --fb-settings-rail-width: 256px;
+    /* The module's menu and its settings rail are one panel: same place, same width (Layout::Dock). */
+    --fb-settings-rail-left: 72px;
+    --fb-settings-rail-width: 272px;
     --fb-settings-column: 760px;
 }
 
@@ -30,8 +31,39 @@
     width: var(--fb-settings-rail-width);
     overflow: hidden;
     border-radius: 16px;
-    background-color: color-mix(in srgb, var(--fb-surface) 94%, transparent);
+    background-color: color-mix(in srgb, var(--fb-surface) 97%, transparent);
     font-size: 13px;
+    transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Moving between a module's menu and its settings: the panel stays, what is in
+   it slides in, settings from the right and back to the menu from the left. */
+@keyframes fb-menu-in {
+    from {
+        opacity: 0;
+        translate: var(--fb-menu-from, 0) 0;
+    }
+}
+
+.fb-settings-rail:not(.is-covered) > :not(.fb-settings-rail-stripe) {
+    --fb-menu-from: 22px;
+
+    animation: fb-menu-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The module's menu is open over it. */
+.fb-settings-rail.is-covered > * {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-settings-rail {
+        transition: none;
+    }
+
+    .fb-settings-rail:not(.is-covered) > :not(.fb-settings-rail-stripe) {
+        animation: none;
+    }
 }
 
 /* Collapsed: an icon strip, and the settings window takes the room. */
@@ -184,7 +216,7 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: 30px;
+    height: 32px;
     padding: 0 10px;
     border: 0;
     border-radius: 8px;
@@ -569,6 +601,11 @@ body :is(.fb-canvas.is-settings-page .fb-canvas-content, .fb-canvas .fb-settings
 /* The bar saves: the page's own save button steps aside. */
 .fb-canvas:has(.fb-settings-bar[data-manages-save]) .fb-canvas-content .next-view-section-subheader-actions .btn-wrapper:has(> .btn-primary) {
     display: none;
+}
+
+/* A part of a page that saves its own values (Settings::Draft) adds nothing to the layout. */
+:where(.fb-settings-draft) {
+    display: contents;
 }
 
 /* ── The unsaved-changes bar ──────────────────────────────────────────── */

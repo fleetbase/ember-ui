@@ -3,12 +3,8 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { currentRouteController, settingsActions, settingsFieldOf } from '../../../utils/settings-page';
+import { currentRouteController, reportsDrafts, settingsActions, watchSettingsEdits } from '../../../utils/settings-page';
 import { hasCommandModifier, modifierKeyLabel, optionalService } from '../../../utils/shell';
-
-/** Controls whose clicks are edits (custom switches, radios and checkboxes). */
-/** Clicks that change a setting: switches and choices, and any button a page marks `data-settings-edit` (a chip's ×). */
-const CLICK_CONTROLS = '[role="checkbox"], [role="switch"], [role="radio"], [role="menuitemradio"], [data-settings-edit]';
 
 /**
  * `Layout::Canvas::SettingsBar` — the unsaved-changes bar of a settings page (B1).
@@ -24,6 +20,11 @@ const CLICK_CONTROLS = '[role="checkbox"], [role="switch"], [role="radio"], [rol
  * that reports an error keeps the changes. Without a `saveSettings` task the
  * page keeps its own save button and the bar only counts.
  *
+ * Parts of the page that save themselves (`Settings::Draft`) show in the same
+ * bar: it counts their changes with the page's, and Save and Discard run those
+ * of every part that has any. Pages made only of such parts (System admin's,
+ * `reportsDrafts`) are not watched as a form.
+ *
  * `@controller` replaces the current route's controller (tests).
  *
  * @class LayoutCanvasSettingsBarComponent
@@ -34,7 +35,7 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
     @tracked isSaving = false;
     @tracked isDiscarding = false;
 
-    #content = null;
+    #unwatch = null;
 
     get contextBar() {
         return optionalService(getOwner(this), 'context-bar');
@@ -48,8 +49,13 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
         return this.router.currentRouteName;
     }
 
+    /** The changed fields: the page's own, and those of the parts that save themselves. */
+    get fields() {
+        return [...this.settingsDraft.fields(this.routeName), ...this.settingsDraft.editedSources.flatMap((source) => source.fields)];
+    }
+
     get count() {
-        return this.settingsDraft.count(this.routeName);
+        return this.fields.length;
     }
 
     get label() {
@@ -65,6 +71,20 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
         return settingsActions(this.controller);
     }
 
+    /** Whether Save has something to run: the page's own save, or a part's. */
+    get canSave() {
+        return Boolean(this.pageActions.save) || this.settingsDraft.editedSources.length > 0;
+    }
+
+    get canDiscard() {
+        return Boolean(this.pageActions.discard) || this.settingsDraft.editedSources.length > 0;
+    }
+
+    /** Names what is changed, on the count. */
+    get fieldNames() {
+        return this.fields.join(', ');
+    }
+
     get saveHint() {
         return `${modifierKeyLabel()}S to save`;
     }
@@ -76,59 +96,26 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
     // ── Listening to the form ─────────────────────────────────────────────
 
     @action attach(element) {
-        this.#content = element.closest('.fb-canvas')?.querySelector('.fb-canvas-content') ?? null;
-        this.#content?.addEventListener('input', this.onEdit);
-        this.#content?.addEventListener('change', this.onEdit);
-        this.#content?.addEventListener('click', this.onClick);
-        document.addEventListener('mouseup', this.onDocumentMouseup);
+        const content = element.closest('.fb-canvas')?.querySelector('.fb-canvas-content');
+        this.#unwatch = content ? watchSettingsEdits(content, this.onEdit) : null;
         document.addEventListener('keydown', this.onKeydown);
     }
 
     @action detach() {
-        this.#content?.removeEventListener('input', this.onEdit);
-        this.#content?.removeEventListener('change', this.onEdit);
-        this.#content?.removeEventListener('click', this.onClick);
-        this.#content = null;
-        document.removeEventListener('mouseup', this.onDocumentMouseup);
+        this.#unwatch?.();
+        this.#unwatch = null;
         document.removeEventListener('keydown', this.onKeydown);
         this.#setChip(0);
     }
 
-    #mark(target) {
-        if (this.isBusy) {
-            return;
-        }
-
-        if (this.settingsDraft.mark(this.routeName, settingsFieldOf(target))) {
-            this.#setChip(this.count);
-        }
-    }
-
-    onEdit = (event) => {
-        this.#mark(event.target);
-    };
-
-    onClick = (event) => {
-        const control = event.target.closest?.(CLICK_CONTROLS);
-        if (control && !control.matches('[aria-disabled="true"], [data-disabled="true"]')) {
-            this.#mark(control);
-        }
-    };
-
-    /** A power-select option was chosen: the edit belongs to the open select in the page. */
-    onDocumentMouseup = (event) => {
-        if (!event.target.closest?.('.ember-power-select-option')) {
-            return;
-        }
-
-        const trigger = this.#content?.querySelector('.ember-power-select-trigger[aria-expanded="true"]');
-        if (trigger) {
-            this.#mark(trigger);
+    onEdit = (field) => {
+        if (!this.isBusy && !reportsDrafts(this.routeName)) {
+            this.settingsDraft.mark(this.routeName, field);
         }
     };
 
     onKeydown = (event) => {
-        if (event.key?.toLowerCase() === 's' && hasCommandModifier(event) && this.count > 0 && this.pageActions.save) {
+        if (event.key?.toLowerCase() === 's' && hasCommandModifier(event) && this.count > 0 && this.canSave) {
             event.preventDefault();
             this.save();
         }
@@ -185,22 +172,27 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
         return failed;
     }
 
-    #done(routeName) {
-        this.settingsDraft.clear(routeName);
-        this.#setChip(this.count);
+    /** The changed parts of the page, each with its `save` and `discard`: the page's own form first. */
+    get #edits() {
+        const routeName = this.routeName;
+        const { save, discard } = this.pageActions;
+        const own = this.settingsDraft.has(routeName) ? [{ save, discard, clear: () => this.settingsDraft.clear(routeName) }] : [];
+        return [...own, ...this.settingsDraft.editedSources];
     }
 
-    /** Only reachable with a `saveSettings` to run (the button, ⌘S). */
+    /** Saves each changed part; one that fails keeps its changes. Only reachable with something to save (the button, ⌘S). */
     @action async save() {
         if (this.isBusy) {
             return;
         }
 
-        const routeName = this.routeName;
+        const edits = this.#edits.filter((edit) => edit.save);
         this.isSaving = true;
         try {
-            if (!(await this.#failed(this.pageActions.save))) {
-                this.#done(routeName);
+            for (const edit of edits) {
+                if (!(await this.#failed(() => edit.save()))) {
+                    edit.clear();
+                }
             }
         } finally {
             this.isSaving = false;
@@ -209,18 +201,20 @@ export default class LayoutCanvasSettingsBarComponent extends Component {
 
     /** Only reachable with something to discard with, while nothing is running (the button). */
     @action async discard() {
-        const routeName = this.routeName;
+        const edits = this.#edits.filter((edit) => edit.discard);
         this.isDiscarding = true;
         try {
-            await this.pageActions.discard();
-            this.#done(routeName);
+            for (const edit of edits) {
+                await edit.discard();
+                edit.clear();
+            }
         } finally {
             this.isDiscarding = false;
         }
     }
 
-    /** Another settings page: its own changes (kept) show in the chip. */
-    @action routeChanged() {
+    /** The count changed, or another settings page opened with changes of its own: the chip follows. */
+    @action updateChip() {
         this.#setChip(this.count);
     }
 }

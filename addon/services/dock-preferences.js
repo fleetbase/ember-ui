@@ -35,7 +35,7 @@ export default class DockPreferencesService extends Service {
     @tracked position = DOCK_PREFERENCE_DEFAULTS.position;
     @tracked autoHide = DOCK_PREFERENCE_DEFAULTS.autoHide;
     @tracked size = DOCK_PREFERENCE_DEFAULTS.size;
-    // A module's settings rail: its full list of pages, or collapsed to their icons.
+    // A module's settings rail and its pinned menu: the full list of pages, or collapsed to their icons.
     @tracked settingsRail = DOCK_PREFERENCE_DEFAULTS.settingsRail;
 
     constructor() {

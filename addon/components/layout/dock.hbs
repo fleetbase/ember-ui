@@ -58,15 +58,23 @@
     ></div>
 {{/if}}
 {{#if this.showsSettingsRail}}
-    <Layout::Dock::SettingsRail @entry={{this.settingsRailEntry}} @pages={{this.settingsPages}} @onShowModule={{if this.activeEntry (fn this.openFlyout this.activeEntry)}} />
+    <Layout::Dock::SettingsRail
+        @entry={{this.settingsRailEntry}}
+        @pages={{this.settingsPages}}
+        @isCovered={{this.coversSettingsRail}}
+        @onShowModule={{if this.activeEntry (fn this.openFlyout this.activeEntry)}}
+    />
 {{/if}}
 <Layout::Dock::Flyout
     @entry={{this.flyoutEntry}}
     @open={{this.isFlyoutOpen}}
     @pinned={{this.isPinned}}
+    @collapsed={{this.isFlyoutCollapsed}}
+    @railCollapsed={{this.isRailCollapsed}}
     @showsAdapter={{this.showsAdapter}}
     @onClose={{this.closeFlyout}}
     @onTogglePin={{this.togglePin}}
+    @onToggleCollapsed={{this.toggleFlyoutCollapsed}}
 />
 {{#if this.isCustomizerOpen}}
     <Layout::DockCustomizer @roles={{@roles}} @position={{this.dockPreferences.position}} @onClose={{this.closeCustomizer}} />

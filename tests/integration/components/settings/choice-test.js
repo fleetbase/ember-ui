@@ -59,4 +59,19 @@ module('Integration | Component | settings/choice', function (hooks) {
         await render(hbs`<Settings::Choice />`);
         assert.dom('[role="radio"]').doesNotExist();
     });
+
+    test('the option clicked is still in the page once chosen, so the settings bar can name its field', async function (assert) {
+        this.options = [
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+        ];
+        this.value = 'a';
+        this.onChange = (value) => this.set('value', value);
+        await render(hbs`<Settings::Choice @options={{this.options}} @value={{this.value}} @onChange={{this.onChange}} />`);
+
+        const option = findAll('[role="radio"]')[1];
+        await click(option);
+        assert.true(option.isConnected);
+        assert.dom(option).hasAttribute('aria-checked', 'true');
+    });
 });

@@ -132,6 +132,19 @@ export default class CoordinatesInputComponent extends Component {
         }
     }
 
+    /** Keeps the fields' element, to report points that are not typed into them. */
+    @action registerInputs(element) {
+        this.inputsElement = element;
+    }
+
+    /**
+     * Tells the form around the fields that they changed, as typing in them does:
+     * a point picked on the map or looked up sets them without an event of their own.
+     */
+    notifyForm() {
+        this.inputsElement?.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     /**
      * Handles a latitude typed straight into the text field.
      * @param {String} value
@@ -225,6 +238,7 @@ export default class CoordinatesInputComponent extends Component {
         const { lat, lng } = geographicalCenter;
 
         this.updateCoordinates(lat, lng, { updateMap: false });
+        this.notifyForm();
         if (typeof onUpdatedFromMap === 'function') {
             onUpdatedFromMap({ latitude: lat, longitude: lng });
         }
@@ -246,6 +260,7 @@ export default class CoordinatesInputComponent extends Component {
             if (place) {
                 const [longitude, latitude] = place.location.coordinates;
                 this.updateCoordinates(latitude, longitude);
+                this.notifyForm();
 
                 if (typeof this.args.onGeocode === 'function') {
                     this.args.onGeocode(place);

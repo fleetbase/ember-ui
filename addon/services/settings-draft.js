@@ -12,12 +12,32 @@ import { tracked } from '@glimmer/tracking';
  * A settings page's controller keeps its values when the user moves to another
  * settings page and back, so its changes are kept per route as well.
  *
+ * Parts of a page that keep and save their own values (`Settings::Draft`: a
+ * System admin page, a section an extension adds) are `sources`, there while
+ * they are on screen: `{ fields, save(), discard() }`.
+ *
  * @class SettingsDraftService
  * @extends Service
  */
 export default class SettingsDraftService extends Service {
     /** `{ [routeName]: String[] }`, replaced on every change so readers track it. */
     @tracked changes = {};
+
+    /** The `Settings::Draft`s on screen, replaced on every change so readers track it. */
+    @tracked sources = [];
+
+    /** The sources with unsaved changes. */
+    get editedSources() {
+        return this.sources.filter((source) => source.fields.length > 0);
+    }
+
+    addSource(source) {
+        this.sources = [...this.sources, source];
+    }
+
+    removeSource(source) {
+        this.sources = this.sources.filter((other) => other !== source);
+    }
 
     /** The fields of `routeName` changed and not saved. */
     fields(routeName) {

@@ -61,6 +61,10 @@ function writeCollapsed(state) {
  *   open them in. ⌘/Ctrl with Enter or a click opens it in a new tab, ⇧ in the
  *   split.
  *
+ * Pinned, it collapses to a strip of its pages' icons (`@collapsed`,
+ * `@onToggleCollapsed`). A module that still brings its own sidebar (below) has
+ * no icons to show, so its menu stays whole.
+ *
  * The flyout element is always rendered, `hidden` while closed, because it
  * holds `#sidebar-menu-items` — the compatibility adapter for engines that
  * still wormhole their sidebar in with `Layout::YieldSidebar`. That sidebar
@@ -73,7 +77,9 @@ function writeCollapsed(state) {
  * above its pages (Storefront's store and network switcher) while the flyout
  * still lists the pages itself. Always rendered for the same reason; shown,
  * under the header, while the flyout is open on the current module and the
- * slot has content.
+ * slot has content. `#dock-flyout-section` is its counterpart below the pages,
+ * above the keyboard hints, for something a module keeps at hand in its menu
+ * (Fleet-Ops' Live operations).
  */
 export default class LayoutDockFlyoutComponent extends Component {
     @service universe;
@@ -103,6 +109,15 @@ export default class LayoutDockFlyoutComponent extends Component {
         const observer = new MutationObserver(() => {
             this.contextOwners = [...element.children].map((child) => child.dataset?.dockContextFor ?? null);
             this.contextHasContent = element.children.length > 0;
+        });
+        observer.observe(element, { childList: true });
+        return () => observer.disconnect();
+    });
+
+    /** Tracks whether a module has wormholed a section in below its pages. */
+    watchSection = modifier((element) => {
+        const observer = new MutationObserver(() => {
+            this.sectionOwners = [...element.children].map((child) => child.dataset?.dockContextFor ?? null);
         });
         observer.observe(element, { childList: true });
         return () => observer.disconnect();
@@ -138,17 +153,39 @@ export default class LayoutDockFlyoutComponent extends Component {
     /* istanbul ignore next */
     @tracked contextOwners = [];
 
+    /** Which module each wormholed section names, if any. */
+    @tracked sectionOwners = [];
+
+    /** A section shows only in its own module's menu, as a context control does, and not in the icon strip. */
+    get showsSection() {
+        return this.args.showsAdapter && !this.isCollapsed && !this.adapterReplacesPages && this.#hasOwn(this.sectionOwners);
+    }
+
+    /** The menu shows as a strip of its pages' icons. */
+    get isCollapsed() {
+        return Boolean(this.args.collapsed) && !this.adapterReplacesPages;
+    }
+
+    /** Only the current module's menu stays beside the page, so only it collapses. */
+    get canCollapse() {
+        return typeof this.args.onToggleCollapsed === 'function' && this.args.showsAdapter && !this.adapterReplacesPages;
+    }
+
+    #hasOwn(owners) {
+        const route = this.args.entry?.route;
+        return owners.some((owner) => owner === null || owner === route);
+    }
+
     /**
      * A context control shows only in its own module's flyout: one that names
      * its module (Storefront's switcher names `console.storefront`) stays out
      * of another's, even while it lingers in the slot after leaving its module.
      */
     get showsContext() {
-        if (!this.args.showsAdapter || !this.contextHasContent) {
+        if (!this.args.showsAdapter || !this.contextHasContent || this.isCollapsed) {
             return false;
         }
-        const route = this.args.entry?.route;
-        return this.contextOwners.some((owner) => owner === null || owner === route);
+        return this.#hasOwn(this.contextOwners);
     }
 
     /** The engine's own sidebar is showing, so it lists the pages instead. */
@@ -157,7 +194,7 @@ export default class LayoutDockFlyoutComponent extends Component {
     }
 
     get query() {
-        return this.args.entry && this.filter.id === this.args.entry.id ? this.filter.text : '';
+        return !this.isCollapsed && this.args.entry && this.filter.id === this.args.entry.id ? this.filter.text : '';
     }
 
     /** Rendered only while there is an `@entry`. */
@@ -183,7 +220,7 @@ export default class LayoutDockFlyoutComponent extends Component {
             const key = group.title || `#${index}`;
             // Every section starts open; one the user folds (or opens again) stays that way for the module.
             const foldedByUser = Boolean(folded[key]);
-            return { key, title: group.title, items, isOpen: searching || !group.title || !foldedByUser };
+            return { key, title: group.title, items, isOpen: searching || this.isCollapsed || !group.title || !foldedByUser };
         });
     }
 

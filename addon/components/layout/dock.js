@@ -32,7 +32,9 @@ export const HIDE_DELAY = 450;
  * also its accessible name. The module of the current route is filled in its colour and carries an
  * indicator. Choosing a module navigates to it and opens its flyout of pages
  * (choosing the current one toggles the flyout); the flyout can be pinned open
- * as a rail (`dock-preferences.pinRail`).
+ * as a rail (`dock-preferences.pinRail`), and the rail collapsed to a strip of
+ * its pages' icons, a choice it shares with the settings rail
+ * (`dock-preferences.settingsRail`) so moving between the two keeps the width.
  *
  * Keyboard: ↑/↓, Home and End move between modules; → opens the focused
  * module's flyout; Escape closes it. ⌘1–⌘9 (Ctrl elsewhere) jump to the first
@@ -175,6 +177,26 @@ export default class LayoutDockComponent extends Component {
         }
 
         return this.isPinned && !this.showsSettingsRail ? this.activeEntry : null;
+    }
+
+    /** The menus' shared choice: the whole menu, or a strip of its pages' icons (the settings rail's too). */
+    get isMenuCollapsed() {
+        return this.dockPreferences.settingsRail === 'collapsed';
+    }
+
+    /** The pinned menu takes only the strip's room, even while a whole menu is open over it. */
+    get isRailCollapsed() {
+        return this.isPinned && this.isMenuCollapsed;
+    }
+
+    /** The menu shows as its strip: the rail itself, not a menu opened over it. */
+    get isFlyoutCollapsed() {
+        return this.isRailCollapsed && this.flyoutId === null;
+    }
+
+    /** A module's menu is open over the settings rail. */
+    get coversSettingsRail() {
+        return this.showsSettingsRail && this.isFlyoutOpen;
     }
 
     get isFlyoutOpen() {
@@ -379,6 +401,18 @@ export default class LayoutDockComponent extends Component {
         if (this.isPinned && this.flyoutId !== null && this.flyoutId === this.activeEntry?.id) {
             this.flyoutId = null;
         }
+    }
+
+    /** Collapses the current module's menu to its icons, which stay: it is pinned with them. Again brings the menu back. */
+    @action toggleFlyoutCollapsed() {
+        if (this.isFlyoutCollapsed) {
+            this.dockPreferences.update('settingsRail', 'open');
+            return;
+        }
+
+        this.dockPreferences.update('settingsRail', 'collapsed');
+        this.dockPreferences.update('pinRail', true);
+        this.flyoutId = null;
     }
 
     @action showTooltip(entry, event) {
