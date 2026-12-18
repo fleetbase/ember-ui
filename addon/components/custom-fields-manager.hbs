@@ -34,7 +34,7 @@
                             @icon="plus"
                             @helpText="New field"
                             @onClick={{fn this.createCustomField this.currentSubject entry.group}}
-                            @permission="fleet-ops update custom-field"
+                            @permission={{or @permission "fleet-ops update custom-field"}}
                             data-test-cf-add-field
                         />
                         <Button
@@ -42,7 +42,7 @@
                             @icon="trash"
                             @helpText="Delete group"
                             @onClick={{fn this.deleteGroup entry.group this.currentSubject}}
-                            @permission="fleet-ops update custom-field"
+                            @permission={{or @permission "fleet-ops update custom-field"}}
                             data-test-cf-delete-group
                         />
                     </:actions>
@@ -76,7 +76,7 @@
                                     @icon="pencil"
                                     @helpText="Edit field"
                                     @onClick={{fn this.editCustomField item.field}}
-                                    @permission="fleet-ops update custom-field"
+                                    @permission={{or @permission "fleet-ops update custom-field"}}
                                     data-test-cf-edit-field
                                 />
                                 <Button
@@ -84,7 +84,7 @@
                                     @icon="trash"
                                     @helpText="Delete field"
                                     @onClick={{fn this.deleteCustomField item.field this.currentSubject}}
-                                    @permission="fleet-ops update custom-field"
+                                    @permission={{or @permission "fleet-ops update custom-field"}}
                                     data-test-cf-delete-field
                                 />
                             </div>
