@@ -1,4 +1,5 @@
 <div class="fb-top-bar fb-chrome-surface" ...attributes>
+    <Layout::ConnectionBanner />
     <button type="button" class="fb-top-bar-search" aria-label="Search everything, {{this.searchShortcut}}" aria-keyshortcuts="Meta+K Control+K" {{on "click" this.openSearch}}>
         <FaIcon @icon="magnifying-glass" @size="sm" aria-hidden="true" />
         <span class="fb-top-bar-search-label">Search</span>
@@ -212,5 +213,4 @@
     <Layout::ShortcutsSheet @isOpen={{this.shortcutsOpen}} @onClose={{this.closeShortcuts}} />
     <Layout::WhatsNew @isOpen={{this.whatsNewOpen}} @onClose={{this.closeWhatsNew}} />
     <Layout::NoAccess />
-    <Layout::ConnectionBanner />
 </div>

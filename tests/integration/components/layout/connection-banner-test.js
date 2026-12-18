@@ -1,45 +1,68 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, settled, waitUntil } from '@ember/test-helpers';
+import { render, settled, waitFor } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { canReach } from '@fleetbase/ember-ui/components/layout/connection-banner';
 
 const BANNER = '[data-test-connection-banner]';
+const OFFLINE = '[data-test-connection-banner="offline"]';
+const BACK = '[data-test-connection-banner="back"]';
 
 module('Integration | Component | layout/connection-banner', function (hooks) {
     setupRenderingTest(hooks);
 
-    test('it shows while offline, then "Back online" for a moment', async function (assert) {
-        await render(hbs`<Layout::ConnectionBanner @online={{true}} />`);
-        assert.dom(BANNER, document.body).doesNotExist('nothing while online');
+    hooks.beforeEach(function () {
+        this.reachable = false;
+        this.probes = 0;
+        this.probe = async () => {
+            this.probes++;
+            return this.reachable;
+        };
+    });
+
+    test('it shows while the server is out of reach, then "Back online" for a moment', async function (assert) {
+        await render(hbs`<Layout::ConnectionBanner @online={{true}} @probe={{this.probe}} />`);
+        assert.dom(BANNER).doesNotExist('nothing while online');
 
         window.dispatchEvent(new Event('online'));
         await settled();
-        assert.dom(BANNER, document.body).doesNotExist('"online" while online changes nothing');
+        assert.dom(BANNER).doesNotExist('"online" while online changes nothing');
 
         window.dispatchEvent(new Event('offline'));
-        await settled();
-        assert.dom(BANNER, document.body).hasAttribute('data-test-connection-banner', 'offline').includesText('You’re offline');
+        await waitFor(OFFLINE);
+        assert.dom(OFFLINE).includesText('Offline');
 
         window.dispatchEvent(new Event('online'));
         // settled() waits out the run-loop timer that clears "Back online".
-        await waitUntil(() => document.body.querySelector('[data-test-connection-banner="back"]'));
-        assert.dom(BANNER, document.body).includesText('Back online');
+        await waitFor(BACK);
+        assert.dom(BACK).includesText('Back online');
         await settled();
-        assert.dom(BANNER, document.body).doesNotExist('and then it goes');
+        assert.dom(BANNER).doesNotExist('and then it goes');
     });
 
-    test('it starts offline when the browser is', async function (assert) {
-        await render(hbs`<Layout::ConnectionBanner @online={{false}} />`);
-        assert.dom(BANNER, document.body).hasAttribute('data-test-connection-banner', 'offline');
-
-        window.dispatchEvent(new Event('online'));
+    test('it ignores a browser that says offline while the server answers', async function (assert) {
+        this.reachable = true;
+        await render(hbs`<Layout::ConnectionBanner @online={{false}} @probe={{this.probe}} />`);
         window.dispatchEvent(new Event('offline'));
         await settled();
-        assert.dom(BANNER, document.body).hasAttribute('data-test-connection-banner', 'offline', 'going offline again cancels "Back online"');
+
+        assert.strictEqual(this.probes, 2, 'it tried the server both times');
+        assert.dom(BANNER).doesNotExist();
     });
 
-    test('without @online it reads navigator.onLine', async function (assert) {
-        await render(hbs`<Layout::ConnectionBanner />`);
-        assert.strictEqual(Boolean(document.body.querySelector(BANNER)), !navigator.onLine);
+    test('it clears by itself when the "online" event never comes', async function (assert) {
+        await render(hbs`<Layout::ConnectionBanner @online={{false}} @probe={{this.probe}} @retryEvery={{10}} />`);
+        await waitFor(OFFLINE);
+
+        this.reachable = true;
+        await waitFor(BACK);
+        assert.true(this.probes > 1, 'it kept trying');
+        await settled();
+        assert.dom(BANNER).doesNotExist();
+    });
+
+    test('canReach takes any answer, and no answer as out of reach', async function (assert) {
+        assert.true(await canReach(`${window.location.origin}/no-such-page`), 'a 404 is an answer');
+        assert.false(await canReach('http://127.0.0.1:1'), 'nothing listens there');
     });
 });

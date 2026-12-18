@@ -3598,45 +3598,15 @@ body[data-theme='dark'] .fb-whats-new-tag.is-improved {
     cursor: pointer;
 }
 
-/* ---------------------------------------------------------------------------
- * Offline banner (J5), over the shell below the top bar.
+/* ----------------------------------------------------------------------------
+ * Offline notice (J5): a chip in the top bar, so it never covers a window.
  * ------------------------------------------------------------------------- */
-.fb-connection-banner {
-    position: fixed;
-    top: 60px;
-    left: 50%;
-    z-index: var(--fb-z-popover);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    max-width: calc(100% - 32px);
-    padding: 8px 14px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    font-size: 12.5px;
-    font-weight: 500;
-    box-shadow: var(--fb-shadow-sheet);
-    transform: translateX(-50%);
-}
-
-.fb-connection-banner.is-offline {
-    border-color: color-mix(in srgb, var(--fb-warn) 35%, transparent);
-    background-color: var(--fb-warn-subtle);
-    color: var(--fb-text);
-}
-
-.fb-connection-banner.is-back {
-    border-color: color-mix(in srgb, var(--fb-ok) 35%, transparent);
-    background-color: var(--fb-ok-subtle);
-    color: var(--fb-ok);
-}
-
-.fb-connection-banner-dot {
+.fb-connection-chip {
     flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--fb-warn);
+    white-space: nowrap;
+}
+
+.fb-connection-chip .fb-env-chip-dot {
     animation: fb-connection-pulse 1.4s ease-in-out infinite;
 }
 
@@ -3647,7 +3617,7 @@ body[data-theme='dark'] .fb-whats-new-tag.is-improved {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fb-connection-banner-dot {
+    .fb-connection-chip .fb-env-chip-dot {
         animation: none;
     }
 }
