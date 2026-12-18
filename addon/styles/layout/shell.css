@@ -444,6 +444,60 @@
     left: auto;
 }
 
+/* A pinned pages rail is a sidebar, not an overlay: the page's window (and a
+   split) slides over to sit 16px beside it, as a settings page does beside its
+   rail, and slides back when it is unpinned. A split keeps its ratio. Settings
+   pages measure from their own rail; phones have no flyout. */
+@media (width > 640px) {
+    .fb-canvas {
+        --fb-pinned-rail-edge: calc(68px + 284px + 16px);
+    }
+
+    /* Low specificity: the split's own closing transitions win over these. */
+    :where(.fb-canvas) > .fb-canvas-stage > .fb-canvas-content {
+        transition:
+            left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    :where(.fb-canvas.is-split) > .fb-split-pane {
+        transition:
+            left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Dragging the divider follows the pointer. */
+    .fb-canvas.is-split:has(> .fb-split-separator.is-dragging) > .fb-split-pane {
+        transition: none;
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock-flyout.is-pinned:not([hidden])) {
+        --fb-split-left: var(--fb-pinned-rail-edge);
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock-flyout.is-pinned:not([hidden])) > .fb-canvas-stage > .fb-canvas-content {
+        left: var(--fb-pinned-rail-edge);
+    }
+
+    /* Beside a right-hand dock the rail opens on the right: the page gives way there. */
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right ~ .fb-dock-flyout.is-pinned:not([hidden])) {
+        --fb-split-left: var(--fb-inset-left);
+        --fb-split-right: var(--fb-pinned-rail-edge);
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right ~ .fb-dock-flyout.is-pinned:not([hidden])) > .fb-canvas-stage > .fb-canvas-content {
+        right: var(--fb-pinned-rail-edge);
+        left: var(--fb-inset-left);
+    }
+}
+
+@media (width > 640px) and (prefers-reduced-motion: reduce) {
+    :where(.fb-canvas) > .fb-canvas-stage > .fb-canvas-content,
+    :where(.fb-canvas.is-split) > .fb-split-pane {
+        transition: none;
+    }
+}
+
 .fb-dock-items {
     display: flex;
     flex-direction: column;
