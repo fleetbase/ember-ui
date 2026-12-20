@@ -743,6 +743,63 @@ module('Integration | Component | chat-tray socket handling', function (hooks) {
         assert.dom('.chat-tray').exists('the event is handled without an unhandled audio rejection');
     });
 
+    test('closed, it asks only what is unread; the conversations load when the inbox opens', async function (assert) {
+        const asked = [];
+        let loads = 0;
+        let light = [{ uuid: 'a', public_id: 'chan_a', participant_uuid: 'me-in-a', unread_count: 3 }];
+        this.owner.register(
+            'service:fetch',
+            class extends Service {
+                async get(path, params) {
+                    asked.push(params);
+                    return { unreadCount: light.reduce((sum, { unread_count }) => sum + unread_count, 0), channels: params?.channels ? light : undefined };
+                }
+            }
+        );
+        const chat = this.owner.lookup('service:chat');
+        const { perform } = chat.loadChannels;
+        chat.loadChannels = {
+            isIdle: true,
+            perform: (options) => {
+                loads++;
+                return perform(options);
+            },
+        };
+        let sounds = 0;
+        const play = window.Audio.prototype.play;
+        window.Audio.prototype.play = () => {
+            sounds++;
+            return Promise.resolve();
+        };
+
+        try {
+            await render(hbs`<ChatTray />`);
+            assert.dom('.chat-tray-unread-notifications-badge').hasText('3');
+            assert.deepEqual(asked, [{ channels: 1 }]);
+            assert.strictEqual(loads, 0, 'no conversation was loaded');
+            assert.deepEqual(listened.map(({ name }) => name).sort(), ['chat.chan_a', 'user.user-1']);
+
+            light = [{ ...light[0], unread_count: 4 }, { uuid: 'b', public_id: 'chan_b', participant_uuid: 'me-in-b', unread_count: 1 }];
+            handlerFor('chat.chan_a')({ event: 'chat_message.created', data: { sender_uuid: 'someone-else' } });
+            await settled();
+            assert.dom('.chat-tray-unread-notifications-badge').hasText('5');
+            assert.strictEqual(sounds, 1, 'a message from someone else sounds');
+            assert.strictEqual(loads, 0);
+            assert.deepEqual(listened.map(({ name }) => name).sort(), ['chat.chan_a', 'chat.chan_b', 'user.user-1'], 'a new conversation is listened to, the others not twice');
+
+            handlerFor('chat.chan_a')({ event: 'chat_message.created', data: { sender_uuid: 'me-in-a' } });
+            await settled();
+            assert.strictEqual(sounds, 1, 'one of their own does not');
+
+            loadedChannels = [channelFixture('a', { unread_count: 4 }), channelFixture('b', { unread_count: 1 })];
+            await click('.chat-tray-panel-trigger');
+            assert.strictEqual(loads, 1, 'opening loads them');
+            assert.strictEqual(listened.length, 3);
+        } finally {
+            window.Audio.prototype.play = play;
+        }
+    });
+
     // The badge has two sources: countUnread() sums the channels currently loaded, and
     // getUnreadCount() asks the server for the real total across every channel, including any
     // paginated away. The server is authoritative when it answers.

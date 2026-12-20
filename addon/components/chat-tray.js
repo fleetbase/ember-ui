@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { isArray } from '@ember/array';
 import { isBlank, isNone } from '@ember/utils';
 import { task } from 'ember-concurrency';
 import noop from '../utils/noop';
@@ -37,6 +38,11 @@ export default class ChatTrayComponent extends Component {
 
     element = null;
 
+    /** The conversations listened to, by public id: each once, however often the list is loaded. */
+    #listening = new Set();
+    /** Whether the server answers with the conversations to listen to; until it has answered, unknown. */
+    #countsByChannel = null;
+
     /**
      * `@variant="card"` is the canvas shell's chat (G2): the inbox opens as a
      * floating two-column card under the top bar, with the conversation open
@@ -68,15 +74,18 @@ export default class ChatTrayComponent extends Component {
             this.universe.on('chat.assistant.toggle', this.toggleAssistant);
             this.universe.trigger('chat.assistant.host', true);
         }
-        this.chat.loadChannels.perform({
-            withChannels: (channels) => {
-                this.channels = channels;
-                this.countUnread(channels);
-                this.getUnreadCount.perform();
-                this.listenAllChatChannels(channels);
-                this.listenUserChannel();
-            },
-        });
+        this.start();
+    }
+
+    async start() {
+        try {
+            await this.reloadChannels({ relisten: true });
+        } catch {
+            // Superseded by a newer load, or it failed: new conversations are still listened for.
+        }
+        if (!this.isDestroying && !this.isDestroyed) {
+            this.listenUserChannel();
+        }
     }
 
     get inboxWidth() {
@@ -165,6 +174,10 @@ export default class ChatTrayComponent extends Component {
     }
 
     async listenChatChannel(chatChannelRecord) {
+        if (this.#listening.has(chatChannelRecord.public_id)) {
+            return;
+        }
+        this.#listening.add(chatChannelRecord.public_id);
         this.socket.listen(`chat.${chatChannelRecord.public_id}`, (socketEvent) => {
             const { event, data } = socketEvent;
             switch (event) {
@@ -390,6 +403,30 @@ export default class ChatTrayComponent extends Component {
         }
     }
 
+    /**
+     * The unread count and which conversations to listen to, without the conversations: all the
+     * button needs, where they take some 20 queries and their whole history. The inbox loads
+     * them when it opens. An older server says only how many are unread: then they are loaded
+     * at once, as they were.
+     */
+    @task({ restartable: true }) *loadUnread() {
+        try {
+            const { unreadCount, channels } = yield this.fetch.get('chat-channels/unread-count', { channels: 1 });
+            this.#countsByChannel = isArray(channels);
+            if (this.#countsByChannel) {
+                if (!isNone(unreadCount)) {
+                    this.unreadCount = unreadCount;
+                }
+                this.listenAllChatChannels(channels);
+                return;
+            }
+        } catch (error) {
+            console.warn('Error loading unread chat count:', error);
+        }
+
+        yield this.loadConversations({ relisten: true });
+    }
+
     @task *loadAvailableUsers(params = {}) {
         try {
             const users = yield this.fetch.get('chat-channels/available-participants', params, {
@@ -423,8 +460,9 @@ export default class ChatTrayComponent extends Component {
     }
 
     playSoundForIncomingMessage(chatChannelRecord, data) {
-        const sender = this.getSenderFromParticipants(chatChannelRecord);
-        const isNotSender = sender ? sender.id !== data.sender_uuid : false;
+        // The participant this user is: loaded without its conversation, a channel names it.
+        const participant = chatChannelRecord.participant_uuid ?? this.getSenderFromParticipants(chatChannelRecord)?.id;
+        const isNotSender = participant ? participant !== data.sender_uuid : false;
         if (isNotSender) {
             // Browsers reject play() when there has been no user gesture yet;
             // an unhandled rejection here would surface as a global error.
@@ -459,7 +497,16 @@ export default class ChatTrayComponent extends Component {
         return searchable.includes(query);
     }
 
+    /** What is on screen: the conversations while the inbox is open, else only what is unread. */
     reloadChannels(options = {}) {
+        if (!this.isInboxOpen && this.#countsByChannel !== false) {
+            return this.loadUnread.perform();
+        }
+
+        return this.loadConversations(options);
+    }
+
+    loadConversations(options = {}) {
         return this.chat.loadChannels.perform({
             withChannels: (channels) => {
                 this.channels = channels;
