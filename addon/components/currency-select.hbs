@@ -1,6 +1,6 @@
 <PowerSelect
     class="money-input-currency-selector"
-    @placeholder={{@placeholder}}
+    @placeholder={{or @placeholder (t "common.select-field" field=(t "common.currency"))}}
     @triggerClass={{@triggerClass}}
     @matcher={{this.searchCurrencies}}
     @searchEnabled={{true}}

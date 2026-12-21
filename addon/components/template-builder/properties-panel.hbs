@@ -23,16 +23,16 @@
         >
             <div class="grid grid-cols-2 gap-2">
                 <TemplateBuilder::PropertiesPanel::Field @label="X">
-                    <input type="number" class="tb-input" value={{this.element.x}} {{on "change" (fn this.updateNumericProp "x")}} />
+                    <input type="number" class="tb-input" value={{this.element.x}} placeholder="0" {{on "change" (fn this.updateNumericProp "x")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
                 <TemplateBuilder::PropertiesPanel::Field @label="Y">
-                    <input type="number" class="tb-input" value={{this.element.y}} {{on "change" (fn this.updateNumericProp "y")}} />
+                    <input type="number" class="tb-input" value={{this.element.y}} placeholder="0" {{on "change" (fn this.updateNumericProp "y")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
                 <TemplateBuilder::PropertiesPanel::Field @label="Rotation">
-                    <input type="number" class="tb-input" value={{this.element.rotation}} min="-360" max="360" {{on "change" (fn this.updateNumericProp "rotation")}} />
+                    <input type="number" class="tb-input" value={{this.element.rotation}} placeholder="0" min="-360" max="360" {{on "change" (fn this.updateNumericProp "rotation")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
                 <TemplateBuilder::PropertiesPanel::Field @label="Z-Index">
-                    <input type="number" class="tb-input" value={{this.element.z_index}} min="1" {{on "change" (fn this.updateNumericProp "z_index")}} />
+                    <input type="number" class="tb-input" value={{this.element.z_index}} placeholder="1" min="1" {{on "change" (fn this.updateNumericProp "z_index")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
                 <TemplateBuilder::PropertiesPanel::Field @label="Opacity" @span="2">
                     <input type="range" class="w-full" value={{this.element.opacity}} min="0" max="1" step="0.05" {{on "input" (fn this.updateNumericProp "opacity")}} />
@@ -49,10 +49,10 @@
         >
             <div class="grid grid-cols-2 gap-2">
                 <TemplateBuilder::PropertiesPanel::Field @label="Width">
-                    <input type="number" class="tb-input" value={{this.element.width}} min="1" {{on "change" (fn this.updateNumericProp "width")}} />
+                    <input type="number" class="tb-input" value={{this.element.width}} placeholder="100" min="1" {{on "change" (fn this.updateNumericProp "width")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
                 <TemplateBuilder::PropertiesPanel::Field @label="Height">
-                    <input type="number" class="tb-input" value={{this.element.height}} min="1" {{on "change" (fn this.updateNumericProp "height")}} />
+                    <input type="number" class="tb-input" value={{this.element.height}} placeholder="100" min="1" {{on "change" (fn this.updateNumericProp "height")}} />
                 </TemplateBuilder::PropertiesPanel::Field>
             </div>
         </TemplateBuilder::PropertiesPanel::Section>
@@ -172,7 +172,7 @@
                     </TemplateBuilder::PropertiesPanel::Field>
 
                     <TemplateBuilder::PropertiesPanel::Field @label="Alt Text">
-                        <input type="text" class="tb-input" value={{this.element.alt}} {{on "change" (fn this.updateProp "alt")}} />
+                        <input type="text" class="tb-input" value={{this.element.alt}} placeholder="Describe the image" {{on "change" (fn this.updateProp "alt")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Object Fit">
                         <select class="tb-input" {{on "change" (fn this.updateProp "object_fit")}}>
@@ -182,7 +182,7 @@
                         </select>
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Border Radius">
-                        <input type="number" class="tb-input" value={{this.element.border_radius}} min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
+                        <input type="number" class="tb-input" value={{this.element.border_radius}} placeholder="0" min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                 </div>
             </TemplateBuilder::PropertiesPanel::Section>
@@ -476,7 +476,7 @@
                         <input type="color" class="tb-color-input" value={{this.element.border_color}} {{on "input" (fn this.updateProp "border_color")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Cell Padding">
-                        <input type="number" class="tb-input" value={{this.element.cell_padding}} min="0" {{on "change" (fn this.updateNumericProp "cell_padding")}} />
+                        <input type="number" class="tb-input" value={{this.element.cell_padding}} placeholder="4" min="0" {{on "change" (fn this.updateNumericProp "cell_padding")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Row Alt Color" @span="2">
                         <input type="color" class="tb-color-input" value={{this.element.row_alt_color}} {{on "input" (fn this.updateProp "row_alt_color")}} />
@@ -530,7 +530,7 @@
                         <input type="color" class="tb-color-input" value={{this.element.color}} {{on "input" (fn this.updateProp "color")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Width (px)">
-                        <input type="number" class="tb-input" value={{this.element.line_width}} min="1" {{on "change" (fn this.updateNumericProp "line_width")}} />
+                        <input type="number" class="tb-input" value={{this.element.line_width}} placeholder="1" min="1" {{on "change" (fn this.updateNumericProp "line_width")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Style" @span="2">
                         <select class="tb-input" {{on "change" (fn this.updateProp "line_style")}}>
@@ -563,7 +563,7 @@
                         <input type="color" class="tb-color-input" value={{this.element.background_color}} {{on "input" (fn this.updateProp "background_color")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Border Radius">
-                        <input type="number" class="tb-input" value={{this.element.border_radius}} min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
+                        <input type="number" class="tb-input" value={{this.element.border_radius}} placeholder="0" min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                 </div>
             </TemplateBuilder::PropertiesPanel::Section>
@@ -587,7 +587,7 @@
                     </TemplateBuilder::PropertiesPanel::Field>
                     <div class="grid grid-cols-2 gap-2">
                         <TemplateBuilder::PropertiesPanel::Field @label="Size (px)">
-                            <input type="number" class="tb-input" value={{this.element.font_size}} min="6" max="200" {{on "change" (fn this.updateNumericProp "font_size")}} />
+                            <input type="number" class="tb-input" value={{this.element.font_size}} placeholder="14" min="6" max="200" {{on "change" (fn this.updateNumericProp "font_size")}} />
                         </TemplateBuilder::PropertiesPanel::Field>
                         <TemplateBuilder::PropertiesPanel::Field @label="Weight">
                             <select class="tb-input" {{on "change" (fn this.updateProp "font_weight")}}>
@@ -597,10 +597,10 @@
                             </select>
                         </TemplateBuilder::PropertiesPanel::Field>
                         <TemplateBuilder::PropertiesPanel::Field @label="Line Height">
-                            <input type="number" class="tb-input" value={{this.element.line_height}} min="0.5" max="5" step="0.1" {{on "change" (fn this.updateNumericProp "line_height")}} />
+                            <input type="number" class="tb-input" value={{this.element.line_height}} placeholder="1.5" min="0.5" max="5" step="0.1" {{on "change" (fn this.updateNumericProp "line_height")}} />
                         </TemplateBuilder::PropertiesPanel::Field>
                         <TemplateBuilder::PropertiesPanel::Field @label="Letter Spacing">
-                            <input type="number" class="tb-input" value={{this.element.letter_spacing}} step="0.5" {{on "change" (fn this.updateNumericProp "letter_spacing")}} />
+                            <input type="number" class="tb-input" value={{this.element.letter_spacing}} placeholder="0" step="0.5" {{on "change" (fn this.updateNumericProp "letter_spacing")}} />
                         </TemplateBuilder::PropertiesPanel::Field>
                     </div>
                     <TemplateBuilder::PropertiesPanel::Field @label="Color">
@@ -623,7 +623,7 @@
                         <input type="color" class="tb-color-input" value={{this.element.background_color}} {{on "input" (fn this.updateProp "background_color")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Padding (px)">
-                        <input type="number" class="tb-input" value={{this.element.padding}} min="0" {{on "change" (fn this.updateNumericProp "padding")}} />
+                        <input type="number" class="tb-input" value={{this.element.padding}} placeholder="0" min="0" {{on "change" (fn this.updateNumericProp "padding")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                 </div>
             </TemplateBuilder::PropertiesPanel::Section>
@@ -639,7 +639,7 @@
             >
                 <div class="grid grid-cols-2 gap-2">
                     <TemplateBuilder::PropertiesPanel::Field @label="Width (px)">
-                        <input type="number" class="tb-input" value={{this.element.border_width}} min="0" {{on "change" (fn this.updateNumericProp "border_width")}} />
+                        <input type="number" class="tb-input" value={{this.element.border_width}} placeholder="0" min="0" {{on "change" (fn this.updateNumericProp "border_width")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Color">
                         <input type="color" class="tb-color-input" value={{this.element.border_color}} {{on "input" (fn this.updateProp "border_color")}} />
@@ -652,7 +652,7 @@
                         </select>
                     </TemplateBuilder::PropertiesPanel::Field>
                     <TemplateBuilder::PropertiesPanel::Field @label="Radius (px)">
-                        <input type="number" class="tb-input" value={{this.element.border_radius}} min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
+                        <input type="number" class="tb-input" value={{this.element.border_radius}} placeholder="0" min="0" {{on "change" (fn this.updateNumericProp "border_radius")}} />
                     </TemplateBuilder::PropertiesPanel::Field>
                 </div>
             </TemplateBuilder::PropertiesPanel::Section>
@@ -669,7 +669,7 @@
 
         <div class="p-3 space-y-3">
             <TemplateBuilder::PropertiesPanel::Field @label="Template Name">
-                <input type="text" class="tb-input" value={{@template.name}} {{on "change" (fn this.updateTemplateProp "name")}} />
+                <input type="text" class="tb-input" value={{@template.name}} placeholder="Template name" {{on "change" (fn this.updateTemplateProp "name")}} />
             </TemplateBuilder::PropertiesPanel::Field>
             <TemplateBuilder::PropertiesPanel::Field @label="Paper Size">
                 <select class="tb-input" {{on "change" (fn this.updateTemplateProp "paper_size")}}>
@@ -689,7 +689,7 @@
                 <input type="color" class="tb-color-input" value={{@template.background_color}} {{on "input" (fn this.updateTemplateProp "background_color")}} />
             </TemplateBuilder::PropertiesPanel::Field>
             <TemplateBuilder::PropertiesPanel::Field @label="Description">
-                <textarea class="tb-input w-full min-h-16 resize-none" {{on "input" (fn this.updateTemplateProp "description" value="target.value")}}>{{@template.description}}</textarea>
+                <textarea class="tb-input w-full min-h-16 resize-none" {{on "input" (fn this.updateTemplateProp "description" value="target.value" placeholder="What this template is for")}}>{{@template.description}}</textarea>
             </TemplateBuilder::PropertiesPanel::Field>
         </div>
     {{/if}}

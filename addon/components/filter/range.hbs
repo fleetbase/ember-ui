@@ -4,7 +4,8 @@
             <label class="filter-range-label">{{or @filter.minLabel "Min"}}</label>
             <Input 
                 @type="number" 
-                @value={{this.minValue}} 
+                @value={{this.minValue}}
+                placeholder={{or @filter.min 0}} 
                 min={{or @filter.min 0}} 
                 max={{or @filter.max 100}} 
                 step={{or @filter.step 1}}
@@ -17,7 +18,8 @@
             <label class="filter-range-label">{{or @filter.maxLabel "Max"}}</label>
             <Input 
                 @type="number" 
-                @value={{this.maxValue}} 
+                @value={{this.maxValue}}
+                placeholder={{or @filter.max 100}} 
                 min={{or @filter.min 0}} 
                 max={{or @filter.max 100}} 
                 step={{or @filter.step 1}}

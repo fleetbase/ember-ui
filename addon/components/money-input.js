@@ -25,6 +25,12 @@ export default class MoneyInputComponent extends Component {
         this.currencyData = getCurrency(this.currency);
     }
 
+    /** What an empty field shows: a zero amount as the currency writes it. */
+    get placeholder() {
+        const { decimalSeparator, precision } = this.currencyData ?? {};
+        return decimalSeparator ? `0${decimalSeparator}${'0'.repeat(precision || 2)}` : '0';
+    }
+
     @action autoNumerize(element) {
         const { onCurrencyChange } = this.args;
         let currency = this.currencyData;

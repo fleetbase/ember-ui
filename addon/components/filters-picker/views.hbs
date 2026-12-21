@@ -19,7 +19,7 @@
                 {{#each this.views key="id" as |savedView|}}
                     {{#if (this.isEditing savedView)}}
                         <form class="fb-table-view-form" aria-label="Rename view" {{on "submit" this.submitName}}>
-                            <input type="text" class="form-input form-input-sm" value={{this.draftName}} aria-label="View name" {{on "input" this.updateName}} />
+                            <input type="text" class="form-input form-input-sm" value={{this.draftName}} placeholder="Name this view" aria-label="View name" {{on "input" this.updateName}} />
                             <Button @buttonType="submit" @type="primary" @size="xs" @text="Save" />
                         </form>
                     {{else}}
