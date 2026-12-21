@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { activateItem, dockEntry, filterGroups, hasMethod, isRouteActive, modulePages, optionalService } from '../../utils/shell';
+import { activateItem, activeLock, dockEntry, filterGroups, hasMethod, isOpenUnderLock, isRouteActive, modulePages, optionalService } from '../../utils/shell';
 import { currentSettings, settingsHeading, settingsPageGroups } from '../../utils/settings-page';
 
 /** The account page the "Me" tab opens. */
@@ -73,11 +73,18 @@ export default class LayoutPhoneNavComponent extends Component {
         return optionalService(getOwner(this), 'abilities');
     }
 
+    /** The console lock while it is on: only the pages it leaves open can be opened. */
+    get lock() {
+        return activeLock(getOwner(this));
+    }
+
     get entries() {
+        const { lock } = this;
         const items = this.args.items || (this.dock && this.dock.items) || this.universe.headerMenuItems.filter((item) => !item._isShortcut);
         return items.map((item, index) => {
             const entry = dockEntry(item, index);
             entry.isActive = isRouteActive(this.router, entry.route);
+            entry.isShut = !isOpenUnderLock(lock, item);
             return entry;
         });
     }
@@ -87,23 +94,26 @@ export default class LayoutPhoneNavComponent extends Component {
     }
 
     get browsingEntry() {
-        const entries = this.entries;
-        return entries.find((entry) => entry.id === this.browsingId) || this.activeEntry || entries[0] || null;
+        const entries = this.entries.filter((entry) => !entry.isShut);
+        return entries.find((entry) => entry.id === this.browsingId) || entries.find((entry) => entry.isActive) || entries[0] || null;
     }
 
     get moduleCards() {
         const browsing = this.browsingEntry;
         const needle = this.query.trim().toLowerCase();
         return this.entries
-            .filter((entry) => !needle || String(entry.title).toLowerCase().includes(needle) || entry.id === browsing.id)
-            .map((entry) => ({ entry, isCurrent: entry.id === browsing.id }));
+            .filter((entry) => !needle || String(entry.title).toLowerCase().includes(needle) || entry.id === browsing?.id)
+            .map((entry) => ({ entry, isCurrent: entry.id === browsing?.id }));
     }
 
     /** Rendered only while there is a module to browse. */
     get pageGroups() {
+        const { lock } = this;
         return filterGroups(modulePages(this.universe, this.browsingEntry.id, this.abilities), this.query).map((group) => ({
             title: group.title,
-            pages: group.items.map((item) => ({ item, title: item.title, badge: item.badge ?? null, isCurrent: isRouteActive(this.router, item.route) })),
+            pages: group.items
+                .filter((item) => isOpenUnderLock(lock, item))
+                .map((item) => ({ item, title: item.title, badge: item.badge ?? null, isCurrent: isRouteActive(this.router, item.route) })),
         }));
     }
 

@@ -6,6 +6,7 @@ import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
 import { shellState } from './shell';
 import { canPopOut, popOut } from '../utils/pop-out';
+import { activeLock } from '../utils/shell';
 import isModel from '@fleetbase/ember-core/utils/is-model';
 
 /**
@@ -91,9 +92,13 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
      *
      * @method open
      * @param {OverlayDefinition} definition - The overlay definition
-     * @returns {String} The overlay ID
+     * @returns {String|null} The overlay ID, or null while the console is locked
      */
     @action open(definition) {
+        if (activeLock(getOwner(this))) {
+            return null;
+        }
+
         // Validate first: the checks below dereference `definition`, so a missing one used to die
         // with a TypeError before ever reaching `#validateDefinition`'s own error.
         this.#validateDefinition(definition);

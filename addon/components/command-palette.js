@@ -4,7 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { guidFor } from '@ember/object/internals';
 import { getOwner } from '@ember/application';
-import { activateItem, hasCommandModifier, hasMethod, initials, modifierKeyLabel, moduleColor, modulePages, optionalService } from '../utils/shell';
+import { activateItem, activeLock, hasCommandModifier, hasMethod, initials, isOpenUnderLock, modifierKeyLabel, moduleColor, modulePages, optionalService } from '../utils/shell';
 import { tabForItem } from '../utils/taskbar';
 
 /** Space between a search pill outside a top bar and the palette anchored under it. */
@@ -62,6 +62,9 @@ export function navigationProvider(universe, abilities = null) {
  * Shift+Tab move between the scope chips (All, then one per provider); Escape
  * closes. A provider that throws or rejects is skipped, and a slower, older
  * search never replaces the results of a newer one.
+ *
+ * While the console is locked (ember-core's `console-lock`) only pages it leaves
+ * open are found, and none opens beside another or in a tab of its own.
  *
  * While a palette is mounted it owns ⌘K (see the `command-palette` service);
  * `Layout::Sidebar::Navigator` then leaves the shortcut alone.
@@ -261,11 +264,12 @@ export default class CommandPaletteComponent extends Component {
             return;
         }
 
+        const lock = activeLock(getOwner(this));
         this.results = settled.flatMap((outcome, index) => {
             if (outcome.status !== 'fulfilled' || !Array.isArray(outcome.value)) {
                 return [];
             }
-            return outcome.value.map((result) => ({ ...result, provider: providers[index] }));
+            return outcome.value.filter((result) => !lock || (isPageResult(result) && isOpenUnderLock(lock, result))).map((result) => ({ ...result, provider: providers[index] }));
         });
         this.activeIndex = 0;
         this.isSearching = false;
@@ -291,12 +295,12 @@ export default class CommandPaletteComponent extends Component {
 
     /** Whether the workspace can show pages beside the current one. */
     get canSplit() {
-        return hasMethod(optionalService(getOwner(this), 'workspace'), 'openSplit');
+        return !activeLock(getOwner(this)) && hasMethod(optionalService(getOwner(this), 'workspace'), 'openSplit');
     }
 
     /** Whether the workspace can open a page in a tab of its own. */
     get canOpenTab() {
-        return hasMethod(optionalService(getOwner(this), 'workspace'), 'openTab');
+        return !activeLock(getOwner(this)) && hasMethod(optionalService(getOwner(this), 'workspace'), 'openTab');
     }
 
     get modKey() {

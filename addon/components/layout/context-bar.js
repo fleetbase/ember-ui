@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
-import { activateItem, hasMethod, normalizeTone, optionalService } from '../../utils/shell';
+import { activeLock, activateItem, hasMethod, normalizeTone, optionalService } from '../../utils/shell';
 
 /**
  * `Layout::ContextBar` — the canvas shell's top-left bar: logo, breadcrumbs and
@@ -38,7 +38,8 @@ export default class LayoutContextBarComponent extends Component {
     }
 
     get workspace() {
-        return optionalService(getOwner(this), 'workspace');
+        const owner = getOwner(this);
+        return activeLock(owner) ? null : optionalService(owner, 'workspace');
     }
 
     /** The active tab's split view (C2), if any. */

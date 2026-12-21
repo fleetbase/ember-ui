@@ -495,6 +495,12 @@
         background-color: var(--fb-accent-soft, rgb(37 99 235 / 12%));
     }
 
+    .fb-phone-module:disabled,
+    .fb-phone-tab:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
     .fb-phone-module-tile {
         display: flex;
         align-items: center;

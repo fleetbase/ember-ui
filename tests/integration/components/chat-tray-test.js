@@ -128,6 +128,20 @@ module('Integration | Component | chat-tray', function (hooks) {
         this.owner.register('service:notifications', NotificationsStub);
     });
 
+    test('while the console is locked the inbox does not open', async function (assert) {
+        this.owner.unregister('service:console-lock');
+        this.owner.register(
+            'service:console-lock',
+            class extends Service {
+                isLocked = true;
+            }
+        );
+        await render(hbs`<ChatTray @variant="card" />`);
+
+        assert.dom('button[aria-haspopup="dialog"]').isDisabled();
+        assert.dom('.fb-chat-card').doesNotExist();
+    });
+
     test('opens a conversation inbox overlay from the tray button', async function (assert) {
         await render(hbs`<ChatTray />`);
 
@@ -779,7 +793,10 @@ module('Integration | Component | chat-tray socket handling', function (hooks) {
             assert.strictEqual(loads, 0, 'no conversation was loaded');
             assert.deepEqual(listened.map(({ name }) => name).sort(), ['chat.chan_a', 'user.user-1']);
 
-            light = [{ ...light[0], unread_count: 4 }, { uuid: 'b', public_id: 'chan_b', participant_uuid: 'me-in-b', unread_count: 1 }];
+            light = [
+                { ...light[0], unread_count: 4 },
+                { uuid: 'b', public_id: 'chan_b', participant_uuid: 'me-in-b', unread_count: 1 },
+            ];
             handlerFor('chat.chan_a')({ event: 'chat_message.created', data: { sender_uuid: 'someone-else' } });
             await settled();
             assert.dom('.chat-tray-unread-notifications-badge').hasText('5');

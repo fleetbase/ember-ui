@@ -5,7 +5,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { schedule } from '@ember/runloop';
 import { guidFor } from '@ember/object/internals';
-import { hasMethod, isTypingTarget, moveFocus, optionalService } from '../../utils/shell';
+import { activeLock, hasMethod, isTypingTarget, moveFocus, optionalService } from '../../utils/shell';
 import { taskbarState } from '../../utils/taskbar';
 
 /** The record a page's URL is of: `/fleet-ops/order_x1?tab=a` → `order_x1`. Names a page parked before its title was kept. */
@@ -80,8 +80,10 @@ export default class LayoutTaskbarComponent extends Component {
 
     // ── Workspace ───────────────────────────────────────────────────────
 
+    /** The workspace service; none while the console is locked, which leaves one page at a time and no tabs. */
     get workspace() {
-        return optionalService(getOwner(this), 'workspace');
+        const owner = getOwner(this);
+        return activeLock(owner) ? null : optionalService(owner, 'workspace');
     }
 
     get hasWorkspace() {
@@ -133,6 +135,10 @@ export default class LayoutTaskbarComponent extends Component {
      * workspace already lists are not repeated.
      */
     get parkedChips() {
+        if (activeLock(getOwner(this))) {
+            return [];
+        }
+
         const chips = [];
         const listed = new Set();
 

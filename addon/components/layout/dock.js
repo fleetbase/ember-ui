@@ -5,7 +5,19 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
-import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
+import {
+    activateItem,
+    activeLock,
+    dockEntry,
+    hasCommandModifier,
+    isDockPinned,
+    isOpenUnderLock,
+    isRouteActive,
+    modifierKeyLabel,
+    moveFocus,
+    optionalService,
+    pinDockLast,
+} from '../../utils/shell';
 import { currentSettings } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
@@ -50,6 +62,10 @@ export const HIDE_DELAY = 450;
  * the customizer is open.
  *
  * Extensions (`DOCK_PINNED_LAST`) always sits last, below every other module.
+ *
+ * While the console is locked (ember-core's `console-lock`), the modules it keeps
+ * shut are greyed out: they open neither their page nor their flyout, and their
+ * tooltip says why.
  *
  * The flyout always renders, hidden while closed, because it holds
  * `#sidebar-menu-items`: engines that still use `Layout::YieldSidebar` wormhole
@@ -113,10 +129,18 @@ export default class LayoutDockComponent extends Component {
         }
         const lockedIds = (this.dock && this.dock.lockedIds) || [];
         const modifierKey = modifierKeyLabel();
+        const lock = activeLock(getOwner(this));
 
         return pinDockLast(items, (item) => item.id).map((item, index) => {
             const entry = dockEntry(item, index, { lockedIds, modifierKey });
             entry.isActive = isRouteActive(this.router, entry.route);
+            entry.isShut = !isOpenUnderLock(lock, item);
+            if (entry.isShut) {
+                entry.status = { tone: 'warn', text: lock.reason || 'Not available' };
+                entry.badge = null;
+                entry.shortcut = null;
+                entry.label = `${entry.title}, ${entry.status.text}`;
+            }
             return entry;
         });
     }
@@ -153,11 +177,8 @@ export default class LayoutDockComponent extends Component {
      * open) the current one, unless the settings rail takes the rail's place.
      */
     get flyoutEntry() {
-        if (this.flyoutId) {
-            return this.entries.find((entry) => entry.id === this.flyoutId) || null;
-        }
-
-        return this.showsRail ? this.activeEntry : null;
+        const entry = this.flyoutId ? this.entries.find(({ id }) => id === this.flyoutId) : this.showsRail ? this.activeEntry : null;
+        return entry && !entry.isShut ? entry : null;
     }
 
     /** The menus' shared choice: the whole menu, or a strip of its pages' icons (the settings rail's too). */
@@ -333,6 +354,10 @@ export default class LayoutDockComponent extends Component {
      * page they are on.
      */
     @action activate(entry) {
+        if (entry.isShut) {
+            return;
+        }
+
         if (entry.isActive) {
             if (this.flyoutId === entry.id) {
                 this.flyoutId = null;
@@ -370,6 +395,10 @@ export default class LayoutDockComponent extends Component {
 
     /** Pinned, the current module's menu opens as the rail; any other opens over the page (or the rail). */
     @action openFlyout(entry) {
+        if (entry.isShut) {
+            return;
+        }
+
         if (this.isPinned && !this.dockPreferences.railOpen && !this.showsSettingsRail && entry.id === this.activeEntry?.id) {
             this.dockPreferences.update('railOpen', true);
             this.flyoutId = null;
@@ -513,7 +542,7 @@ export default class LayoutDockComponent extends Component {
         }
 
         const entry = this.entries[Number(event.key) - 1];
-        if (entry) {
+        if (entry && !entry.isShut) {
             activateItem(this.router, entry.item);
         }
     }

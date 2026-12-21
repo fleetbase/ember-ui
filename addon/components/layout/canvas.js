@@ -7,6 +7,7 @@ import { htmlSafe } from '@ember/template';
 import { isSplitPane } from '../../utils/split-pane';
 import { shellState } from '../../services/shell';
 import { isSettingsPage } from '../../utils/settings-page';
+import { activeLock } from '../../utils/shell';
 
 /** The inset from the screen edge plus the gap kept between top-row bars. */
 export const TOP_ROW_GAPS = 24;
@@ -133,7 +134,8 @@ export default class LayoutCanvasComponent extends Component {
     }
 
     get split() {
-        if (this.isPane) {
+        // A locked console shows one page: the split is kept on its tab, its pane closed.
+        if (this.isPane || activeLock(getOwner(this))) {
             return null;
         }
 

@@ -6,7 +6,7 @@ import { getOwner } from '@ember/application';
 import { later, next, schedule } from '@ember/runloop';
 import { shellState } from '../../services/shell';
 import { SPLIT_CLOSE_MS, isSplitPane, prefersReducedMotion, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
-import { hasMethod, optionalService } from '../../utils/shell';
+import { activeLock, hasMethod, optionalService } from '../../utils/shell';
 import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/window-controls';
 import { windowSkeletonView } from '../../utils/window-loading';
 import { toggleSplitMaximized } from './canvas';
@@ -204,8 +204,10 @@ export default class LayoutWindowComponent extends Component {
         return this.loadingView !== null;
     }
 
+    /** The workspace service; none while the console is locked, which has no tabs to snap, split or close. */
     get workspace() {
-        return optionalService(getOwner(this), 'workspace');
+        const owner = getOwner(this);
+        return activeLock(owner) ? null : optionalService(owner, 'workspace');
     }
 
     get tab() {
@@ -275,7 +277,13 @@ export default class LayoutWindowComponent extends Component {
     }
 
     get title() {
-        return this.shownTab?.title || '';
+        if (this.shownTab?.title) {
+            return this.shownTab.title;
+        }
+
+        // A locked console has no tabs: the page names itself through its crumbs.
+        const owner = getOwner(this);
+        return (activeLock(owner) && optionalService(owner, 'context-bar')?.crumbs?.at?.(-1)?.label) || '';
     }
 
     get module() {

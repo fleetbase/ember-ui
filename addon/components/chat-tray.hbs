@@ -6,6 +6,7 @@
             aria-label={{if this.unreadCount (concat "Chat, " this.unreadCount " unread") "Chat"}}
             aria-haspopup="dialog"
             aria-expanded={{if this.isInboxOpen "true" "false"}}
+            disabled={{this.isLocked}}
             {{on "click" this.toggleInbox}}
         >
             <FaIcon @icon="message" aria-hidden="true" />
@@ -19,6 +20,7 @@
             class="chat-tray-panel-trigger {{@triggerClass}} {{if (media 'isMobile') 'is-mobile'}}"
             aria-label="Open chat inbox"
             aria-expanded={{if this.isInboxOpen "true" "false"}}
+            disabled={{this.isLocked}}
             {{on "click" this.toggleInbox}}
         >
             <span class="next-org-button-trigger chat-tray-icon flex-shrink-0 {{if this.isInboxOpen 'is-open'}}">
@@ -31,7 +33,7 @@
     {{/if}}
 
     {{#if this.isCard}}
-        {{#if this.isInboxOpen}}
+        {{#if (and this.isInboxOpen (not this.isLocked))}}
             <section class="fb-chat-card fb-chrome-popover" role="dialog" aria-label="Chat" {{on "keydown" this.onCardKeydown}}>
                 <aside class="fb-chat-list" aria-label="Conversations">
                     <header class="fb-chat-list-header">

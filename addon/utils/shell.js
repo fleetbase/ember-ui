@@ -92,6 +92,37 @@ export function activateItem(router, item) {
 }
 
 /**
+ * ember-core's console lock while it is on, else null: an organization kept out
+ * of the console except for a few pages (its subscription has ended, say).
+ *
+ * @param {Object} owner
+ * @returns {Object|null} the `console-lock` service
+ */
+export function activeLock(owner) {
+    const lock = optionalService(owner, 'console-lock');
+    return lock?.isLocked === true ? lock : null;
+}
+
+/**
+ * Whether a menu item, crumb or search result may be opened under a console
+ * lock. One without a route (an action of its own) may not: nothing says where
+ * it leads.
+ *
+ * @param {Object|null} lock from `activeLock`
+ * @param {Object} item
+ */
+export function isOpenUnderLock(lock, item) {
+    if (!lock) {
+        return true;
+    }
+    if (!item?.route) {
+        return false;
+    }
+    const { route, models } = routeTarget(item);
+    return lock.allows(route, models);
+}
+
+/**
  * Whether the router is on `route` or one of its children.
  */
 export function isRouteActive(router, route) {

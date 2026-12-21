@@ -5,7 +5,9 @@ import { task } from 'ember-concurrency';
 import { dasherize } from '@ember/string';
 import isModel from '@fleetbase/ember-core/utils/is-model';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
+import { getOwner } from '@ember/application';
 import { shellState } from '../services/shell';
+import { activeLock } from '../utils/shell';
 
 /**
  * Component that integrates with the resource-context-panel service
@@ -88,7 +90,7 @@ export default class ResourceContextPanelComponent extends Component {
      * @type {OverlayDefinition|null}
      */
     get activeOverlay() {
-        return this.resourceContextPanel.getActive();
+        return activeLock(getOwner(this)) ? null : this.resourceContextPanel.getActive();
     }
 
     /**
@@ -96,6 +98,11 @@ export default class ResourceContextPanelComponent extends Component {
      * @type {Array}
      */
     get computedOverlays() {
+        // Records opened before the console was locked are put away with their pages.
+        if (activeLock(getOwner(this))) {
+            return [];
+        }
+
         return this.resourceContextPanel.overlays.map((overlay) => {
             const resource = this.findResource(overlay);
             return {

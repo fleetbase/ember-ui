@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
 
 function createChannel(id, name) {
     return {
@@ -49,6 +50,21 @@ module('Integration | Component | chat-container', function (hooks) {
         assert.dom('.chat-window-container').exists({ count: 2 }, 'one chat window per open channel');
         assert.dom('#channel-alpha-window .chat-window-name').containsText('Dispatch Team');
         assert.dom('#channel-bravo-window .chat-window-name').containsText('Drivers');
+    });
+
+    test('it renders no window while the console is locked', async function (assert) {
+        this.owner.unregister('service:console-lock');
+        this.owner.register(
+            'service:console-lock',
+            class extends Service {
+                isLocked = true;
+            }
+        );
+        this.chat.openChannel(createChannel('alpha', 'Dispatch Team'));
+        await render(hbs`<ChatContainer />`);
+
+        assert.dom('.chat-container').exists();
+        assert.dom('.chat-window-container').doesNotExist();
     });
 
     test('it removes the chat window when its channel is closed', async function (assert) {

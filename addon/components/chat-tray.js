@@ -5,7 +5,9 @@ import { inject as service } from '@ember/service';
 import { isArray } from '@ember/array';
 import { isBlank, isNone } from '@ember/utils';
 import { task, timeout } from 'ember-concurrency';
+import { getOwner } from '@ember/application';
 import noop from '../utils/noop';
+import { activeLock } from '../utils/shell';
 
 /** Reading a conversation makes a receipt per message: how long to wait for them before counting again. */
 const UNREAD_SETTLE_MS = 600;
@@ -55,6 +57,11 @@ export default class ChatTrayComponent extends Component {
      */
     get isCard() {
         return this.args.variant === 'card';
+    }
+
+    /** The console is locked: chat and its assistants stay shut. */
+    get isLocked() {
+        return activeLock(getOwner(this)) !== null;
     }
 
     /**
@@ -323,6 +330,10 @@ export default class ChatTrayComponent extends Component {
     }
 
     @action openInbox() {
+        if (this.isLocked) {
+            return;
+        }
+
         this.#unreadRank.clear();
         this.isInboxOpen = true;
         this.unlockAudio();

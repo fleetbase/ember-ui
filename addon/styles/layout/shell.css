@@ -615,6 +615,18 @@
     opacity: 1;
 }
 
+/* The console is locked and this module is not one of the pages left open. */
+.fb-dock-item.is-shut {
+    background-color: transparent;
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+.fb-dock-item.is-shut .fb-dock-icon {
+    opacity: 0.4;
+    transform: none;
+}
+
 .fb-dock-all-apps {
     color: var(--fb-muted);
 }
@@ -1689,6 +1701,14 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
 #view-header-tray-items .fb-top-bar-icon-button:hover {
     background-color: var(--fb-subtle);
     color: var(--fb-text);
+}
+
+/* Chat while the console is locked. */
+#view-header-tray-items .fb-top-bar-icon-button:disabled {
+    background-color: transparent;
+    color: var(--fb-muted);
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 #view-header-tray-items .fb-top-bar-icon-button[aria-expanded='true'] {

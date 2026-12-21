@@ -32,6 +32,7 @@
                         type="button"
                         class="fb-phone-module {{if card.isCurrent 'is-current'}}"
                         aria-pressed={{if card.isCurrent "true" "false"}}
+                        disabled={{card.entry.isShut}}
                         data-test-phone-module={{card.entry.id}}
                         {{set-css-var "--fb-module-color" card.entry.color}}
                         {{on "click" (fn this.chooseModule card.entry)}}
@@ -107,7 +108,7 @@
                 {{/each}}
             </div>
         </section>
-    {{else if (eq this.sheet "tabs")}}
+    {{else if (and (eq this.sheet "tabs") (not this.lock))}}
         <section class="fb-phone-sheet is-tabs" role="dialog" aria-label="Tabs" data-test-phone-tabs {{on "keydown" this.onSheetKeydown}}>
             <span class="fb-phone-grabber" aria-hidden="true"></span>
             <div class="fb-phone-tabs-header">
@@ -166,6 +167,7 @@
             aria-haspopup="dialog"
             aria-expanded={{if (eq this.sheet "tabs") "true" "false"}}
             aria-label="Tabs, {{this.tabs.length}} open"
+            disabled={{if this.lock true}}
             data-test-phone-tab-tabs
             {{on "click" this.openTabs}}
         >
@@ -175,7 +177,7 @@
                 <span class="fb-phone-tab-badge" aria-hidden="true">{{this.tabs.length}}</span>
             {{/if}}
         </button>
-        <button type="button" class="fb-phone-tab" data-test-phone-tab-chat {{on "click" this.openChat}}>
+        <button type="button" class="fb-phone-tab" disabled={{if this.lock true}} data-test-phone-tab-chat {{on "click" this.openChat}}>
             <FaIcon @icon="message" aria-hidden="true" />
             <span class="fb-phone-tab-label">Chat</span>
         </button>
