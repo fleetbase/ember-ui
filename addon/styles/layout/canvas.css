@@ -461,6 +461,11 @@ body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
     top: 64px;
 }
 
+/* On a narrow canvas it sits where the bars' menus and cards open: they cover it. */
+.fb-canvas:has(> .fb-canvas-chrome .fb-chrome-popover) > .fb-canvas-center-slot {
+    z-index: var(--fb-z-content);
+}
+
 .fb-canvas-dot-grid {
     position: absolute;
     inset: 0;
