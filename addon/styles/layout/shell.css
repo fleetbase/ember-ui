@@ -3020,6 +3020,10 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
 
 .flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-last {
     gap: 8px;
+}
+
+/* No footer under it: its own room below. Written out in full to outweigh the shared dialog's own padding. */
+.flb--modal.flb--default-modal.fb-add-org > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .modal-body-container.is-last {
     padding-bottom: 20px;
 }
 
