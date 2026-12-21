@@ -1,0 +1,6 @@
+<div class="fb-auth-steps" data-test-auth-steps ...attributes>
+    <span class="fb-sr-only">Step {{@current}} of {{@total}}</span>
+    {{#each this.dots as |isDone|}}
+        <i class={{if isDone "is-done"}} aria-hidden="true"></i>
+    {{/each}}
+</div>

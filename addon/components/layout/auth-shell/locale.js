@@ -4,8 +4,7 @@ import { action } from '@ember/object';
 import { localeTag, languageName } from '../top-bar';
 
 /**
- * `Layout::AuthShell::Locale` — the language menu on the sign-in (B5) and set-up
- * (B6) pills: the current language in its own name, opening the top bar's
+ * `Layout::AuthShell::Locale` — the language menu of the signed-out screens: the current language in its own name, opening the top bar's
  * searchable language picker.
  */
 export default class LayoutAuthShellLocaleComponent extends Component {

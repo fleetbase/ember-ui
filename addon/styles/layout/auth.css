@@ -1,143 +1,77 @@
 /**
- * Sign-in shell (B5): `Layout::AuthShell` and the `fb-auth-*` classes the
- * sign-in, two-factor and other auth cards are written in.
+ * The signed-out screens: `Layout::AuthShell` and the `fb-auth-*` classes their
+ * cards are written in.
  *
- * A muted street map under a veil fills the viewport; the brand and the
- * language menu float on pills in the top corners; one card sits in the left
- * third (centred on narrow screens); the footer is centred at the bottom.
+ * One card in the middle of the dot canvas, the logo above it, the step dots
+ * under it, the language menu in the top-right corner and the footer at the bottom.
  */
 
 .fb-auth-shell {
     position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
     min-height: 100vh;
     min-height: 100dvh;
-    padding: max(72px, 13.33vh) 16px 72px max(16px, 13.89vw);
-    overflow: hidden;
-    background: var(--fb-auth-bg);
+    padding: 64px 16px 18px;
+    background-color: var(--fb-canvas-bg);
+    background-image: radial-gradient(var(--fb-canvas-dot) 1.2px, transparent 1.4px);
+    background-size: var(--fb-canvas-grid) var(--fb-canvas-grid);
     color: var(--fb-text);
     font-family: Inter, system-ui, sans-serif;
     font-size: 13px;
 }
 
-.fb-auth-backdrop {
-    position: fixed;
-    inset: 0;
-    opacity: 0.55;
-    pointer-events: none;
-}
-
-.fb-auth-veil {
-    position: fixed;
-    inset: 0;
-    background: var(--fb-auth-veil);
-    pointer-events: none;
-}
-
-/* The illustrated map */
-.fb-map-art {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.fb-map-art-land {
-    fill: var(--fb-map-land);
-}
-
-.fb-map-art-park {
-    fill: var(--fb-map-park);
-}
-
-.fb-map-art-water {
-    fill: var(--fb-map-water);
-}
-
-.fb-map-art-water-band {
-    fill: none;
-    stroke: var(--fb-map-water);
-    stroke-width: 64;
-    stroke-linecap: round;
-}
-
-.fb-map-art-minor,
-.fb-map-art-road,
-.fb-map-art-major,
-.fb-map-art-route {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.fb-map-art-minor {
-    stroke: var(--fb-map-road);
-    stroke-width: 3;
-    opacity: 0.8;
-}
-
-.fb-map-art-road {
-    stroke: var(--fb-map-road);
-    stroke-width: 6;
-}
-
-.fb-map-art-major {
-    stroke: var(--fb-map-major);
-    stroke-width: 10;
-}
-
-.fb-map-art-route {
-    stroke: var(--fb-map-route);
-    stroke-width: 4;
-}
-
-.fb-map-art-stop {
-    fill: var(--fb-surface);
-    stroke: var(--fb-map-route);
-    stroke-width: 3;
-}
-
-.fb-map-art-stop.is-end {
-    fill: var(--fb-map-route);
-}
-
-/* Corner pills */
-.fb-auth-pill {
-    position: fixed;
-    top: 12px;
-    z-index: 2;
+.fb-auth-column {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    height: 44px;
-    border: 1px solid var(--fb-chrome-border);
-    border-radius: 14px;
-    background: var(--fb-chrome);
-    color: var(--fb-text);
+    align-self: center;
+    gap: 18px;
+    width: 400px;
+    max-width: 100%;
+    /* Room for the step dots, which hang under the card. */
+    padding-bottom: 36px;
+}
+
+.fb-auth-column.is-wide {
+    width: 460px;
 }
 
 .fb-auth-brand {
-    left: 12px;
-    gap: 10px;
-    padding: 0 14px 0 8px;
+    height: 44px;
 }
 
 .fb-auth-brand .fb-auth-brand-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
     object-fit: cover;
 }
 
-.fb-auth-brand strong {
-    font-weight: 700;
+/* The corner: one surface, which the language menu fills. */
+.fb-auth-tools {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
 }
 
-.fb-auth-tools {
-    right: 12px;
-    gap: 8px;
-    padding: 0 8px;
+.fb-auth-tools .fb-auth-locale {
+    height: 100%;
 }
 
 .fb-auth-status {
-    padding: 0 6px;
+    padding: 0 0 0 14px;
     color: var(--fb-ok);
     font-size: 12px;
 }
@@ -153,12 +87,12 @@
 .fb-auth-tools .fb-chrome-menu-trigger.fb-auth-locale-trigger {
     display: flex;
     align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 10px;
+    gap: 8px;
+    height: 100%;
+    padding: 0 14px;
     border: 0;
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--fb-text) 6%, transparent);
+    border-radius: 11px;
+    background: transparent;
     color: var(--fb-text);
     font: inherit;
     font-size: 13px;
@@ -166,7 +100,11 @@
 }
 
 .fb-auth-tools .fb-chrome-menu-trigger.fb-auth-locale-trigger:hover {
-    background: color-mix(in srgb, var(--fb-text) 10%, transparent);
+    color: var(--fb-accent);
+}
+
+.fb-auth-locale-trigger > svg {
+    color: var(--fb-muted);
 }
 
 .fb-auth-locale .fb-chrome-menu-panel {
@@ -189,19 +127,43 @@
 /* The card */
 .fb-auth-card {
     position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 16px;
-    width: 440px;
-    max-width: 100%;
-    padding: 32px;
-    border: 1px solid var(--fb-auth-card-border);
-    border-radius: 20px;
-    background: var(--fb-auth-card);
-    box-shadow: var(--fb-auth-card-shadow);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    width: 100%;
+    padding: 26px 28px;
+    border: 1px solid var(--fb-border);
+    border-radius: 18px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+}
+
+.fb-auth-steps {
+    position: absolute;
+    top: calc(100% + 18px);
+    left: 50%;
+    display: flex;
+    gap: 6px;
+    transform: translateX(-50%);
+}
+
+.fb-auth-steps > .fb-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.fb-auth-steps > i {
+    width: 22px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--fb-split-grip);
+}
+
+.fb-auth-steps > i.is-done {
+    background: var(--fb-accent);
 }
 
 .fb-auth-card form {
@@ -215,35 +177,50 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-}
-
-.fb-auth-eyebrow {
-    color: var(--fb-auth-link);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    text-align: center;
 }
 
 .fb-auth-title {
     margin: 0;
     color: var(--fb-text);
-    font-size: 24px;
+    font-size: 23px;
     font-weight: 700;
+    letter-spacing: -0.01em;
     line-height: 1.25;
-}
-
-.fb-auth-title.is-compact {
-    font-size: 22px;
+    text-wrap: balance;
 }
 
 .fb-auth-lede {
     margin: 0;
     color: var(--fb-muted);
-    line-height: 1.5;
+    font-size: 13.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
-.fb-auth-card a,
+.fb-auth-lede strong {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+/* The mark over a finished screen */
+.fb-auth-mark {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-auth-mark.is-warn {
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-auth-card a:not(.fb-auth-option, .fb-auth-submit),
 .fb-auth-link {
     padding: 0;
     border: 0;
@@ -255,9 +232,19 @@
     cursor: pointer;
 }
 
-.fb-auth-card a:hover,
+/* The console colours every bare link white in the dark theme. */
+.fb-auth-shell .fb-auth-card a:not(.fb-auth-option, .fb-auth-submit) {
+    color: var(--fb-auth-link);
+}
+
+.fb-auth-shell .fb-auth-card a:not(.fb-auth-option, .fb-auth-submit):hover,
 .fb-auth-link:hover:not(:disabled) {
     color: var(--fb-auth-link-hover);
+}
+
+.fb-auth-shell .fb-auth-card a.fb-auth-submit {
+    color: #fff;
+    text-decoration: none;
 }
 
 .fb-auth-link.is-danger {
@@ -284,7 +271,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 44px;
+    height: 42px;
     padding: 0 12px;
     border: 1px solid var(--fb-auth-field-border);
     border-radius: 11px;
@@ -293,6 +280,10 @@
     transition:
         border-color 120ms ease,
         box-shadow 120ms ease;
+}
+
+.fb-auth-input.is-invalid {
+    border-color: var(--fb-danger);
 }
 
 .fb-auth-input:focus-within {
@@ -370,9 +361,9 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 46px;
+    height: 44px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 11px;
     background: var(--fb-auth-primary);
     color: #ffffff;
     font: inherit;
@@ -406,29 +397,48 @@
     background: var(--fb-auth-divider);
 }
 
+/* Provider and extension buttons. More than two providers sit in a row, the logo over its
+   name; fewer are full-width buttons. Items can hide themselves with Tailwind's `hidden`
+   (matched by attribute: a class selector named `hidden` is rewritten by the build's PostCSS). */
 .fb-auth-card .fb-auth-providers:not(:has(> :not([class~='hidden']))) {
     display: none;
 }
 
 .fb-auth-providers {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
 }
 
-.fb-auth-providers .fb-auth-provider,
-:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn {
+.fb-auth-providers.is-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+}
+
+.fb-auth-providers.is-extras {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    padding-top: 16px;
+    border-top: 1px solid var(--fb-auth-divider);
+}
+
+.fb-auth-providers .btn-wrapper:not([class~='hidden']) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 9px;
     width: 100%;
-    height: 40px;
+    height: 42px;
     margin: 0;
-    padding: 0 10px;
+    padding: 0 12px;
     border: 1px solid var(--fb-auth-field-border);
     border-radius: 11px;
-    background: transparent;
+    background: var(--fb-auth-field-bg);
     box-shadow: none;
     color: var(--fb-text);
     font: inherit;
@@ -438,30 +448,24 @@
     cursor: pointer;
 }
 
-.fb-auth-providers .fb-auth-provider:hover,
-:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn:hover {
-    background: color-mix(in srgb, var(--fb-text) 6%, transparent);
+.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn:hover:not(:disabled) {
+    background: var(--fb-subtle);
 }
 
-/* Registry items can hide themselves with Tailwind's `hidden` (matched by attribute: a
-   class selector named `hidden` is rewritten by the build's PostCSS). */
-.fb-auth-providers.is-extras {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.fb-auth-shell .fb-auth-providers.is-tiles .btn-wrapper > button.btn {
+    flex-direction: column;
+    gap: 5px;
+    height: 60px;
+    padding: 0 6px;
+    font-size: 11.5px;
 }
 
-.fb-auth-providers .btn-wrapper:not([class~='hidden']) {
-    display: block;
-    width: 100%;
-    margin: 0;
-}
-
-:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > button.btn > span {
+.fb-auth-shell .fb-auth-providers .btn-wrapper > button.btn > span {
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* Fleetbase's block buttons pin the icon to the left edge; here it sits beside its label. */
-:is(.fb-auth-shell, .fb-onboard-shell) .fb-auth-providers .btn-wrapper > .btn .btn-icon-wrapper {
+.fb-auth-shell .fb-auth-providers .btn-wrapper > .btn .btn-icon-wrapper {
     position: static;
     display: inline-flex;
     flex: none;
@@ -469,6 +473,151 @@
     min-width: 0;
     margin: 0;
     padding: 0;
+    overflow: visible;
+}
+
+.fb-auth-shell .fb-auth-providers .btn-icon-wrapper svg {
+    margin: 0;
+}
+
+/* A choice with a word about it: another way to sign in, routing on or off. */
+.fb-auth-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fb-auth-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 9px 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+body .fb-auth-shell .fb-auth-card a.fb-auth-option {
+    color: var(--fb-text);
+}
+
+.fb-auth-option:hover:not(:disabled) {
+    border-color: var(--fb-accent);
+}
+
+.fb-auth-option.is-selected {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fb-auth-option:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.fb-auth-option > svg {
+    flex: none;
+    width: 18px;
+    color: var(--fb-muted);
+}
+
+.fb-auth-option.is-selected > svg {
+    color: var(--fb-accent);
+}
+
+.fb-auth-option-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.fb-auth-option-text > strong {
+    font-weight: 600;
+}
+
+.fb-auth-option-text > span {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+/* Whose account, or whose organization, the card is about. */
+.fb-auth-who {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 11px;
+}
+
+.fb-auth-who-badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.fb-auth-who-badge.is-square {
+    border-radius: 9px;
+}
+
+.fb-auth-who-badge > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fb-auth-who-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* In the page for the browser's password manager only. */
+.fb-auth-card .fb-auth-autofill {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fb-auth-error {
+    margin: 0;
+    color: var(--fb-critical);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.fb-auth-error.is-centered {
+    text-align: center;
 }
 
 .fb-auth-note {
@@ -487,10 +636,11 @@
 .fb-auth-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     color: var(--fb-muted);
-    font-size: 12.5px;
+    font-size: 13px;
 }
 
 .fb-auth-row .countdown-container,
@@ -505,7 +655,7 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 6px 16px;
-    font-size: 12.5px;
+    font-size: 13px;
 }
 
 .fb-auth-alert {
@@ -529,25 +679,56 @@
     text-decoration: underline;
 }
 
+/* A phone field: intl-tel-input wraps the input with its country picker. */
+.fb-auth-input.is-phone {
+    padding: 0;
+}
+
+.fb-auth-input.is-phone .phone-input-wrapper,
+.fb-auth-input.is-phone .iti {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+.fb-auth-input.is-phone input.phone-input {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: inherit;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+}
+
 /* Footer */
 .fb-auth-footer {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    z-index: 1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    /* No dots behind the words. */
+    background: var(--fb-canvas-bg);
     color: var(--fb-muted);
     font-size: 12px;
     white-space: nowrap;
-    transform: translateX(-50%);
 }
 
 .fb-auth-footer > * + a::before {
     content: '·';
     margin-right: 6px;
     color: var(--fb-muted);
+}
+
+.fb-auth-shell .fb-auth-footer a:not(:hover) {
+    color: inherit;
 }
 
 .fb-auth-footer a,
@@ -588,22 +769,13 @@
     color: var(--fb-text);
 }
 
-/* Narrow screens: the card centres under the pills, and the footer joins the flow. */
-@media (max-width: 767px) {
+/* Phones: less around the card. */
+@media (max-width: 599px) {
     .fb-auth-shell {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 72px 12px 16px;
+        padding: 64px 12px 16px;
     }
 
     .fb-auth-card {
-        padding: 24px;
-    }
-
-    .fb-auth-footer {
-        position: static;
-        margin-top: 16px;
-        transform: none;
+        padding: 22px 20px;
     }
 }

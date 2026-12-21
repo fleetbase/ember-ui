@@ -94,9 +94,9 @@ body[data-theme='dark'] > input.otp-input::placeholder,
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 56px;
+    height: 52px;
     border: 1px solid var(--fb-auth-field-border);
-    border-radius: 12px;
+    border-radius: 11px;
     background: var(--fb-auth-field-bg);
     color: var(--fb-text);
     font-size: 22px;
@@ -105,6 +105,11 @@ body[data-theme='dark'] > input.otp-input::placeholder,
 }
 
 .otp-boxes > .otp-box.is-active {
-    border: 2px solid var(--fb-accent);
+    border-color: var(--fb-accent);
     box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
+}
+
+.otp-boxes.is-invalid > .otp-box {
+    border-color: var(--fb-danger);
+    color: var(--fb-critical);
 }

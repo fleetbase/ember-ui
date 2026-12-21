@@ -1,7 +1,7 @@
 {{#if this.isBoxes}}
     {{! B5: one box per digit. A single transparent field covers the boxes, so typing, pasting
         and the platform's one-time-code autofill all work as on a plain input. }}
-    <div class="otp-boxes" data-test-otp-boxes {{set-css-var "--otp-size" this.size}}>
+    <div class="otp-boxes {{if @isInvalid 'is-invalid'}}" data-test-otp-boxes {{set-css-var "--otp-size" this.size}}>
         <input
             type="text"
             inputmode="numeric"

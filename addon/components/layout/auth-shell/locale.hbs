@@ -1,7 +1,8 @@
 <Layout::ChromeMenu class="fb-auth-locale" @ariaLabel="Language" @align="right" @triggerClass="fb-auth-locale-trigger" data-test-auth-locale ...attributes>
     <:trigger>
+        <FaIcon @icon="globe" @size="sm" aria-hidden="true" />
         <span>{{this.currentLanguageLabel}}</span>
-        <span class="fb-auth-locale-caret" aria-hidden="true">▾</span>
+        <FaIcon @icon="chevron-down" @size="xs" aria-hidden="true" />
     </:trigger>
     <:panel as |menu|>
         <Layout::TopBar::Picker
