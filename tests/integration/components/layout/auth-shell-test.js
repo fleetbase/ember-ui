@@ -33,29 +33,54 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
         this.brand = { icon_url: '/images/icon.png' };
     });
 
-    test('it lays out the map, the pills, the card and the footer', async function (assert) {
+    test('it lays out the logo, the card, the language menu and the footer', async function (assert) {
         await render(hbs`<Layout::AuthShell @brand={{this.brand}} @label="Sign in"><p data-test-yielded>Card</p></Layout::AuthShell>`);
 
-        assert.dom('[data-test-auth-shell] .fb-auth-backdrop svg.fb-map-art').exists('an illustrated map fills the backdrop');
-        assert.dom('.fb-auth-backdrop').hasAttribute('aria-hidden', 'true');
-        assert.dom('.fb-map-art-route').exists('the map carries a route');
-        assert.dom('.fb-auth-veil').exists();
-        assert.dom('[data-test-auth-brand]').hasText('Fleetbase');
+        assert.dom('[data-test-auth-shell] .fb-auth-backdrop').doesNotExist('no map behind the card');
+        assert.dom('[data-test-auth-brand]').hasText('', 'the logo has no name beside it');
         assert.dom('[data-test-auth-brand] img').exists('the brand logo shows');
         assert.dom('main[data-test-auth-card]').hasAttribute('aria-label', 'Sign in');
         assert.dom('[data-test-auth-card] [data-test-yielded]').hasText('Card');
+        assert.dom('.fb-auth-tools [data-test-auth-locale]').exists();
         assert.dom('[data-test-auth-status]').doesNotExist('no status without @status');
+        assert.dom('.fb-auth-column').doesNotHaveClass('is-wide');
         assert.dom('[data-test-auth-footer] .fleetbase-attribution-notice').exists('the attribution stays');
         assert.dom(`[data-test-auth-footer] a[href="${PRIVACY_URL}"]`).hasText('Privacy');
         assert.dom(`[data-test-auth-footer] a[href="${TERMS_URL}"]`).hasText('Terms');
     });
 
-    test('the brand name and footer links can be set', async function (assert) {
-        await render(hbs`<Layout::AuthShell @brand={{this.brand}} @brandName="CityOps" @privacyUrl="/privacy" @termsUrl="/terms" />`);
+    test('the footer links can be set', async function (assert) {
+        await render(hbs`<Layout::AuthShell @brand={{this.brand}} @privacyUrl="/privacy" @termsUrl="/terms" />`);
 
-        assert.dom('[data-test-auth-brand]').hasText('CityOps');
         assert.dom('[data-test-auth-footer] a[href="/privacy"]').exists();
         assert.dom('[data-test-auth-footer] a[href="/terms"]').exists();
+    });
+
+    test('@wide makes the card wider', async function (assert) {
+        await render(hbs`<Layout::AuthShell @brand={{this.brand}} @wide={{true}} />`);
+
+        assert.dom('.fb-auth-column').hasClass('is-wide');
+        assert.strictEqual(getComputedStyle(find('.fb-auth-card')).width, '460px');
+    });
+
+    test('the step dots fill up to the current one, and say so to a screen reader', async function (assert) {
+        this.current = 1;
+        await render(hbs`<Layout::AuthShell::Steps @current={{this.current}} @total={{2}} />`);
+
+        const done = () => findAll('[data-test-auth-steps] i').map((dot) => dot.classList.contains('is-done'));
+        assert.dom('[data-test-auth-steps]').hasText('Step 1 of 2');
+        assert.deepEqual(done(), [true, false]);
+        assert.dom('[data-test-auth-steps] i[aria-hidden="true"]').exists({ count: 2 });
+
+        this.set('current', 2);
+        assert.dom('[data-test-auth-steps]').hasText('Step 2 of 2');
+        assert.deepEqual(done(), [true, true]);
+    });
+
+    test('without a total there are no dots', async function (assert) {
+        await render(hbs`<Layout::AuthShell::Steps />`);
+
+        assert.dom('[data-test-auth-steps] i').doesNotExist();
     });
 
     test('a status chip shows in its tone', async function (assert) {
@@ -77,7 +102,8 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
     test('the language menu names the current language and switches it', async function (assert) {
         await render(hbs`<Layout::AuthShell @brand={{this.brand}} />`);
 
-        assert.dom(TRIGGER).hasText('American English ▾');
+        assert.dom(TRIGGER).hasText('American English');
+        assert.dom(`${TRIGGER} svg`).exists({ count: 2 }, 'a globe and an arrow');
 
         await click(TRIGGER);
         const options = findAll('.fb-auth-locale .fb-account-picker-option');
@@ -89,7 +115,7 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
         await click(options[1]);
         assert.deepEqual(this.language.changes, ['fr-fr']);
         assert.dom('.fb-auth-locale .fb-account-picker').doesNotExist('the menu closes');
-        assert.dom(TRIGGER).hasText('français (France) ▾');
+        assert.dom(TRIGGER).hasText('français (France)');
     });
 
     test('Escape in the language search closes the menu', async function (assert) {
@@ -106,12 +132,12 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
         this.language.currentLocale = 'de-de';
         await render(hbs`<Layout::AuthShell @brand={{this.brand}} />`);
 
-        assert.dom(TRIGGER).hasText('Deutsch (Deutschland) ▾');
+        assert.dom(TRIGGER).hasText('Deutsch (Deutschland)');
 
         this.language.languages = undefined;
         this.language.currentLocale = undefined;
         await click(TRIGGER);
-        assert.dom(TRIGGER).hasText('Language ▾');
+        assert.dom(TRIGGER).hasText('Language');
         assert.dom('.fb-auth-locale .fb-account-picker-option').doesNotExist();
     });
 
@@ -120,38 +146,42 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
         this.language.currentLocale = 'xx-zz';
         await render(hbs`<Layout::AuthShell @brand={{this.brand}} />`);
 
-        assert.dom(TRIGGER).hasText('Made-up ▾');
+        assert.dom(TRIGGER).hasText('Made-up');
     });
 
     eachShellTheme((theme) => {
-        test(`it matches the B5 board in the ${theme} theme`, async function (assert) {
+        test(`it has the measures of the design in the ${theme} theme`, async function (assert) {
             setShellTheme(theme);
             await render(
-                hbs`<Layout::AuthShell @brand={{this.brand}}><div class="fb-auth-head"><span class="fb-auth-eyebrow">Step 1 · Sign in</span><h1 class="fb-auth-title">Welcome back</h1></div><button type="button" class="fb-auth-submit">Sign in</button></Layout::AuthShell>`
+                hbs`<Layout::AuthShell @brand={{this.brand}}><div class="fb-auth-head"><h1 class="fb-auth-title">Sign in</h1></div><button type="button" class="fb-auth-submit">Continue</button><Layout::AuthShell::Steps @current={{1}} @total={{2}} /></Layout::AuthShell>`
             );
 
             const card = getComputedStyle(find('.fb-auth-card'));
-            assert.strictEqual(card.width, '440px');
-            assert.strictEqual(card.paddingTop, '32px');
-            assert.strictEqual(card.borderTopLeftRadius, '20px');
+            assert.strictEqual(card.width, '400px');
+            assert.strictEqual(card.paddingTop, '26px');
+            assert.strictEqual(card.borderTopLeftRadius, '18px');
             assert.strictEqual(card.rowGap, '16px');
-            assert.strictEqual(card.backgroundColor, theme === 'dark' ? 'rgba(15, 23, 38, 0.96)' : 'rgba(255, 255, 255, 0.96)');
+            assert.strictEqual(card.backgroundColor, theme === 'dark' ? 'rgb(15, 23, 38)' : 'rgb(255, 255, 255)');
 
-            const eyebrow = getComputedStyle(find('.fb-auth-eyebrow'));
-            assert.strictEqual(eyebrow.fontSize, '12px');
-            assert.strictEqual(eyebrow.fontWeight, '700');
-            assert.strictEqual(eyebrow.textTransform, 'uppercase');
-            assert.strictEqual(getComputedStyle(find('.fb-auth-title')).fontSize, '24px');
+            assert.strictEqual(getComputedStyle(find('.fb-auth-title')).fontSize, '23px');
 
             const submit = getComputedStyle(find('.fb-auth-submit'));
-            assert.strictEqual(submit.height, '46px');
-            assert.strictEqual(submit.borderTopLeftRadius, '12px');
+            assert.strictEqual(submit.height, '44px');
+            assert.strictEqual(submit.borderTopLeftRadius, '11px');
             assert.strictEqual(submit.backgroundColor, 'rgb(37, 99, 235)');
 
-            const pill = getComputedStyle(find('.fb-auth-brand'));
-            assert.strictEqual(pill.height, '44px');
-            assert.strictEqual(pill.borderTopLeftRadius, '14px');
-            assert.strictEqual(getComputedStyle(find('.fb-auth-backdrop')).opacity, '0.55');
+            const logo = getComputedStyle(find('.fb-auth-brand img'));
+            assert.strictEqual(logo.height, '44px');
+            assert.strictEqual(logo.borderTopLeftRadius, '11px');
+
+            const tools = getComputedStyle(find('.fb-auth-tools'));
+            assert.strictEqual(tools.height, '40px');
+            assert.strictEqual(tools.backgroundColor, card.backgroundColor, 'the language menu is one solid colour');
+
+            const dot = getComputedStyle(find('.fb-auth-steps > i'));
+            assert.strictEqual(dot.width, '22px');
+            assert.strictEqual(dot.height, '4px');
+            assert.true(getComputedStyle(find('.fb-auth-shell')).backgroundImage.startsWith('radial-gradient('), 'the dot canvas');
         });
     });
 });

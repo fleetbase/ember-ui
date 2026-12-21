@@ -28,14 +28,68 @@
         class="fb-top-bar-org"
         @ariaLabel="Organization: {{this.currentUser.companyName}}"
         @title={{this.currentUser.companyName}}
-        @items={{this.organizationItems}}
         @align="right"
         @triggerClass="fb-top-bar-org-trigger"
+        {{on "pointerenter" this.loadInvitations}}
     >
         <:trigger>
             <span class="fb-org-badge" aria-hidden="true">{{this.companyInitial}}</span>
             <FaIcon @icon="chevron-down" @size="xs" aria-hidden="true" />
         </:trigger>
+        <:panel as |menu|>
+            <div class="fb-account-menu fb-org-menu" {{did-insert this.loadInvitations}}>
+                {{#if this.memberships.invitations.length}}
+                    <div class="fb-account-section" role="group" aria-labelledby="{{this.id}}-invitations">
+                        <div id="{{this.id}}-invitations" class="fb-account-section-label">Invitations</div>
+                        {{#each this.memberships.invitations key="id" as |invitation|}}
+                            <Layout::OrgInvitation
+                                @invitation={{invitation}}
+                                @isCompact={{true}}
+                                @isBusy={{this.memberships.answering}}
+                                @onJoin={{this.joinOrganization}}
+                                @onDecline={{this.declineInvitation}}
+                            />
+                        {{/each}}
+                    </div>
+                {{/if}}
+                {{#if this.organizations.length}}
+                    <div class="fb-account-section" role="group" aria-labelledby="{{this.id}}-organizations">
+                        <div id="{{this.id}}-organizations" class="fb-account-section-label">Your organizations</div>
+                        {{! The tile and the check are aria-hidden. }}
+                        {{! template-lint-disable require-presentational-children }}
+                        {{#each this.organizations as |organization|}}
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                class="fb-account-row fb-account-org"
+                                aria-checked={{if organization.isCurrent "true" "false"}}
+                                {{on "click" (fn this.switchOrganization menu organization)}}
+                            >
+                                <Layout::OrgTile @name={{organization.name}} />
+                                <span class="fb-account-row-label">{{organization.name}}</span>
+                                {{#if organization.isCurrent}}
+                                    <FaIcon @icon="check" @size="sm" class="fb-account-check" aria-hidden="true" />
+                                {{/if}}
+                            </button>
+                        {{/each}}
+                    </div>
+                {{/if}}
+                <div class="fb-account-section" role="group" aria-label="Add or set up">
+                    <button type="button" role="menuitem" class="fb-account-row" data-org-link="create" {{on "click" (fn this.menuAction menu "createOrJoinOrg" "create")}}>
+                        <FaIcon @icon="plus" class="fb-account-row-icon" aria-hidden="true" />
+                        <span class="fb-account-row-label">Create an organization</span>
+                    </button>
+                    <button type="button" role="menuitem" class="fb-account-row" data-org-link="code" {{on "click" (fn this.menuAction menu "createOrJoinOrg" "code")}}>
+                        <FaIcon @icon="envelope" class="fb-account-row-icon" aria-hidden="true" />
+                        <span class="fb-account-row-label">Join with a code</span>
+                    </button>
+                    <button type="button" role="menuitem" class="fb-account-row" data-org-link="settings" {{on "click" (fn menu.select (hash route="console.settings.index"))}}>
+                        <FaIcon @icon="gear" class="fb-account-row-icon" aria-hidden="true" />
+                        <span class="fb-account-row-label">Organization settings</span>
+                    </button>
+                </div>
+            </div>
+        </:panel>
     </Layout::ChromeMenu>
     <Layout::ChromeMenu class="fb-top-bar-account" @ariaLabel="Account, language and settings" @align="right" @triggerClass="fb-top-bar-account-trigger">
         <:trigger>
@@ -53,6 +107,8 @@
                 {{#if this.organizations.length}}
                     <div class="fb-account-section" role="group" aria-labelledby="{{this.id}}-orgs">
                         <div id="{{this.id}}-orgs" class="fb-account-section-label">Organization</div>
+                        {{! The tile and the check are aria-hidden. }}
+                        {{! template-lint-disable require-presentational-children }}
                         {{#each this.organizations as |organization|}}
                             <button
                                 type="button"
@@ -62,7 +118,7 @@
                                 data-account-org={{organization.id}}
                                 {{on "click" (fn this.switchOrganization menu organization)}}
                             >
-                                <span class="fb-account-org-tile" aria-hidden="true">{{organization.initial}}</span>
+                                <Layout::OrgTile @name={{organization.name}} />
                                 <span class="fb-account-row-label">{{organization.name}}</span>
                                 {{#if organization.isCurrent}}
                                     <span class="fb-account-check" aria-hidden="true">✓</span>

@@ -12,6 +12,7 @@
     @selected={{this.currencyData}}
     @onChange={{this.onChange}}
     @triggerComponent={{@triggerComponent}}
+    {{did-update this.follow (or @currency @value)}}
     as |currency|
 >
     {{#if (has-block)}}

@@ -15,7 +15,8 @@ export const THEMES = Object.freeze([
 /**
  * `Layout::TopBar` — the canvas shell's top-right tray: search trigger, the
  * notifications card (`Layout::NotificationPanel`), the `ChatTray`, an environment chip, the
- * organization switcher and the account menu (language, time zone, theme).
+ * organization menu (invitations waiting, the person's organizations, adding one) and the
+ * account menu (language, time zone, theme).
  *
  * It keeps the classic header's `#view-header-actions` and
  * `#view-header-tray-items` mount points, and renders
@@ -28,7 +29,7 @@ export const THEMES = Object.freeze([
  *   (the `sandbox` service) is on, the chip reads "Test mode" in the warn tone
  *   with an Exit button, and a thin band runs along the top of the window.
  * - `@onAction(name, ...params)` — the same callback the classic header's menus
- *   use, called with `switchOrganization`, `createOrJoinOrg`,
+ *   use, called with `switchOrganization`, `createOrJoinOrg(step)`,
  *   `changeTimezone` and `invalidateSession`. (`showKeyboardShortcuts` and
  *   `viewChangelog` open the shortcut sheet and "What's new" here.)
  * - `@onClickNotification(notification)` — called when a notification is chosen.
@@ -99,6 +100,8 @@ export default class LayoutTopBarComponent extends Component {
     @service docsPanel;
     @service shell;
     @service sandbox;
+    @service notifications;
+    @service('organizations') memberships;
 
     /** The submenu open beside the account menu: `language`, `timezone` or null. */
     @tracked picker = null;
@@ -110,6 +113,11 @@ export default class LayoutTopBarComponent extends Component {
     @tracked whatsNewOpen = false;
 
     id = guidFor(this);
+
+    constructor() {
+        super(...arguments);
+        this.memberships.announceArrival();
+    }
 
     get searchShortcut() {
         return `${modifierKeyLabel()}K`;
@@ -146,32 +154,10 @@ export default class LayoutTopBarComponent extends Component {
         return initials(this.currentUser.name);
     }
 
-    get organizationItems() {
-        const organizations = [...(this.currentUser.organizations || [])];
-        const items = organizations.map((organization) => {
-            const isCurrent = organization.id === this.currentUser.companyId;
-            return {
-                label: organization.name,
-                checked: isCurrent,
-                disabled: isCurrent,
-                action: () => this.runAction('switchOrganization', organization),
-            };
-        });
-
-        if (items.length) {
-            items.push({ separator: true });
-        }
-
-        items.push({ label: 'Organization settings', route: 'console.settings.index' }, { label: 'Create or join organizations', action: () => this.runAction('createOrJoinOrg') });
-
-        return items;
-    }
-
     get organizations() {
         return [...(this.currentUser.organizations || [])].map((organization) => ({
             id: organization.id,
             name: organization.name,
-            initial: initials(organization.name).charAt(0),
             isCurrent: organization.id === this.currentUser.companyId,
             record: organization,
         }));
@@ -283,6 +269,28 @@ export default class LayoutTopBarComponent extends Component {
         this.picker = null;
         this.currentUser.setOption('timezone', timezone);
         this.runAction('changeTimezone', timezone);
+    }
+
+    /** The organization menu is about to open: see who invited this person. */
+    @action loadInvitations() {
+        this.memberships.loadInvitations();
+    }
+
+    @action async joinOrganization(invitation) {
+        try {
+            await this.memberships.join(invitation);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action async declineInvitation(invitation) {
+        try {
+            await this.memberships.decline(invitation);
+            this.notifications.success(`Invitation from ${invitation.organization.name} declined`);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     @action switchOrganization(menu, organization) {

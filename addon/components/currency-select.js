@@ -21,6 +21,14 @@ export default class CurrencySelectComponent extends Component {
         this.currencyData = this.args.currencyData ?? getCurrency(this.currency);
     }
 
+    /** The owner chose another currency (picking a country does): show it. */
+    @action follow(element, [currency]) {
+        if (currency && currency !== this.currency) {
+            this.currency = currency;
+            this.currencyData = getCurrency(currency);
+        }
+    }
+
     @action onChange(currency) {
         const { onChange, onCurrencyChange, onSelect } = this.args;
 

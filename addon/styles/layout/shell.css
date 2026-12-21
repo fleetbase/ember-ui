@@ -332,6 +332,12 @@
     cursor: default;
 }
 
+/* The one chosen now is disabled too, but not out of reach. */
+.fb-chrome-menu-item:disabled:not([aria-checked='true']) {
+    background-color: transparent;
+    color: var(--fb-muted);
+}
+
 .fb-chrome-menu-item-text {
     display: flex;
     flex-direction: column;
@@ -2892,18 +2898,298 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
     color: var(--fb-muted);
 }
 
-.fb-account-org-tile {
+/* An organization's initials, on one of four tints by its name. */
+.fb-org-tile {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    background-color: var(--fb-accent);
-    color: var(--fb-accent-fg);
-    font-size: 12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 10.5px;
     font-weight: 700;
+}
+
+.fb-org-tile.is-tone-2 {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-org-tile.is-tone-3 {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-org-tile.is-tone-4 {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-org-tile.is-large {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+/* The organization menu: the account menu's rows. */
+.fb-chrome-menu.fb-top-bar-org .fb-chrome-popover {
+    width: 300px;
+    padding: 0;
+    border-radius: 16px;
+}
+
+.fb-org-menu > .fb-account-section:first-child {
+    border-top: 0;
+}
+
+/* The same 26px column as the tiles above it. */
+.fb-org-menu .fb-account-row-icon {
+    width: 26px;
+}
+
+/* An invitation waiting: in the menu, the dialog and on the Organizations page. */
+.fb-org-invitation {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 4px 8px;
+}
+
+.fb-org-invitation.is-boxed {
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.fb-org-invitation-decline {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-org-invitation-decline:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* "Add an organization" (AddOrg-A). */
+.flb--modal.flb--default-modal.fb-add-org > .flb--modal-dialog > .flb--modal-content {
+    width: 26.5rem;
+    max-width: calc(100vw - 24px);
+}
+
+.flb--modal.flb--default-modal.fb-add-org.is-wide > .flb--modal-dialog > .flb--modal-content {
+    width: 33rem;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 20px;
+    border-top: 0;
+    background-color: transparent;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer > * {
+    margin: 0;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 20px 0;
+    font-size: 13px;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-last {
+    gap: 8px;
+    padding-bottom: 20px;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    align-items: start;
+}
+
+@media (max-width: 599px) {
+    .flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.fb-add-org-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fb-add-org-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: -2px 0 -2px -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-add-org-back:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-add-org-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-add-org-option:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-add-org-option > svg {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fb-add-org-option-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.fb-add-org-option-text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-add-org-option-text strong {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fb-add-org-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fb-add-org-label {
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fb-add-org-label em {
+    margin-left: 4px;
+    color: var(--fb-muted);
+    font-style: normal;
+    font-weight: 400;
+}
+
+.fb-add-org-hint,
+.fb-add-org-note {
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer > .fb-add-org-note {
+    margin-right: auto;
+}
+
+.fb-add-org-error {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--fb-critical);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-add-org input.form-input.is-invalid,
+body[data-theme] .fb-add-org input.form-input.is-invalid {
+    border-color: var(--fb-critical);
+}
+
+.fb-add-org-more {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-accent);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-add-org-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fb-add-org-points {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-add-org-points li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fb-add-org-points svg {
+    color: var(--fb-ok);
 }
 
 .fb-account-theme {
