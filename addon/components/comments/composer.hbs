@@ -1,0 +1,32 @@
+{{#if this.isOpened}}
+    <div class="fb-comments-field {{if this.hasFailed 'has-failed'}}" aria-busy={{if this.submit.isRunning "true"}} data-test-comment-field ...attributes>
+        <textarea
+            rows="2"
+            aria-label={{or @placeholder "Write a comment"}}
+            placeholder={{or @placeholder "Write a comment"}}
+            value={{this.text}}
+            disabled={{this.submit.isRunning}}
+            data-test-comment-input
+            {{did-insert this.focus}}
+            {{on "input" this.write}}
+            {{on "keydown" this.onKeydown}}
+        ></textarea>
+        <div class="fb-comments-field-foot">
+            {{#if this.hasFailed}}
+                <span class="fb-comments-failed" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" /> Not saved. Your text is kept.</span>
+            {{else if @isTeamOnly}}
+                <span class="fb-comments-team"><FaIcon @icon="lock" @size="xs" /> Team only</span>
+            {{/if}}
+            <span class="fb-comments-push"></span>
+            <button type="button" class="fb-comments-button" disabled={{this.submit.isRunning}} {{on "click" this.cancel}}>{{if this.hasFailed "Discard" "Cancel"}}</button>
+            <button type="button" class="fb-comments-button is-primary" title={{this.hint}} disabled={{not this.canSubmit}} data-test-comment-submit {{on "click" (perform this.submit)}}>
+                {{if this.submit.isRunning "Saving…" (if this.hasFailed "Try again" this.label)}}
+            </button>
+        </div>
+    </div>
+{{else}}
+    <button type="button" class="fb-comments-line" data-test-comment-line {{did-insert this.registerLine}} {{on "click" this.open}} ...attributes>
+        <span>{{or this.text @placeholder "Write a comment"}}</span>
+        {{#if @isTeamOnly}}<span class="fb-comments-team"><FaIcon @icon="lock" @size="xs" /> Team only</span>{{/if}}
+    </button>
+{{/if}}

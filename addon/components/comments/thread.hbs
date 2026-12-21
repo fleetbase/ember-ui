@@ -1,0 +1,19 @@
+<div class="fb-comments is-thread" data-test-comments-thread ...attributes>
+    <div class="fb-comments-list" {{did-insert this.toEnd}} {{did-update this.toEnd this.count}}>
+        {{#if @source.hasFailed}}
+            <Comments::LoadFailed @source={{@source}} />
+        {{else if @source.isLoaded}}
+            {{#each this.days key="label" as |day|}}
+                <div class="fb-comments-day"><span>{{day.label}}</span></div>
+                {{#each day.threads key="comment.id" as |thread|}}
+                    <Comments::Conversation @comment={{thread.comment}} @source={{@source}} @isTeamOnly={{@isTeamOnly}} />
+                {{/each}}
+            {{else}}
+                <div class="fb-comments-empty"><strong>No comments yet</strong><span>Write down what your team should know.</span></div>
+            {{/each}}
+        {{else}}
+            <Comments::Loading />
+        {{/if}}
+    </div>
+    <div class="fb-comments-foot"><Comments::Composer @isTeamOnly={{@isTeamOnly}} @onSubmit={{@source.post}} /></div>
+</div>
