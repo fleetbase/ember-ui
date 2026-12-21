@@ -1,0 +1,79 @@
+<div class="fb-metadata" ...attributes {{did-update this.refresh @value}}>
+    {{#if this.rows.length}}
+        <table class="fb-metadata-table">
+            <thead>
+                <tr>
+                    <th scope="col">Key</th>
+                    <th scope="col">Value</th>
+                    <th scope="col" class="is-type">Type</th>
+                    <th scope="col" class="is-remove"><span class="sr-only">Remove</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each this.lines key="row.id" as |line|}}
+                    <tr class={{if line.error "has-error"}} data-test-metadata-row>
+                        <td>
+                            <input
+                                type="text"
+                                class="is-key"
+                                value={{line.row.key}}
+                                placeholder="po_number"
+                                aria-label="Key"
+                                aria-invalid={{if line.error "true"}}
+                                title={{line.error}}
+                                disabled={{@disabled}}
+                                spellcheck="false"
+                                autocomplete="off"
+                                {{on "change" (fn this.onKeyInput line.row)}}
+                            />
+                        </td>
+                        <td>
+                            {{#if (eq line.row.type "boolean")}}
+                                <select aria-label="Value" disabled={{@disabled}} {{on "change" (fn this.setBoolean line.row)}}>
+                                    <option value="true" selected={{line.row.value}}>True</option>
+                                    <option value="" selected={{not line.row.value}}>False</option>
+                                </select>
+                            {{else}}
+                                <input
+                                    type={{if (eq line.row.type "number") "number" "text"}}
+                                    step="any"
+                                    value={{line.row.value}}
+                                    placeholder="Value"
+                                    aria-label="Value"
+                                    disabled={{@disabled}}
+                                    {{on "input" (fn this.onValueInput line.row)}}
+                                />
+                            {{/if}}
+                        </td>
+                        <td class="is-type">
+                            <select aria-label="Type" disabled={{@disabled}} {{on "change" (fn this.onTypeChange line.row)}}>
+                                <option value="text" selected={{eq line.row.type "text"}}>Text</option>
+                                <option value="number" selected={{eq line.row.type "number"}}>Number</option>
+                                {{#if this.allowBoolean}}<option value="boolean" selected={{eq line.row.type "boolean"}}>Yes or no</option>{{/if}}
+                            </select>
+                        </td>
+                        <td class="is-remove">
+                            {{#unless @disabled}}
+                                <button type="button" aria-label="Remove {{or line.row.key 'this row'}}" title="Remove" {{on "click" (fn this.removeRow line.row)}}><FaIcon
+                                        @icon="trash"
+                                        @size="xs"
+                                    /></button>
+                            {{/unless}}
+                        </td>
+                    </tr>
+                    {{#if line.error}}
+                        <tr class="is-error"><td colspan="4" role="alert">{{line.error}}</td></tr>
+                    {{/if}}
+                {{/each}}
+            </tbody>
+        </table>
+    {{else if @disabled}}
+        <p class="fb-metadata-none">No metadata.</p>
+    {{/if}}
+    {{#unless @disabled}}
+        <div class="fb-metadata-foot">
+            <Button @size="sm" @icon="plus" @text="Add" @onClick={{this.addRow}} data-test-metadata-add />
+            {{yield}}
+        </div>
+    {{/unless}}
+</div>

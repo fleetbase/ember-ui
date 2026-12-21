@@ -521,11 +521,14 @@ body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item {
 }
 
 /* One icon column, whichever wrapper the menu uses. */
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-5']:has(> svg:only-child),
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-7']:has(> svg:only-child),
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-8']:has(> svg:only-child),
 body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-6'],
 body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > div > [class~='w-6'] {
     display: inline-flex;
     flex: none;
-    justify-content: center;
+    justify-content: flex-start;
     width: 16px;
     margin-right: 0;
     color: var(--fb-muted);

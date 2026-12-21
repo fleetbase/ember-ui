@@ -62,8 +62,8 @@ function writeCollapsed(state) {
  *   open them in. ⌘/Ctrl with Enter or a click opens it in a new tab, ⇧ in the
  *   split.
  *
- * Pinned, it collapses to a strip of its pages' icons (`@collapsed`,
- * `@onToggleCollapsed`). A module that still brings its own sidebar (below) has
+ * Pinned, it collapses to a strip of icons (`@collapsed`, `@onToggleCollapsed`):
+ * those of the section the current page is in, with a button for all of them. A module that still brings its own sidebar (below) has
  * no icons to show, so its menu stays whole.
  *
  * The flyout element is always rendered, `hidden` while closed, because it
@@ -89,6 +89,10 @@ export default class LayoutDockFlyoutComponent extends Component {
     @tracked adapterHasContent = false;
     @tracked contextHasContent = false;
     @tracked collapsed = readCollapsed();
+    /** The module whose collapsed menu shows every section, not only the current page's. */
+    @tracked allGroupsFor = null;
+    /** The section last seen current in each module, for a page that is in none (a record's own). */
+    #lastGroups = new Map();
     /** Bumped when a count arrives, so the pages re-read `COUNTS`. */
     @tracked countsVersion = 0;
 
@@ -226,6 +230,45 @@ export default class LayoutDockFlyoutComponent extends Component {
             const foldedByUser = Boolean(folded[key]);
             return { key, title: group.title, items, isOpen: searching || this.isCollapsed || !group.title || !foldedByUser };
         });
+    }
+
+    get showsAllGroups() {
+        return this.allGroupsFor === this.args.entry.id;
+    }
+
+    get hasMoreGroups() {
+        return this.groups.length > 1;
+    }
+
+    /** The section a collapsed menu stands for: the current page's, else the last one that was, else the first. */
+    get currentGroup() {
+        const { groups } = this;
+        const moduleId = this.args.entry.id;
+        const current = groups.find(({ items }) => items.some(({ isCurrent }) => isCurrent));
+        if (current) {
+            return this.#remember(moduleId, current);
+        }
+        return groups.find(({ key }) => key === this.#lastGroups.get(moduleId)) ?? groups[0];
+    }
+
+    #remember(moduleId, group) {
+        this.#lastGroups.set(moduleId, group.key);
+        return group;
+    }
+
+    get stripGroups() {
+        return this.showsAllGroups ? this.groups : [this.currentGroup].filter(Boolean);
+    }
+
+    get moreLabel() {
+        if (!this.showsAllGroups) {
+            return 'Show every section';
+        }
+        return this.currentGroup.title ? `Show only ${this.currentGroup.title}` : 'Show fewer';
+    }
+
+    @action toggleAllGroups() {
+        this.allGroupsFor = this.showsAllGroups ? null : this.args.entry.id;
     }
 
     get label() {

@@ -42,7 +42,7 @@
         </header>
         {{#if this.isCollapsed}}
             <div class="fb-dock-flyout-strip" data-test-dock-flyout-strip>
-                {{#each this.groups as |group|}}
+                {{#each this.stripGroups key="key" as |group|}}
                     <ul class="fb-dock-flyout-list" aria-label={{or group.title @entry.title}}>
                         {{#each group.items as |page|}}
                             <li>
@@ -61,6 +61,19 @@
                         {{/each}}
                     </ul>
                 {{/each}}
+                {{#if this.hasMoreGroups}}
+                    <button
+                        type="button"
+                        class="fb-dock-flyout-strip-more"
+                        data-tip={{this.moreLabel}}
+                        aria-label={{this.moreLabel}}
+                        aria-expanded={{if this.showsAllGroups "true" "false"}}
+                        data-test-dock-flyout-more
+                        {{on "click" this.toggleAllGroups}}
+                    >
+                        <FaIcon @icon={{if this.showsAllGroups "chevron-up" "chevron-down"}} @size="xs" aria-hidden="true" />
+                    </button>
+                {{/if}}
             </div>
         {{else if (not this.adapterReplacesPages)}}
             <label class="fb-dock-flyout-filter">

@@ -11,7 +11,10 @@ export const TOOLTIP_GAP = 10;
  * is fixed positioned so the dock's own overflow never clips it, and the item
  * points at it with `aria-describedby`.
  *
- * The dock's frosted glass (`backdrop-filter`) makes the dock, not the
+ * It is a popover, so it shows above the module menu and the windows, which are
+ * stacked over the dock.
+ *
+ * Where popovers are not supported, the dock's frosted glass (`backdrop-filter`) makes the dock, not the
  * viewport, the box a fixed tooltip is placed in. So the tooltip is placed,
  * measured, and moved by however far it landed from where it was meant to be.
  */
@@ -23,6 +26,11 @@ export default class LayoutDockTooltipComponent extends Component {
     @action place(element) {
         if (!this.args.anchor) {
             return;
+        }
+
+        // Above the menu and the windows, whatever stacking context the dock is in.
+        if (typeof element.showPopover === 'function' && !element.matches(':popover-open')) {
+            element.showPopover();
         }
 
         const onLeft = this.side === 'left';

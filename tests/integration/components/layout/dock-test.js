@@ -394,6 +394,12 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.strictEqual(this.preferences.settingsRail, 'collapsed', 'shared with the settings menu');
             assert.dom('#fb-dock-flyout').hasClass('is-collapsed').doesNotHaveAttribute('hidden');
             assert.dom('.fb-dock-flyout-strip .fb-dock-flyout-page').exists();
+            assert.strictEqual(findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').length, 1, 'only the section of the page');
+
+            await click('[data-test-dock-flyout-more]');
+            assert.strictEqual(findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').length, 2, 'every section, when asked for');
+            await click('[data-test-dock-flyout-more]');
+            assert.strictEqual(findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').length, 1);
 
             await click('[data-test-dock-flyout-collapse]');
             assert.strictEqual(this.preferences.settingsRail, 'open');

@@ -323,12 +323,12 @@
 
 /* Beside the rail: 16px right of it. */
 .fb-canvas.is-settings-page:has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
-    left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 16px);
+    left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
 }
 
 /* A split (or the guide beside the window) measures from the same edge, so its right window does not overlap the page's. */
 .fb-canvas.is-settings-page.is-split:has(.fb-settings-rail) {
-    --fb-split-left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 16px);
+    --fb-split-left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
 }
 
 /* The page title: the column's heading, the page's own actions beside it. */
