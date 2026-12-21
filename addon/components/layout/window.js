@@ -397,7 +397,10 @@ export default class LayoutWindowComponent extends Component {
                 return;
             }
             revealed = true;
-            this.router.off?.('routeDidChange', reveal);
+            // Ember refuses to remove a listener that was never added.
+            if (moved) {
+                this.router.off?.('routeDidChange', reveal);
+            }
             if (!this.isDestroying && !this.isDestroyed) {
                 this.isClosing = false;
             }
@@ -441,12 +444,15 @@ export default class LayoutWindowComponent extends Component {
         const split = tab.split;
         const animate = this.isFramed && !prefersReducedMotion();
         let settled = false;
+        let listening = false;
         const settle = () => {
             if (settled) {
                 return;
             }
             settled = true;
-            this.router.off?.('routeDidChange', settle);
+            if (listening) {
+                this.router.off?.('routeDidChange', settle);
+            }
             if (shellState.splitClosing === 'main') {
                 shellState.splitClosing = null;
             }
@@ -469,7 +475,10 @@ export default class LayoutWindowComponent extends Component {
             if (!split.url || split.url === this.router.currentURL) {
                 return settle();
             }
-            this.router.on?.('routeDidChange', settle);
+            if (hasMethod(this.router, 'on')) {
+                this.router.on('routeDidChange', settle);
+                listening = true;
+            }
             later(this, settle, NEXT_PAGE_TIMEOUT_MS);
             try {
                 this.router.transitionTo(split.url)?.catch?.(settle);

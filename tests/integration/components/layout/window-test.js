@@ -55,8 +55,11 @@ class EventedRouter extends RouterStub {
     on(name, fn) {
         this.listeners[name]?.add(fn);
     }
+    /** Refuses a listener that was never added, as Ember's router does in development. */
     off(name, fn) {
-        this.listeners[name]?.delete(fn);
+        if (this.listeners[name] && !this.listeners[name].delete(fn)) {
+            throw new Error(`attempted to remove a ${name} listener which did not exist`);
+        }
     }
     transitionTo(...args) {
         this.listeners.routeWillChange.forEach((fn) => fn());
@@ -862,6 +865,29 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         await click('[data-test-window-close]');
 
         assert.deepEqual(this.router.transitions, [['console.fleet-ops']]);
+        assert.dom('.fb-window').doesNotHaveClass('is-closing');
+    });
+
+    test('a closed window that leads to no other page comes back', async function (assert) {
+        useEventedRouter(this);
+        this.router.currentRouteName = 'console.account.organizations';
+        this.workspace.tabs = [this.workspace.tabs[0]];
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.router.transitions, [], 'nowhere to go');
+        assert.dom('.fb-window').doesNotHaveClass('is-closing');
+    });
+
+    test('closing the first window of a split already at the pane’s page closes the split, with a router that announces itself', async function (assert) {
+        useEventedRouter(this);
+        this.workspace.setSplit({ url: '/iam', title: null, ratio: 0.6, focus: 'main' });
+        this.router.currentURL = '/iam';
+        await renderPage(this);
+        await click('[data-test-window-close]');
+
+        assert.deepEqual(this.workspace.calls.slice(-1), [['closeSplit']]);
+        assert.strictEqual(shellState.splitClosing, null);
         assert.dom('.fb-window').doesNotHaveClass('is-closing');
     });
 
