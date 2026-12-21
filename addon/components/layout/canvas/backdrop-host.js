@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { getOwner } from '@ember/application';
 import { inject as service } from '@ember/service';
 import { optionalService } from '../../../utils/shell';
-import { isSettingsRoute } from '../../../utils/settings-page';
+import { isSettingsPage } from '../../../utils/settings-page';
 
 /**
  * `Layout::Canvas::BackdropHost` — renders the canvas backdrop from ember-core's
@@ -55,7 +55,7 @@ export default class LayoutCanvasBackdropHostComponent extends Component {
     }
 
     get active() {
-        if (isSettingsRoute(this.router.currentRouteName)) {
+        if (isSettingsPage(this.router)) {
             return null;
         }
         return this.backdrop?.active ?? null;

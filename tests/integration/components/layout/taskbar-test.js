@@ -502,7 +502,14 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                     }
                     if (tab.id === 'invoices') {
                         // A tab without a colour of its own: its chips take none.
-                        return { ...tab, color: undefined, parked: [{ id: 'w3' }, { id: 'p9', title: 'Auto-parked on leaving', auto: true }] };
+                        return {
+                            ...tab,
+                            color: undefined,
+                            parked: [
+                                { id: 'w3', url: '/fleet-ops/order_x1?tab=a' },
+                                { id: 'p9', title: 'Auto-parked on leaving', auto: true },
+                            ],
+                        };
                     }
                     return tab;
                 });
@@ -526,7 +533,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                     [
                         'Restore panel Route plan R-12',
                         'Restore panel driver_8f2k',
-                        'Restore panel Panel',
+                        'Restore panel order_x1',
                         'Restore panel CEN-01',
                         'Restore panel driver_8f2k',
                         'Restore panel Kenji Tan',

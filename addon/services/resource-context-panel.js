@@ -641,8 +641,10 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
      *
      * @method parkSheet
      * @param {String} id
+     * @param {Object} [options]
+     * @param {String} [options.title] The title the sheet shows, for an overlay registered without one
      */
-    @action parkSheet(id) {
+    @action parkSheet(id, { title = null } = {}) {
         if (!this.canParkSheet(id)) {
             return null;
         }
@@ -656,7 +658,7 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
             // the chip still opens the record after a reload.
             const overlay = this.getById(id);
             const url = this.urlFor(overlay);
-            const descriptor = workspace.parkPanel({ ...overlay, title: overlayTitle(overlay), resource: overlayResource(overlay), ...(url ? { url } : {}) });
+            const descriptor = workspace.parkPanel({ ...overlay, title: overlay.title ?? title ?? overlayTitle(overlay), resource: overlayResource(overlay), ...(url ? { url } : {}) });
             if (descriptor) {
                 return descriptor;
             }
@@ -903,7 +905,7 @@ export default class ResourceContextPanelService extends Service.extend(Evented)
  */
 export function overlayTitle(overlay) {
     const resource = overlayResource(overlay);
-    return overlay?.title ?? resource?.name ?? resource?.displayName ?? resource?.public_id ?? null;
+    return overlay?.title ?? resource?.name ?? resource?.displayName ?? resource?.tracking ?? resource?.public_id ?? null;
 }
 
 /**

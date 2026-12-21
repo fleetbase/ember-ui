@@ -8,6 +8,12 @@ import { guidFor } from '@ember/object/internals';
 import { hasMethod, isTypingTarget, moveFocus, optionalService } from '../../utils/shell';
 import { taskbarState } from '../../utils/taskbar';
 
+/** The record a page's URL is of: `/fleet-ops/order_x1?tab=a` → `order_x1`. Names a page parked before its title was kept. */
+function recordInUrl(url) {
+    const path = String(url ?? '').split('?')[0];
+    return decodeURIComponent(path.split('/').filter(Boolean).pop() ?? '') || null;
+}
+
 /**
  * `Layout::Taskbar` — the canvas shell's bottom bar: the workspace switcher,
  * workspace tabs, "+" for a new tab, parked panels, status and the pager.
@@ -138,7 +144,7 @@ export default class LayoutTaskbarComponent extends Component {
                 }
                 chips.push({
                     key: `panel:${panel.id}`,
-                    label: panel.title || panel.resource?.id || 'Panel',
+                    label: panel.title || panel.resource?.id || recordInUrl(panel.url) || 'Panel',
                     color: tab.color || null,
                     source: 'workspace',
                     id: panel.id,
@@ -153,7 +159,7 @@ export default class LayoutTaskbarComponent extends Component {
             const resource = overlay.resource ?? overlay.model;
             chips.push({
                 key: `panel:${overlay.id}`,
-                label: overlay.title || resource?.public_id || resource?.name || 'Panel',
+                label: overlay.title || resource?.name || resource?.tracking || resource?.public_id || 'Panel',
                 color: overlay.color || null,
                 source: 'panel',
                 id: overlay.id,

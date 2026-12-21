@@ -39,6 +39,12 @@ export default class LayoutResourcePanelComponent extends Component {
         return this.args.headerTitle ?? this.resource?.name ?? this.resource?.displayName;
     }
 
+    /** The title its header shows, whichever component draws it; else the sheet's own. For its chip, tab or window. */
+    get shownTitle() {
+        const shown = this.context?.element?.querySelector?.('[data-sheet-title], .next-content-overlay-panel-title')?.textContent.trim().replace(/\s+/g, ' ');
+        return shown || (this.sheetTitle ?? this.resource?.public_id ?? null);
+    }
+
     /**
      * `@sheetWidth` (a Sheet preset or length) wins; otherwise `@width`, which in
      * the classic layout is an Overlay width such as `600px`.
@@ -170,7 +176,7 @@ export default class LayoutResourcePanelComponent extends Component {
             controls.openAsTab = () => panels.openSheetAsTab(id);
         }
         if (panels.canParkSheet(id)) {
-            controls.park = () => panels.parkSheet(id);
+            controls.park = () => panels.parkSheet(id, { title: this.shownTitle });
         }
         return controls.openAsTab || controls.park ? controls : null;
     }
@@ -237,7 +243,7 @@ export default class LayoutResourcePanelComponent extends Component {
             return null;
         }
 
-        const descriptor = this.workspace.parkPanel({ id: `sheet:${url}`, title: this.sheetTitle, url });
+        const descriptor = this.workspace.parkPanel({ id: `sheet:${url}`, title: this.shownTitle, url });
         this.onPressCancel();
         return descriptor;
     }
@@ -248,7 +254,7 @@ export default class LayoutResourcePanelComponent extends Component {
             return null;
         }
 
-        const options = { title: this.sheetTitle };
+        const options = { title: this.shownTitle };
         const leaveAt = listUrlOf(this.router);
         if (leaveAt) {
             options.leaveAt = leaveAt;
@@ -263,7 +269,7 @@ export default class LayoutResourcePanelComponent extends Component {
             return null;
         }
 
-        return popOut(getOwner(this), url, { title: this.sheetTitle, leaveAt: listUrlOf(this.router), router: this.router });
+        return popOut(getOwner(this), url, { title: this.shownTitle, leaveAt: listUrlOf(this.router), router: this.router });
     }
 
     /** Whether ↗ pops the sheet out beside the window rather than into a tab. */

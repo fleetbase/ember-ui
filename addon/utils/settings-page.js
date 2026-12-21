@@ -1,3 +1,4 @@
+import { isVirtualRoute } from './shell';
 import { getOwner } from '@ember/application';
 
 /**
@@ -75,6 +76,15 @@ export function isSettingsRoute(routeName) {
     return typeof routeName === 'string' && (SETTINGS_SEGMENT.test(routeName) || scopeEntry(routeName) !== null);
 }
 
+/** The section an extension's own settings page is in, under a module's `virtual` route (`/settings/loconav`). */
+const SETTINGS_SECTION = 'settings';
+
+/** Whether the router is on a settings page: a settings route, or an extension's page in a module's settings section. */
+export function isSettingsPage(router) {
+    const routeName = router?.currentRouteName;
+    return isSettingsRoute(routeName) || (isVirtualRoute(routeName) && router.currentRoute?.params?.section === SETTINGS_SECTION);
+}
+
 /**
  * The settings pages among a module's page groups (`modulePages()`), in order.
  *
@@ -82,7 +92,7 @@ export function isSettingsRoute(routeName) {
  * @returns {Array<Object>}
  */
 export function settingsPages(groups) {
-    return (groups || []).flatMap((group) => group.items || []).filter((item) => isSettingsRoute(item.route));
+    return (groups || []).flatMap((group) => group.items || []).filter((item) => isSettingsRoute(item.route) || (isVirtualRoute(item.route) && item.section === SETTINGS_SECTION));
 }
 
 /**

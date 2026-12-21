@@ -278,6 +278,37 @@ module('Unit | Utility | shell', function () {
             ]);
         });
 
+        test('an extension’s item goes in the section it names, and opens as a page of the module', function (assert) {
+            const universe = {
+                headerMenuItems: [{ id: 'fleet-ops', route: 'console.fleet-ops' }],
+                menuService: {
+                    getMenuPanels: () => [
+                        { title: 'Resources', slug: 'fleet-ops-resources', items: [{ title: 'Drivers' }] },
+                        { title: 'Settings', slug: 'fleet-ops-settings', items: [{ title: 'Dispatch' }] },
+                    ],
+                    getMenuItems: () => [
+                        { title: 'LocoNav', slug: 'loconav', view: 'loco-nav', section: 'settings', component: {}, onClick: null },
+                        { title: 'Contracts', slug: 'contracts', section: 'management', component: {} },
+                        { title: 'Elsewhere', slug: 'elsewhere', section: 'unknown', route: 'console.elsewhere' },
+                    ],
+                },
+            };
+            const groups = modulePages(universe, 'fleet-ops');
+            assert.deepEqual(
+                groups.map((group) => [group.title, group.items.map((item) => item.title)]),
+                [
+                    ['Resources', ['Drivers', 'Contracts']],
+                    ['Settings', ['Dispatch', 'LocoNav']],
+                    [null, ['Elsewhere']],
+                ]
+            );
+            const loconav = groups[1].items[1];
+            assert.deepEqual(routeTarget(loconav), { route: 'console.fleet-ops.virtual', models: ['settings', 'loconav'], queryParams: { view: 'loco-nav' } });
+            const at = (section) => ({ currentRouteName: 'console.fleet-ops.virtual', currentRoute: { params: { section, slug: 'loconav' }, queryParams: { view: 'loco-nav' } } });
+            assert.true(isItemActive(at('settings'), loconav));
+            assert.false(isItemActive(at('analytics'), loconav), 'the same slug in another section');
+        });
+
         test('a module with nothing registered, or no menu service at all', function (assert) {
             const empty = { menuService: { getMenuPanels: () => null, getMenuItems: () => null } };
             assert.deepEqual(modulePages(empty, 'x'), []);

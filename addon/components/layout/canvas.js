@@ -6,7 +6,7 @@ import { getOwner } from '@ember/application';
 import { htmlSafe } from '@ember/template';
 import { isSplitPane } from '../../utils/split-pane';
 import { shellState } from '../../services/shell';
-import { isSettingsRoute } from '../../utils/settings-page';
+import { isSettingsPage } from '../../utils/settings-page';
 
 /** The inset from the screen edge plus the gap kept between top-row bars. */
 export const TOP_ROW_GAPS = 24;
@@ -112,7 +112,7 @@ export default class LayoutCanvasComponent extends Component {
      * column of cards, and `Layout::Canvas::SettingsBar` tracks its changes.
      */
     get isSettingsPage() {
-        return isSettingsRoute(this.router.currentRouteName);
+        return isSettingsPage(this.router);
     }
 
     get workspace() {

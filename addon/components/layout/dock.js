@@ -6,7 +6,7 @@ import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
 import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
-import { isSettingsRoute, settingsPages, settingsScopeOf } from '../../utils/settings-page';
+import { isSettingsPage, settingsPages, settingsScopeOf } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
 export const HOVER_OPEN_DELAY = 150;
@@ -139,8 +139,7 @@ export default class LayoutDockComponent extends Component {
      * settings rail lists them. Empty elsewhere, or for a module that registers none.
      */
     get settingsPages() {
-        const routeName = this.router.currentRouteName;
-        if (!isSettingsRoute(routeName)) {
+        if (!isSettingsPage(this.router)) {
             return [];
         }
 

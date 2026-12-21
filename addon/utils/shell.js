@@ -122,7 +122,8 @@ export function isItemActive(router, item) {
         return false;
     }
 
-    return current.params?.slug === item.slug && (!item.view || current.queryParams?.view === item.view);
+    const { slug, section } = current.params ?? {};
+    return slug === item.slug && (!item.view || current.queryParams?.view === item.view) && (!section || !item.section || section === item.section);
 }
 
 /**
@@ -325,10 +326,35 @@ export function isPermitted(abilities, item) {
     }
 }
 
+/** Sections by the names extensions still register under, in Fleet-Ops: what is now Resources was Management. */
+const FORMER_SECTIONS = Object.freeze({ management: 'resources' });
+
+/** The panel a loose item's `section` names: its slug is the section's (`settings`), with the module's id before it or not. */
+function sectionGroup(sections, moduleId, section) {
+    if (!section) {
+        return null;
+    }
+    const find = (name) => sections.find(({ slug, group }) => slug === name || slug === `${moduleId}-${name}` || group.items.some((item) => item._isPanelItem && item.section === name));
+    return (find(section) ?? find(FORMER_SECTIONS[section]))?.group ?? null;
+}
+
+/**
+ * A menu item an extension registered with only a component is a page of the module's `virtual` route
+ * (`/:section/:slug`), as the classic sidebar opened it.
+ */
+function withPage(universe, moduleId, item) {
+    if (item.route || !item.component || !item.slug || typeof item.onClick === 'function' || typeof item.action === 'function') {
+        return item;
+    }
+    const module = (universe.headerMenuItems || []).find((entry) => entry.id === moduleId && !entry._isShortcut);
+    return { ...item, route: `${module?.route ?? `console.${moduleId}`}.virtual`, routeParams: item.section ? [item.section, item.slug] : [item.slug] };
+}
+
 /**
  * The pages a module registers for its dock flyout: each menu panel of the
  * `engine:<id>` registry as a titled group, then any loose menu items as an
- * untitled one.
+ * untitled one. A loose item naming a `section` that is one of those groups (an
+ * extension's settings page, say) goes at the end of that group instead.
  *
  * Engines fill that registry when they boot, which is after the user first
  * opens them; until then (and for engines that never use it) the pages are
@@ -344,6 +370,7 @@ export function modulePages(universe, moduleId, abilities = null) {
     const menuService = universe.menuService;
     const registry = `engine:${moduleId}`;
     const groups = [];
+    const sections = [];
     const shown = (items) => (items || []).filter((item) => isShown(item) && isPermitted(abilities, item));
 
     if (hasMethod(menuService, 'getMenuPanels')) {
@@ -354,12 +381,18 @@ export function modulePages(universe, moduleId, abilities = null) {
             const items = shown(panel.items);
             if (items.length) {
                 groups.push({ title: panel.title || null, items });
+                sections.push({ slug: String(panel.slug ?? ''), group: groups[groups.length - 1] });
             }
         }
     }
 
     if (hasMethod(menuService, 'getMenuItems')) {
-        const loose = shown((menuService.getMenuItems(registry) || []).filter((item) => !item._isPanelItem));
+        const registered = shown((menuService.getMenuItems(registry) || []).filter((item) => !item._isPanelItem)).map((item) => withPage(universe, moduleId, item));
+        const loose = registered.filter((item) => {
+            const home = sectionGroup(sections, moduleId, item.section);
+            home?.items.push(item);
+            return !home;
+        });
         if (loose.length) {
             groups.push({ title: null, items: loose });
         }
