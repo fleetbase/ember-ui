@@ -184,6 +184,13 @@ module('Integration | Component | date-time-input', function (hooks) {
         assert.dom('[aria-label="Date Input"]').hasValue('');
     });
 
+    test('disabled, neither half can be changed', async function (assert) {
+        await render(hbs`<DateTimeInput @value="2026-06-18 18:47" @disabled={{true}} />`);
+
+        assert.dom('[aria-label="Date Input"]').isDisabled();
+        assert.dom('[aria-label="Time Input"]').isDisabled();
+    });
+
     module('@timeZone', function () {
         test('an instant shows on a clock in the zone, and a typed time is the instant it means there', async function (assert) {
             const changes = [];

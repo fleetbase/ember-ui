@@ -357,7 +357,16 @@ body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input {
         box-shadow 120ms ease;
 }
 
-body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:hover:not(:focus-within) {
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input.is-disabled {
+    background-color: var(--fb-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.is-disabled > input {
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:hover:not(:focus-within, .is-disabled) {
     border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
 }
 
