@@ -1,9 +1,10 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, findAll, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, fillIn, findAll, settled, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
+import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
 import { setupShellStubs, setupWithoutServices, stubHeaderMenuItems, stubModulePages, withoutService } from '../../../helpers/shell-stubs';
 
 class WorkspaceStub extends Service {
@@ -232,5 +233,81 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
         assert.dom('[data-test-phone-tab-tabs] .fb-phone-tab-badge').doesNotExist();
         assert.dom('.fb-phone-tabs-header').hasText('0 tabs');
         assert.dom('[data-test-phone-new-tab]').exists();
+    });
+
+    module('settings', function (hooks) {
+        hooks.beforeEach(function () {
+            this.undoScope = registerSettingsScope('console.settings', {
+                title: 'Organization',
+                pages: [
+                    { title: 'General', route: 'console.settings.index', icon: 'building', group: 'Organization' },
+                    { title: 'Members', route: 'console.settings.members', group: 'Organization', badge: { count: 3, tone: 'warn', title: '3 invited' } },
+                    { title: 'Notifications', route: 'console.settings.notifications', group: 'Messages' },
+                ],
+            });
+            this.router.currentRouteName = 'console.settings.index';
+        });
+
+        hooks.afterEach(function () {
+            this.undoScope();
+        });
+
+        const titles = () => findAll('[data-test-phone-settings-page] .fb-phone-page-title').map((element) => element.textContent.trim());
+
+        test('the title opens the settings pages in their groups, and a page navigates', async function (assert) {
+            this.owner.lookup('service:settings-draft').has = (route) => route === 'console.settings.notifications';
+            await render(hbs`<Layout::PhoneNav />`);
+            assert.dom('[data-test-phone-settings-open]').hasAttribute('aria-expanded', 'false').hasAttribute('aria-label', 'Organization settings');
+
+            await click('[data-test-phone-settings-open]');
+            assert.dom('[data-test-phone-settings-open]').hasAttribute('aria-expanded', 'true');
+            assert.dom('.fb-phone-sheet-title').hasText('Organization settings');
+            assert.deepEqual(titles(), ['General', 'Members', 'Notifications']);
+            assert.deepEqual(
+                findAll('.fb-phone-pages-group').map((element) => element.textContent.trim()),
+                ['Organization', 'Messages']
+            );
+            assert.dom('[data-test-phone-settings-page="console.settings.index"]').hasAttribute('aria-current', 'page');
+            assert.dom('[data-test-phone-settings-page="console.settings.members"] .fb-settings-rail-badge').hasText('3').hasClass('is-warn');
+            assert.dom('[data-test-phone-settings-page="console.settings.notifications"] .fb-settings-rail-tag').hasText('Edited');
+
+            await click('[data-test-phone-settings-page="console.settings.members"]');
+            assert.deepEqual(this.router.transitions.pop(), ['console.settings.members', { queryParams: {} }]);
+            assert.dom('.fb-phone-sheet').doesNotExist();
+        });
+
+        test('the search filters the pages and starts empty each time', async function (assert) {
+            await render(hbs`<Layout::PhoneNav />`);
+            await click('[data-test-phone-settings-open]');
+            await fillIn('[data-test-phone-settings-search]', 'memb');
+            assert.deepEqual(titles(), ['Members']);
+
+            await fillIn('[data-test-phone-settings-search]', 'zzz');
+            assert.dom('.fb-phone-pages-empty').hasText('No setting matches “zzz”.');
+
+            await click('[data-test-phone-settings-open]');
+            assert.dom('.fb-phone-sheet').doesNotExist('the title toggles its sheet');
+            await click('[data-test-phone-settings-open]');
+            assert.strictEqual(titles().length, 3);
+        });
+
+        test('going to another page closes the settings sheet, not the others', async function (assert) {
+            await render(hbs`<Layout::PhoneNav />`);
+            await click('[data-test-phone-settings-open]');
+            this.router.land('console.settings.members');
+            await settled();
+            assert.dom('.fb-phone-sheet').doesNotExist();
+
+            await click('[data-test-phone-tab-tabs]');
+            this.router.land('console.settings.index');
+            await settled();
+            assert.dom('[data-test-phone-tabs]').exists();
+        });
+
+        test('off a settings page there is no settings button', async function (assert) {
+            this.router.currentRouteName = 'console.home';
+            await render(hbs`<Layout::PhoneNav />`);
+            assert.dom('[data-test-phone-settings-open]').doesNotExist();
+        });
     });
 });

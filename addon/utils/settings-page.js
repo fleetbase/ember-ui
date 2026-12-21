@@ -1,4 +1,4 @@
-import { isVirtualRoute } from './shell';
+import { isItemActive, isVirtualRoute, modulePages } from './shell';
 import { getOwner } from '@ember/application';
 
 /**
@@ -93,6 +93,62 @@ export function isSettingsPage(router) {
  */
 export function settingsPages(groups) {
     return (groups || []).flatMap((group) => group.items || []).filter((item) => isSettingsRoute(item.route) || (isVirtualRoute(item.route) && item.section === SETTINGS_SECTION));
+}
+
+/**
+ * The settings the router is in: what heads them (the current module, else the
+ * registered settings scope) and their pages. Null off a settings page, and
+ * where no settings pages are registered.
+ *
+ * @param {Object} universe
+ * @param {Object} router
+ * @param {Object|null} module The current module's dock entry
+ * @param {Object} [abilities] hides pages the user lacks the permission for
+ * @returns {{entry: Object, pages: Array<Object>}|null}
+ */
+export function currentSettings(universe, router, module, abilities = null) {
+    if (!isSettingsPage(router)) {
+        return null;
+    }
+
+    const entry = module ?? settingsScopeOf(router.currentRouteName);
+    const pages = module ? settingsPages(modulePages(universe, module.id, abilities)) : (entry?.pages ?? []);
+    return pages.length ? { entry, pages } : null;
+}
+
+/** What a list of settings pages is headed with: "Fleet-Ops settings", or the scope's own `heading` ("System admin"). */
+export function settingsHeading(entry) {
+    return entry?.heading || `${entry?.title ?? ''} settings`.trim();
+}
+
+/**
+ * Settings pages as a menu lists them: those whose title contains `query`, in
+ * their groups (`item.group`), in order; one untitled group when none are grouped.
+ *
+ * @param {Array<Object>} pages
+ * @param {Object} options
+ * @param {String} [options.query]
+ * @param {Object} options.router Marks the current page
+ * @param {Object} options.drafts The `settings-draft` service: marks pages with unsaved changes
+ * @returns {Array<{title: String|null, pages: Array<{item: Object, title: String, isCurrent: Boolean, isEdited: Boolean}>}>}
+ */
+export function settingsPageGroups(pages, { query = '', router, drafts }) {
+    const needle = query.trim().toLowerCase();
+    const groups = [];
+    for (const item of pages || []) {
+        if (needle && !String(item.title).toLowerCase().includes(needle)) {
+            continue;
+        }
+        const page = { item, title: item.title, isCurrent: isItemActive(router, item), isEdited: drafts.has(item.route) };
+        const title = item.group ?? null;
+        const last = groups[groups.length - 1];
+        if (last && last.title === title) {
+            last.pages.push(page);
+        } else {
+            groups.push({ title, pages: [page] });
+        }
+    }
+    return groups;
 }
 
 /**

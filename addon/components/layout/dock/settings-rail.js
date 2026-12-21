@@ -3,7 +3,8 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { modifier } from 'ember-modifier';
-import { activateItem, isItemActive, moveFocus } from '../../../utils/shell';
+import { activateItem, moveFocus } from '../../../utils/shell';
+import { settingsHeading, settingsPageGroups } from '../../../utils/settings-page';
 import stripTooltips from '../../../utils/strip-tooltips';
 
 /**
@@ -38,34 +39,12 @@ export default class LayoutDockSettingsRailComponent extends Component {
 
     /** "Fleet-Ops settings"; a settings scope may name its rail itself (`heading`, e.g. "System admin"). */
     get title() {
-        return this.args.entry?.heading || `${this.args.entry?.title ?? ''} settings`.trim();
+        return settingsHeading(this.args.entry);
     }
 
-    get pages() {
-        const needle = this.query.trim().toLowerCase();
-        return (this.args.pages || [])
-            .filter((item) => !needle || String(item.title).toLowerCase().includes(needle))
-            .map((item) => ({
-                item,
-                title: item.title,
-                isCurrent: isItemActive(this.router, item),
-                isEdited: this.settingsDraft.has(item.route),
-            }));
-    }
-
-    /** The pages in their groups (`item.group`), in order; one untitled group when none are grouped. */
+    /** The pages in their groups (`item.group`), filtered by the search field. */
     get groups() {
-        const groups = [];
-        for (const page of this.pages) {
-            const title = page.item.group ?? null;
-            const last = groups[groups.length - 1];
-            if (last && last.title === title) {
-                last.pages.push(page);
-            } else {
-                groups.push({ title, pages: [page] });
-            }
-        }
-        return groups;
+        return settingsPageGroups(this.args.pages, { query: this.query, router: this.router, drafts: this.settingsDraft });
     }
 
     @action updateQuery(event) {

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render } from '@ember/test-helpers';
+import { render, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { clickTrigger, typeInSearch } from 'ember-power-select/test-support/helpers';
 import { selectChoose } from 'ember-power-select/test-support';
@@ -66,6 +66,43 @@ module('Integration | Component | currency-select', function (hooks) {
         await selectChoose('.ember-power-select-trigger', 'EUR');
 
         assert.dom('.ember-power-select-trigger').containsText('EUR', 'the selection still lands');
+    });
+
+    test('it follows its owner to another currency', async function (assert) {
+        this.set('currency', 'EUR');
+        await render(hbs`<CurrencySelect @currency={{this.currency}} />`);
+
+        this.set('currency', 'SGD');
+        await settled();
+        assert.dom('.ember-power-select-trigger').containsText('SGD');
+
+        this.set('currency', null);
+        await settled();
+        assert.dom('.ember-power-select-trigger').containsText('SGD', 'no currency leaves the one there');
+    });
+
+    test('it follows @value too, also back to the one it started with', async function (assert) {
+        this.set('value', 'EUR');
+        await render(hbs`<CurrencySelect @value={{this.value}} />`);
+
+        this.set('value', 'SGD');
+        await settled();
+        this.set('value', 'EUR');
+        await settled();
+        assert.dom('.ember-power-select-trigger').containsText('EUR');
+    });
+
+    test('a choice its owner takes over stays', async function (assert) {
+        this.set('currency', 'USD');
+        this.set('onCurrencyChange', (code) => this.set('currency', code));
+        await render(hbs`<CurrencySelect @currency={{this.currency}} @onCurrencyChange={{this.onCurrencyChange}} />`);
+
+        await clickTrigger();
+        await typeInSearch('EUR');
+        await selectChoose('.ember-power-select-trigger', 'EUR');
+
+        assert.strictEqual(this.currency, 'EUR');
+        assert.dom('.ember-power-select-trigger').containsText('EUR');
     });
 
     test('it yields the currency in block form for custom option rendering', async function (assert) {

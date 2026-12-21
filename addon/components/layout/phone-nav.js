@@ -4,6 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { activateItem, dockEntry, filterGroups, hasMethod, isRouteActive, modulePages, optionalService } from '../../utils/shell';
+import { currentSettings, settingsHeading, settingsPageGroups } from '../../utils/settings-page';
 
 /** The account page the "Me" tab opens. */
 export const ACCOUNT_ROUTE = 'console.account';
@@ -20,6 +21,9 @@ export const ACCOUNT_ROUTE = 'console.account';
  * - Chat, the chat inbox, with its unread count;
  * - Me, the account.
  *
+ * On a settings page the title in the context bar opens the settings sheet: the
+ * pages the dock's settings rail lists on a wider window, with their search.
+ *
  * It renders on every canvas; the stylesheet shows it only on a phone.
  * Modules come from ember-core's `dock` service, else `universe.headerMenuItems`;
  * `@items` overrides both. Tabs come from the `workspace` service.
@@ -28,16 +32,34 @@ export default class LayoutPhoneNavComponent extends Component {
     @service router;
     @service universe;
     @service commandPalette;
+    @service settingsDraft;
 
-    /** The open sheet: `goto`, `tabs` or null. */
+    /** The open sheet: `goto`, `settings`, `tabs` or null. */
     @tracked sheet = null;
-    // Read only in the "Go to" sheet, which openGoto opens after setting both, so neither
+    // Read only in the sheets with a search, whose open actions set it (and openGoto both) first, so neither
     // tracked initializer (run on first read) ever runs.
     /* istanbul ignore next */
     @tracked query = '';
     /** The module whose pages the "Go to" sheet lists; the current one until another is chosen. */
     /* istanbul ignore next */
     @tracked browsingId = null;
+
+    constructor() {
+        super(...arguments);
+        this.router.on('routeDidChange', this, this.onRouteChange);
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.router.off('routeDidChange', this, this.onRouteChange);
+    }
+
+    /** The settings sheet belongs to the page it was opened on: the phone's back button closes it. */
+    onRouteChange() {
+        if (this.sheet === 'settings') {
+            this.closeSheet();
+        }
+    }
 
     get dock() {
         return optionalService(getOwner(this), 'dock');
@@ -85,6 +107,23 @@ export default class LayoutPhoneNavComponent extends Component {
         }));
     }
 
+    /** The settings the current page is in (`{entry, pages}`), or null. */
+    get settings() {
+        return currentSettings(this.universe, this.router, this.activeEntry, this.abilities);
+    }
+
+    get settingsTitle() {
+        return settingsHeading(this.settings.entry);
+    }
+
+    get settingsGroups() {
+        return settingsPageGroups(this.settings.pages, { query: this.query, router: this.router, drafts: this.settingsDraft });
+    }
+
+    get isSettingsOpen() {
+        return this.sheet === 'settings' && this.settings !== null;
+    }
+
     get tabs() {
         const activeId = this.workspace?.activeTab?.id ?? null;
         return (this.workspace?.tabs ?? []).map((tab) => ({
@@ -123,6 +162,11 @@ export default class LayoutPhoneNavComponent extends Component {
         this.query = '';
         this.browsingId = null;
         this.sheet = this.sheet === 'goto' ? null : 'goto';
+    }
+
+    @action openSettings() {
+        this.query = '';
+        this.sheet = this.sheet === 'settings' ? null : 'settings';
     }
 
     @action openTabs() {

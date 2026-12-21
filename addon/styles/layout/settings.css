@@ -321,9 +321,11 @@
 
 /* ── The page ─────────────────────────────────────────────────────────── */
 
-/* Beside the rail: 16px right of it. */
-.fb-canvas.is-settings-page:has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
-    left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
+/* Beside the rail: 16px right of it. A phone shows no rail (phone.css): the page takes the width. */
+@media (width > 640px) {
+    .fb-canvas.is-settings-page:has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
+        left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
+    }
 }
 
 /* A split (or the guide beside the window) measures from the same edge, so its right window does not overlap the page's. */

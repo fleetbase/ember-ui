@@ -421,12 +421,13 @@ export default class Modal extends Component {
      */
 
     @action close() {
-        if (typeof this.args.onHide === 'function') {
-            this.args.onHide();
+        // An owner in the middle of something answers false: the modal stays.
+        if (typeof this.args.onClose === 'function' && this.args.onClose() === false) {
+            return;
         }
 
-        if (typeof this.args.onClose === 'function') {
-            this.args.onClose();
+        if (typeof this.args.onHide === 'function') {
+            this.args.onHide();
         }
 
         this.hide();

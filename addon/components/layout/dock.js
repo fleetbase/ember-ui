@@ -5,8 +5,8 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { guidFor } from '@ember/object/internals';
 import { later, cancel, schedule } from '@ember/runloop';
-import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, modulePages, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
-import { isSettingsPage, settingsPages, settingsScopeOf } from '../../utils/settings-page';
+import { activateItem, dockEntry, hasCommandModifier, isDockPinned, isRouteActive, modifierKeyLabel, moveFocus, optionalService, pinDockLast } from '../../utils/shell';
+import { currentSettings } from '../../utils/settings-page';
 
 /** How long the pointer rests on a module before "open flyout on hover" opens it. */
 export const HOVER_OPEN_DELAY = 150;
@@ -135,41 +135,17 @@ export default class LayoutDockComponent extends Component {
     }
 
     /**
-     * On a settings page of the current module (B1), its settings pages: the
-     * settings rail lists them. Empty elsewhere, or for a module that registers none.
+     * On a settings page (B1), its settings: the current module's, or those of a
+     * settings scope that belongs to no module (`registerSettingsScope`), such as
+     * the console's organization settings or the account. The settings rail lists
+     * their pages. Null elsewhere, or for a module that registers none.
      */
-    get settingsPages() {
-        if (!isSettingsPage(this.router)) {
-            return [];
-        }
-
-        const active = this.activeEntry;
-        if (!active) {
-            return this.settingsScope?.pages ?? [];
-        }
-
-        return settingsPages(modulePages(this.universe, active.id, optionalService(getOwner(this), 'abilities')));
-    }
-
-    /**
-     * Settings that belong to no module (`registerSettingsScope`), such as the
-     * console's organization settings or the account: their scope, read on
-     * every route change. Null within a module.
-     */
-    get settingsScope() {
-        const routeName = this.router.currentRouteName;
-        // Both readers (settingsPages, settingsRailEntry) ask only when there is no current module.
-        /* istanbul ignore next */
-        return this.activeEntry ? null : settingsScopeOf(routeName);
-    }
-
-    /** What the settings rail is headed with: the current module, else the settings scope. */
-    get settingsRailEntry() {
-        return this.activeEntry ?? this.settingsScope;
+    get settings() {
+        return currentSettings(this.universe, this.router, this.activeEntry, optionalService(getOwner(this), 'abilities'));
     }
 
     get showsSettingsRail() {
-        return this.settingsPages.length > 0;
+        return this.settings !== null;
     }
 
     /**

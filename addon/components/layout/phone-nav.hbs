@@ -3,6 +3,21 @@
         <button type="button" class="fb-phone-scrim" aria-label="Close" tabindex="-1" data-test-phone-scrim {{on "click" this.closeSheet}}></button>
     {{/if}}
 
+    {{#if this.settings}}
+        {{! Over the context bar's title, which it opens the settings pages from. }}
+        <button
+            type="button"
+            class="fb-phone-title {{if this.isSettingsOpen 'is-open'}}"
+            aria-label={{this.settingsTitle}}
+            aria-haspopup="dialog"
+            aria-expanded={{if this.isSettingsOpen "true" "false"}}
+            data-test-phone-settings-open
+            {{on "click" this.openSettings}}
+        >
+            <FaIcon @icon="chevron-down" aria-hidden="true" />
+        </button>
+    {{/if}}
+
     {{#if (eq this.sheet "goto")}}
         <section class="fb-phone-sheet is-goto" role="dialog" aria-label="Go to" data-test-phone-goto {{on "keydown" this.onSheetKeydown}}>
             <span class="fb-phone-grabber" aria-hidden="true"></span>
@@ -51,6 +66,46 @@
                     {{/each}}
                 </div>
             {{/if}}
+        </section>
+    {{else if this.isSettingsOpen}}
+        <section class="fb-phone-sheet is-settings" role="dialog" aria-label={{this.settingsTitle}} data-test-phone-settings {{on "keydown" this.onSheetKeydown}}>
+            <span class="fb-phone-grabber" aria-hidden="true"></span>
+            <strong class="fb-phone-sheet-title">{{this.settingsTitle}}</strong>
+            <label class="fb-phone-search">
+                <FaIcon @icon="magnifying-glass" aria-hidden="true" />
+                <input type="search" placeholder="Find a setting" aria-label="Find a setting" value={{this.query}} data-test-phone-settings-search {{on "input" this.updateQuery}} />
+            </label>
+            <div class="fb-phone-pages">
+                {{#each this.settingsGroups as |group|}}
+                    {{#if group.title}}
+                        <span class="fb-phone-pages-group">{{group.title}}</span>
+                    {{/if}}
+                    {{#each group.pages as |page|}}
+                        <button
+                            type="button"
+                            class="fb-phone-page {{if page.isCurrent 'is-current'}}"
+                            aria-current={{if page.isCurrent "page"}}
+                            data-test-phone-settings-page={{page.item.route}}
+                            {{on "click" (fn this.choosePage page)}}
+                        >
+                            {{#if page.item.icon}}
+                                <FaIcon @icon={{page.item.icon}} @fixedWidth={{true}} class="fb-phone-page-icon" aria-hidden="true" />
+                            {{/if}}
+                            <span class="fb-phone-page-title">{{page.title}}</span>
+                            {{#if page.isEdited}}
+                                <span class="fb-settings-rail-tag">Edited</span>
+                            {{else if page.item.badge}}
+                                <span
+                                    class="fb-settings-rail-badge {{if page.item.badge.tone (concat 'is-' page.item.badge.tone)}}"
+                                    title={{page.item.badge.title}}
+                                >{{page.item.badge.count}}</span>
+                            {{/if}}
+                        </button>
+                    {{/each}}
+                {{else}}
+                    <span class="fb-phone-pages-empty">No setting matches “{{this.query}}”.</span>
+                {{/each}}
+            </div>
         </section>
     {{else if (eq this.sheet "tabs")}}
         <section class="fb-phone-sheet is-tabs" role="dialog" aria-label="Tabs" data-test-phone-tabs {{on "keydown" this.onSheetKeydown}}>

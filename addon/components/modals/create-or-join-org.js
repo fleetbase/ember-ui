@@ -66,11 +66,12 @@ export default class ModalsCreateOrJoinOrgComponent extends Component {
         this.step = step in TITLES ? step : 'choose';
 
         const open = [...(this.currentUser.organizations ?? [])].find(({ id }) => id === this.currentUser.companyId);
-        this.country = open?.country || this.currentUser.country || null;
+        const country = open?.country || this.currentUser.country || null;
+        this.country = country;
         this.currency = open?.currency || null;
         this.timezone = open?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (!this.currency) {
-            this.chooseCountry(this.country);
+        if (country && !open?.currency) {
+            this.lookUpCurrency(country);
         }
         this.organizations.loadInvitations({ fresh: true });
     }
@@ -106,10 +107,12 @@ export default class ModalsCreateOrJoinOrgComponent extends Component {
         this.go(this.step === 'confirm' && this.code ? 'code' : 'choose');
     }
 
+    /** False keeps the dialog: what it is doing may still fail, and has to say so. */
     @action close() {
-        if (!this.isBusy) {
-            this.args.onDecline?.();
+        if (this.isBusy) {
+            return false;
         }
+        this.args.onDecline?.();
     }
 
     @action focus(element) {
@@ -154,6 +157,10 @@ export default class ModalsCreateOrJoinOrgComponent extends Component {
             this.hasDetails = this.hasDetails || this.mustPickTimezone;
         }
 
+        await this.lookUpCurrency(country);
+    }
+
+    async lookUpCurrency(country) {
         try {
             const found = await this.fetch.get(`lookup/country/${country}`);
             if (this.country === country && found?.currency) {

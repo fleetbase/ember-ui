@@ -65,7 +65,7 @@
     /* The desktop chrome steps aside. */
     .fb-canvas .fb-dock,
     .fb-canvas .fb-dock-flyout,
-    .fb-canvas .fb-dock-settings-rail,
+    .fb-canvas .fb-settings-rail,
     .fb-canvas .fb-taskbar,
     .fb-canvas .fb-top-bar-search,
     .fb-canvas .fb-top-bar-slot,
@@ -274,6 +274,65 @@
         font-weight: 700;
     }
 
+    /* On a settings page the context bar's title opens the settings pages: the
+       button lies over the title, its chevron at the end, before the bell. */
+    .fb-phone-title {
+        position: fixed;
+        top: var(--fb-phone-top);
+        right: 58px;
+        left: 52px;
+        z-index: 37;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 48px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--fb-muted);
+        cursor: pointer;
+    }
+
+    .fb-phone-title:focus-visible {
+        outline: 2px solid var(--fb-focus);
+        outline-offset: -4px;
+    }
+
+    .fb-phone-title svg {
+        width: 13px;
+        height: 13px;
+        transition: rotate 160ms ease;
+    }
+
+    .fb-phone-title.is-open svg {
+        rotate: 180deg;
+    }
+
+    /* The title stops short of the chevron. */
+    .fb-canvas:has(.fb-phone-title) .fb-context-bar {
+        padding-right: 90px;
+    }
+
+    /* The unsaved-changes bar spans the page, without its hint. */
+    .fb-canvas .fb-settings-bar {
+        right: 10px;
+        left: 10px;
+        padding-left: 14px;
+        transform: none;
+    }
+
+    .fb-settings-bar-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fb-settings-bar-hint {
+        display: none;
+    }
+
     /* ── Sheets ── */
     .fb-phone-scrim {
         position: fixed;
@@ -439,6 +498,40 @@
         font: inherit;
         text-align: left;
         cursor: pointer;
+    }
+
+    .fb-phone-sheet-title {
+        flex: none;
+        font-size: 18px;
+    }
+
+    .fb-phone-sheet.is-settings .fb-phone-page {
+        justify-content: flex-start;
+        gap: 12px;
+    }
+
+    .fb-phone-page-icon {
+        flex: none;
+        width: 16px;
+        color: var(--fb-muted);
+        font-size: 14px;
+    }
+
+    .fb-phone-page.is-current .fb-phone-page-icon {
+        color: inherit;
+    }
+
+    .fb-phone-page-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .fb-phone-pages-empty {
+        padding: 12px 4px;
+        color: var(--fb-muted);
     }
 
     .fb-phone-page.is-current {

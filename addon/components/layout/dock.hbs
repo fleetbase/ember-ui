@@ -59,8 +59,8 @@
 {{/if}}
 {{#if this.showsSettingsRail}}
     <Layout::Dock::SettingsRail
-        @entry={{this.settingsRailEntry}}
-        @pages={{this.settingsPages}}
+        @entry={{this.settings.entry}}
+        @pages={{this.settings.pages}}
         @isCovered={{this.coversSettingsRail}}
         @onShowModule={{if this.activeEntry (fn this.openFlyout this.activeEntry)}}
     />

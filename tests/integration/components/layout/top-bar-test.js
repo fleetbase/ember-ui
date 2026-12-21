@@ -1,7 +1,7 @@
 import { menuParams, localeTag, languageName, timezoneOffset } from '@fleetbase/ember-ui/components/layout/top-bar';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, findAll, find, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, fillIn, findAll, find, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import Evented from '@ember/object/evented';
@@ -63,6 +63,8 @@ class SandboxStub extends Service {
 
 const ORG = '.fb-top-bar-org-trigger';
 const ACCOUNT = '.fb-top-bar-account-trigger';
+const CURRENT_ORG = '.fb-org-menu [role="menuitemradio"][aria-checked="true"]';
+const OTHER_ORG = '.fb-org-menu [role="menuitemradio"][aria-checked="false"]';
 
 module('Integration | Component | layout/top-bar', function (hooks) {
     setupRenderingTest(hooks);
@@ -124,7 +126,7 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             assert.dom('.fb-env-chip.is-warn').hasText('Sandbox');
         });
 
-        test('the organization switcher lists organizations and switches through @onAction', async function (assert) {
+        test('the organization menu lists organizations and switches through @onAction', async function (assert) {
             this.currentUser.organizations = [
                 { id: 'test-company-1', name: 'Test Company' },
                 { id: 'acme', name: 'Acme Test Org' },
@@ -135,21 +137,34 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             assert.dom(`${ORG} .fb-org-badge`).hasText('T');
 
             await click(ORG);
-            const items = findAll('[role="menu"] button').map((item) => item.textContent.trim());
-            assert.deepEqual(items, ['Test Company', 'Acme Test Org', 'Organization settings', 'Create or join organizations']);
-            assert.dom('[role="menuitemradio"][aria-checked="true"]').hasText('Test Company').isDisabled();
-            assert.dom('[role="separator"]').exists({ count: 1 });
+            assert.deepEqual(
+                findAll('.fb-org-menu .fb-account-row-label').map((item) => item.textContent.trim()),
+                ['Test Company', 'Acme Test Org', 'Create an organization', 'Join with a code', 'Organization settings']
+            );
+            assert.dom('.fb-org-menu .fb-account-section-label').hasText('Your organizations');
+            assert.dom(`${CURRENT_ORG} .fb-account-row-label`).hasText('Test Company');
+            assert.dom(`${CURRENT_ORG} .fb-account-check`).exists();
+            assert.dom(`${OTHER_ORG} .fb-org-tile`).hasText('AT');
 
-            await click('[role="menuitemradio"][aria-checked="false"]');
+            await click(CURRENT_ORG);
+            assert.dom('.fb-org-menu').doesNotExist('choosing one closes the menu');
+            assert.deepEqual(this.actions, [], 'the current one does not switch');
+
+            await click(ORG);
+            await click(OTHER_ORG);
             assert.strictEqual(this.actions[0][0], 'switchOrganization');
             assert.strictEqual(this.actions[0][1].id, 'acme');
 
             await click(ORG);
-            await click(findAll('[role="menuitem"]')[1]);
-            assert.deepEqual(this.actions[1], ['createOrJoinOrg']);
+            await click('[data-org-link="create"]');
+            assert.deepEqual(this.actions[1], ['createOrJoinOrg', 'create']);
 
             await click(ORG);
-            await click(findAll('[role="menuitem"]')[0]);
+            await click('[data-org-link="code"]');
+            assert.deepEqual(this.actions[2], ['createOrJoinOrg', 'code']);
+
+            await click(ORG);
+            await click('[data-org-link="settings"]');
             assert.deepEqual(this.router.transitions, [['console.settings.index', { queryParams: {} }]]);
         });
 
@@ -158,10 +173,10 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             await render(hbs`<Layout::TopBar />`);
             await click(ORG);
 
-            assert.dom('[role="separator"]').doesNotExist();
-            assert.dom('[role="menuitem"]').exists({ count: 2 });
-            await click(findAll('[role="menuitem"]')[1]);
-            assert.dom('[role="menu"]').doesNotExist('an action without @onAction still closes the menu');
+            assert.dom('.fb-org-menu .fb-account-section-label').doesNotExist();
+            assert.dom('.fb-org-menu [role="menuitem"]').exists({ count: 3 });
+            await click('[data-org-link="create"]');
+            assert.dom('.fb-org-menu').doesNotExist('an action without @onAction still closes the menu');
         });
 
         test('the account menu: identity, language, time zone and theme', async function (assert) {
@@ -405,9 +420,9 @@ module('Integration | Component | layout/top-bar', function (hooks) {
 
         assert.dom('.fb-account-section-label').hasText('Organization');
         assert.dom('[data-account-org="org-1"]').hasAttribute('role', 'menuitemradio').hasAttribute('aria-checked', 'true').containsText('Fleetbase Pte Ltd');
-        assert.dom('[data-account-org="org-1"] .fb-account-org-tile').hasText('F');
+        assert.dom('[data-account-org="org-1"] .fb-org-tile').hasText('FP');
         assert.dom('[data-account-org="org-2"]').hasAttribute('aria-checked', 'false');
-        assert.dom('[data-account-org="org-2"] .fb-account-org-tile').hasText('A');
+        assert.dom('[data-account-org="org-2"] .fb-org-tile').hasText('AT');
 
         await click('[data-account-org="org-1"]');
         assert.dom('.fb-account-menu').doesNotExist('choosing one closes the menu');
@@ -416,6 +431,109 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         await click(ACCOUNT);
         await click('[data-account-org="org-2"]');
         assert.deepEqual(this.actions, [['switchOrganization', other]]);
+    });
+
+    module('invitations', function (hooks) {
+        const ARRIVAL_KEY = 'fb-organization-opened';
+        const INVITATION = { id: 'inv-1', organization: { id: 'org-9', name: 'Globex' }, role: 'Dispatcher', invited_by: 'Mia Tan' };
+
+        hooks.beforeEach(function () {
+            window.sessionStorage.removeItem(ARRIVAL_KEY);
+
+            this.fetch = this.owner.lookup('service:fetch');
+            this.fetch.responses['auth/invitations'] = { data: [INVITATION] };
+            this.failure = null;
+            this.sent = [];
+            const send = (method) => (path, body) => {
+                this.sent.push([method, path, body]);
+                return this.failure ? Promise.reject(this.failure) : Promise.resolve({});
+            };
+            this.fetch.post = send('post');
+            this.fetch.delete = send('delete');
+            this.asked = () => this.fetch.calls.filter(({ args }) => args[0] === 'auth/invitations').length;
+
+            // The real one leaves the page.
+            this.reloads = 0;
+            this.owner.lookup('service:organizations').reload = () => this.reloads++;
+
+            const notifications = this.owner.lookup('service:notifications');
+            this.notices = () => notifications.calls.map(({ method, args }) => [method, args[0]]);
+        });
+
+        hooks.afterEach(function () {
+            window.sessionStorage.removeItem(ARRIVAL_KEY);
+        });
+
+        test('they are asked for once the pointer or the menu asks', async function (assert) {
+            await render(hbs`<Layout::TopBar />`);
+            assert.strictEqual(this.asked(), 0, 'not on load');
+
+            await triggerEvent('.fb-top-bar-org', 'pointerenter');
+            assert.strictEqual(this.asked(), 1, 'on the way to the menu');
+
+            await click(ORG);
+            assert.strictEqual(this.asked(), 1, 'and not again when it opens');
+            assert.dom('.fb-org-menu .fb-account-section-label').hasText('Invitations');
+            assert.dom('.fb-org-menu [data-org-invitation="inv-1"]').containsText('Globex').containsText('From Mia Tan');
+        });
+
+        test('opening the menu without the pointer asks too', async function (assert) {
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+
+            assert.strictEqual(this.asked(), 1);
+            assert.dom('[data-org-invitation="inv-1"]').exists();
+        });
+
+        test('joining opens the organization at once', async function (assert) {
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+            await click('[data-org-invitation="inv-1"] .btn-primary');
+
+            assert.deepEqual(this.sent, [['post', 'auth/join-organization', { next: 'org-9' }]]);
+            assert.strictEqual(this.reloads, 1);
+            assert.dom('[data-org-invitation="inv-1"] .btn-primary').isDisabled('until the page has left');
+        });
+
+        test('one that could not be joined is reported', async function (assert) {
+            this.failure = new Error('expired');
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+            await click('[data-org-invitation="inv-1"] .btn-primary');
+
+            assert.deepEqual(this.notices(), [['serverError', this.failure]]);
+            assert.strictEqual(this.reloads, 0);
+            assert.dom('[data-org-invitation="inv-1"] .btn-primary').isNotDisabled();
+        });
+
+        test('declining takes it off the menu, which stays open', async function (assert) {
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+            await click('.fb-org-invitation-decline');
+
+            assert.deepEqual(this.sent, [['delete', 'auth/invitations/inv-1', undefined]]);
+            assert.deepEqual(this.notices(), [['success', 'Invitation from Globex declined']]);
+            assert.dom('.fb-org-menu').exists();
+            assert.dom('[data-org-invitation]').doesNotExist();
+        });
+
+        test('one that could not be declined is reported and stays', async function (assert) {
+            this.failure = new Error('nope');
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+            await click('.fb-org-invitation-decline');
+
+            assert.deepEqual(this.notices(), [['serverError', this.failure]]);
+            assert.dom('[data-org-invitation="inv-1"]').exists();
+        });
+
+        test('after going to another organization, it says which one', async function (assert) {
+            window.sessionStorage.setItem(ARRIVAL_KEY, 'Globex');
+            await render(hbs`<Layout::TopBar />`);
+
+            assert.deepEqual(this.notices(), [['success', 'You are in Globex']]);
+            assert.strictEqual(window.sessionStorage.getItem(ARRIVAL_KEY), null, 'once');
+        });
     });
 
     test('with no organizations loaded, the account menu has no organization section', async function (assert) {
