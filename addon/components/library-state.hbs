@@ -1,0 +1,32 @@
+{{#if this.isShown}}
+    <div class="fb-library-state {{if this.isFailed 'is-failed'}} {{if @failureOnly 'is-over-content'}}" data-test-library-state={{@library.state}} {{did-insert this.measure}} ...attributes>
+        {{#if this.isFailed}}
+            <div class="fb-library-state-message" role="alert">
+                {{#if this.isTight}}
+                    <Button
+                        @size="xs"
+                        @icon="rotate-right"
+                        @text={{if this.shouldReload "Reload page" "Try again"}}
+                        @onClick={{if this.shouldReload this.reload this.retry}}
+                        title={{this.title}}
+                        data-test-library-retry
+                    />
+                    <span class="sr-only">{{this.title}}</span>
+                {{else}}
+                    <EmptyState
+                        @compact={{true}}
+                        @tone="critical"
+                        @icon="triangle-exclamation"
+                        @title={{this.title}}
+                        @description="Check your connection and try again. If it still doesn’t load, reload the page: Fleetbase may have been updated."
+                    >
+                        <Button @text="Reload page" @onClick={{this.reload}} data-test-library-reload />
+                        <Button @type="primary" @text="Try again" @onClick={{this.retry}} data-test-library-retry />
+                    </EmptyState>
+                {{/if}}
+            </div>
+        {{else}}
+            <Spinner role="status" aria-label="Loading" />
+        {{/if}}
+    </div>
+{{/if}}

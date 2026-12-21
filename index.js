@@ -5,6 +5,7 @@ const MergeTrees = require('broccoli-merge-trees');
 const resolve = require('resolve');
 const path = require('path');
 const buildPostcssOptions = require('./lib/postcss-options');
+const lazyDateLocales = require('./lib/lazy-date-locales');
 
 // signature_pad's `exports` map hands CommonJS consumers a UMD build, and ember-auto-import
 // resolves through a CJS entry. Webpack's interop then double wraps that UMD so the default
@@ -27,7 +28,9 @@ module.exports = {
 
     options: {
         babel: {
-            plugins: [...coverageBabelPlugin()],
+            // An addon's own `import('x')` is only compiled for ember-auto-import with this plugin
+            // (its static imports need none): utils/lazy-libraries.
+            plugins: [require.resolve('ember-auto-import/babel-plugin'), ...coverageBabelPlugin()],
         },
         autoImport: {
             publicAssetsURL: '/assets',
@@ -67,6 +70,7 @@ module.exports = {
         const postcssOptions = buildPostcssOptions(this.project.targets && this.project.targets.browsers);
         this.options.postcssOptions = postcssOptions;
         this._super.included.apply(this, arguments);
+        lazyDateLocales(this);
 
         // Nested engine instances configure their own compiler above, but must
         // not overwrite host options or import the shared vendor assets again.

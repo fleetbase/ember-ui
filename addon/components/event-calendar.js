@@ -2,8 +2,10 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { scheduleOnce } from '@ember/runloop';
-import { createCalendar, destroyCalendar, ResourceTimeline, ResourceTimeGrid, TimeGrid, DayGrid, List, Interaction } from '@event-calendar/core';
+import { htmlSafe } from '@ember/template';
+// Its few styles stay with the console's: loaded later, they would come after the styles that adjust them.
 import '@event-calendar/core/index.css';
+import { eventCalendarLibrary } from '../utils/lazy-libraries';
 import { browserTimezone, floatingString, intlMatchesClock, isValidTimezone, offsetString, toWallClock, zoneOffsetMinutes } from '../utils/zoned-time';
 
 /**
@@ -115,7 +117,13 @@ export default class EventCalendarComponent extends Component {
      * All plugins enabled by default. Consumers can override via @plugins.
      * @type {Array}
      */
-    defaultPlugins = [ResourceTimeline, ResourceTimeGrid, TimeGrid, DayGrid, List, Interaction];
+    get defaultPlugins() {
+        const { ResourceTimeline, ResourceTimeGrid, TimeGrid, DayGrid, List, Interaction } = this.library.library;
+        return [ResourceTimeline, ResourceTimeGrid, TimeGrid, DayGrid, List, Interaction];
+    }
+
+    /** @event-calendar/core, downloaded when the first calendar appears. */
+    library = eventCalendarLibrary;
 
     /**
      * Reference to the DOM element the calendar is mounted on.
@@ -167,6 +175,17 @@ export default class EventCalendarComponent extends Component {
     // Lifecycle
     // -------------------------------------------------------------------------
 
+    constructor() {
+        super(...arguments);
+        this.library.request();
+    }
+
+    /** The space the calendar will take, kept while the library downloads. */
+    get placeholderStyle() {
+        const { height } = this.args;
+        return htmlSafe(`height: ${height ? String(height).replace(/[^\w%.()+\- ]/g, '') : '100%'}`);
+    }
+
     /**
      * Initialises the EventCalendar instance on the container element.
      * Called via {{did-insert this.setup}} in the template.
@@ -177,7 +196,7 @@ export default class EventCalendarComponent extends Component {
         this.calendarEl = el;
         const plugins = this.args.plugins ?? this.defaultPlugins;
         const options = this._buildOptions();
-        this.calendar = createCalendar(el, plugins, options);
+        this.calendar = this.library.library.createCalendar(el, plugins, options);
 
         if (typeof this.args.onCalendarReady === 'function') {
             this.args.onCalendarReady(this.calendar);
@@ -205,7 +224,7 @@ export default class EventCalendarComponent extends Component {
         /* istanbul ignore else -- teardown runs from {{will-destroy}} on the element setup built
            the calendar on */
         if (this.calendar) {
-            destroyCalendar(this.calendar);
+            this.library.library.destroyCalendar(this.calendar);
         }
         this.calendar = null;
         this.calendarEl = null;

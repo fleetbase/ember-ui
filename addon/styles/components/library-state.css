@@ -1,0 +1,70 @@
+/* Covers the space of a component whose library is downloading, or could not be
+   downloaded. It takes no room itself, so nothing moves when the real part arrives. */
+.fb-library-state {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fb-library-state-message {
+    max-width: 100%;
+    max-height: 100%;
+    overflow: auto;
+}
+
+/* Over something that can be read meanwhile: in its corner, and only the message takes clicks. */
+.fb-library-state.is-over-content {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 4px;
+    pointer-events: none;
+}
+
+.fb-library-state.is-over-content > .fb-library-state-message {
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    pointer-events: auto;
+}
+
+/* The space a component keeps until its library has drawn it. */
+.fb-library-space {
+    position: relative;
+    width: 100%;
+}
+
+.fleetbase-event-calendar.fb-library-space {
+    min-height: 16rem;
+}
+
+/* Chart.js draws this high where the container has no height of its own. */
+.ui-chart > .fb-library-space {
+    min-height: 150px;
+}
+
+/* Inside a widget the canvas fills its slot (dashboard.css). */
+.fleet-ops-widget .ui-chart > .fb-library-space {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    aspect-ratio: auto !important;
+}
+
+.tip-tap-editor > .tip-tap-editor-preview {
+    padding: 0.5rem;
+    border-bottom-left-radius: 0.25rem;
+    border-bottom-right-radius: 0.25rem;
+    background-color: #ffffff;
+    color: #000000;
+}
+
+body[data-theme='dark'] .tip-tap-editor > .tip-tap-editor-preview {
+    background-color: #f3f4f6;
+}
+
+/* An empty line is as high as one with text, as in the editor. */
+.tip-tap-editor > .tip-tap-editor-preview > p:empty::before {
+    content: '\200b';
+}

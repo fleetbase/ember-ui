@@ -2,8 +2,9 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { debug } from '@ember/debug';
+import { htmlSafe } from '@ember/template';
 import { registerDestructor, isDestroying, isDestroyed } from '@ember/destroyable';
-import Chart, { _adapters } from 'chart.js/auto';
+import { chartLibrary } from '../utils/lazy-libraries';
 import {
     parse,
     parseISO,
@@ -50,6 +51,28 @@ export default class ChartComponent extends Component {
     @tracked chart;
     @tracked isLoading = this.args.isLoading;
 
+    /** chart.js, downloaded when the first chart appears. */
+    library = chartLibrary;
+
+    constructor() {
+        super(...arguments);
+        this.library.request();
+    }
+
+    /**
+     * The space the chart will take, kept while chart.js downloads: what is left of its
+     * container when the options let go of the aspect ratio, else chart.js's own ratio.
+     */
+    get placeholderStyle() {
+        const { maintainAspectRatio, aspectRatio } = this.args.options ?? {};
+        if (maintainAspectRatio === false) {
+            return htmlSafe('height: 100%');
+        }
+
+        const isRound = ['doughnut', 'pie', 'polarArea', 'radar'].includes(this.args.type);
+        return htmlSafe(`aspect-ratio: ${Number(aspectRatio) || (isRound ? 1 : 2)}`);
+    }
+
     @action async renderChart(ctx) {
         const options = {
             type: this.args.type,
@@ -90,7 +113,7 @@ export default class ChartComponent extends Component {
         }
 
         this.useDateFns();
-        this.chart = new Chart(ctx, options);
+        this.chart = new this.library.library.Chart(ctx, options);
     }
 
     useDateFns() {
@@ -107,7 +130,7 @@ export default class ChartComponent extends Component {
             year: 'yyyy',
         };
 
-        _adapters._date.override({
+        this.library.library._adapters._date.override({
             _id: 'date-fns', // DEBUG
 
             formats: function () {

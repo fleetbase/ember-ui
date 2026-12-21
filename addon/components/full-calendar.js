@@ -2,9 +2,8 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { classify } from '@ember/string';
-import { Calendar } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import interactionPlugin from '@fullcalendar/interaction';
+import { htmlSafe } from '@ember/template';
+import { fullCalendarLibrary } from '../utils/lazy-libraries';
 import { isValidTimezone, toWallClock } from '../utils/zoned-time';
 
 export default class FullCalendarComponent extends Component {
@@ -31,6 +30,24 @@ export default class FullCalendarComponent extends Component {
      */
     @tracked _listeners = [];
 
+    /** FullCalendar, downloaded when the first calendar appears. */
+    library = fullCalendarLibrary;
+
+    constructor() {
+        super(...arguments);
+        this.library.request();
+    }
+
+    /** The space the calendar will take, kept while the library downloads: `@height`, else its own ratio. */
+    get placeholderStyle() {
+        const { height } = this.args;
+        if (!height || height === 'auto') {
+            return htmlSafe('aspect-ratio: 1.35');
+        }
+
+        return htmlSafe(`height: ${Number.isFinite(Number(height)) ? `${Number(height)}px` : String(height).replace(/[^\w%.()+\- ]/g, '')}`);
+    }
+
     /**
      * Initializes and renders the calendar component
      *
@@ -46,9 +63,10 @@ export default class FullCalendarComponent extends Component {
         // initialize calendar
         // `@initialView`, `@headerToolbar` (false to drive the calendar from your own
         // controls through `@onInit`'s API) and `@height` override the defaults.
+        const { Calendar, plugins } = this.library.library;
         this.calendar = new Calendar(calendarEl, {
             events,
-            plugins: [dayGridPlugin, interactionPlugin],
+            plugins,
             initialView: this.args.initialView ?? 'dayGridMonth',
             editable: this.args.editable ?? true,
             headerToolbar: this.args.headerToolbar ?? {
