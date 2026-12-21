@@ -1,0 +1,10 @@
+<div class="model-select-create">
+    <button type="button" {{on "click" this.create}} data-test-model-select-create>
+        <FaIcon @icon="plus" @size="sm" @fixedWidth={{true}} aria-hidden="true" />
+        {{#if this.term}}
+            <span>Create “<b>{{this.term}}</b>”</span>
+        {{else}}
+            <span><b>New {{@label}}</b></span>
+        {{/if}}
+    </button>
+</div>
