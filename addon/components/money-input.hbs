@@ -1,7 +1,7 @@
 <div class="ui-money-input {{@wrapperClass}}" {{did-update this.handleCurrencyChanges @currency}}>
     <div class="flex rounded-md shadow-sm">
         <span
-            class="shadow-sm inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 dark:border-gray-900 dark:bg-gray-800 dark:text-gray-200 sm:text-sm"
+            class="ui-money-input-prefix {{if @canSelectCurrency "is-select"}} shadow-sm inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 dark:border-gray-900 dark:bg-gray-800 dark:text-gray-200 sm:text-sm"
         >
             {{#if @canSelectCurrency}}
                 <CurrencySelect

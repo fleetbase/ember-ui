@@ -1877,8 +1877,11 @@ body[data-theme='dark']
     overflow: visible !important;
 }
 
+/* `width`: an item is as often a <button> as a link, and a button only grows to its text. */
 .next-dd-menu .next-dd-item {
     @apply text-sm flex flex-row items-center px-3 py-0.5 rounded-md my-1;
+    width: 100%;
+    text-align: left;
 }
 
 .next-dd-menu .next-dd-item.xs-text {
