@@ -8,6 +8,7 @@
                     @onChange={{this.setCurrency}}
                     @currency={{this.currency}}
                     @currencyData={{this.currencyData}}
+                    @renderInPlace={{false}}
                     @triggerComponent={{component "money-input/currency-handle" currency=this.currencyData}}
                 />
             {{else}}

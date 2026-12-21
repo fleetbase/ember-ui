@@ -6,7 +6,8 @@
     @searchEnabled={{true}}
     @searchField="code"
     @searchPlaceholder="Search by currency code"
-    @renderInPlace={{true}}
+    @renderInPlace={{if (eq @renderInPlace false) false true}}
+    @dropdownClass="currency-select-dropdown"
     @options={{this.currencies}}
     @selected={{this.currencyData}}
     @onChange={{this.onChange}}
