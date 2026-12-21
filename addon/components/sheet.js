@@ -164,12 +164,14 @@ export default class SheetComponent extends Component {
         return typeof this.args.onClose === 'function' && this.args.showClose !== false;
     }
 
+    /** Under a stack bar that parks, the header does not offer it a second time. */
     get showPark() {
-        return typeof this.args.onPark === 'function';
+        return typeof this.args.onPark === 'function' && !this.stackBar?.park;
     }
 
+    /** The same for opening as a tab: the stack bar's button is the one. */
     get showOpenAsTab() {
-        return typeof this.args.onOpenAsTab === 'function';
+        return typeof this.args.onOpenAsTab === 'function' && !this.stackBar?.openAsTab;
     }
 
     /** `@stack`, the B3 stack bar, shows on the top sheet only. */

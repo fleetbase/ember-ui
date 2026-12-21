@@ -56,7 +56,12 @@
                 >
                     {{#let (find-by "key" (get this.resourceContextPanel.activeTabs overlay.id) overlay.tabs) as |activeTab|}}
                         {{#if activeTab}}
-                            {{component activeTab.component overlay=overlay resource=overlay.resource model=overlay.resource close=(fn this.closeOverlay overlay.id) class=activeTab.class}}
+                            {{! a tab another extension registered is a pointer to a component of that engine: it is found (and its engine loaded) here }}
+                            {{#let (if (is-object activeTab.component) (lazy-engine-component activeTab.component) activeTab.component) as |TabComponent|}}
+                                {{#if TabComponent}}
+                                    {{component TabComponent overlay=overlay resource=overlay.resource model=overlay.resource close=(fn this.closeOverlay overlay.id) class=activeTab.class}}
+                                {{/if}}
+                            {{/let}}
                         {{/if}}
                     {{/let}}
                 </TabNavigation>

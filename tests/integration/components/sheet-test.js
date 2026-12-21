@@ -533,6 +533,18 @@ module('Integration | Component | sheet', function (hooks) {
             assert.dom('[data-test-sheet-stack-close]').exists();
         });
 
+        test('the header leaves parking and opening as a tab to the stack bar, and keeps its own close', async function (assert) {
+            this.noop = () => {};
+            await render(hbs`<Sheet @title="FLE988" @stack={{this.stack}} @onPark={{this.noop}} @onOpenAsTab={{this.noop}} @onClose={{this.noop}} />`);
+            assert.dom('.fb-sheet-controls .fb-sheet-park').doesNotExist();
+            assert.dom('.fb-sheet-controls .fb-sheet-open-tab').doesNotExist();
+            assert.dom('.fb-sheet-controls .fb-sheet-close').exists();
+
+            this.set('stack', { ...this.stack, park: null, openAsTab: null });
+            assert.dom('.fb-sheet-controls .fb-sheet-park').exists('a stack that cannot park leaves it to the sheet');
+            assert.dom('.fb-sheet-controls .fb-sheet-open-tab').exists();
+        });
+
         test('a sheet behind the top one shows no stack bar', async function (assert) {
             await render(hbs`<Sheet @title="CEN-01" @stack={{this.stack}} @stackIndex={{0}} @stackSize={{2}} />`);
             assert.dom('[data-test-sheet-stackbar]').doesNotExist();
