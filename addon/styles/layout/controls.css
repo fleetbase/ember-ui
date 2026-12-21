@@ -1186,6 +1186,15 @@ body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-bl
     background-color: color-mix(in srgb, var(--fb-info-block-fg) 86%, var(--fb-info-block-bg));
 }
 
+/* A Toggle that is on. Its class is made from `@activeColor`, so the CSS build cannot see it. */
+.fb-toggle-track[class~='bg-green-400'] {
+    background-color: #4ade80;
+}
+
+.fb-toggle-track[class~='bg-red-400'] {
+    background-color: #f87171;
+}
+
 /* On the canvas a Toggle's off track is a quiet tone of the theme, not a bright gray-200 pill in dark. */
 body[data-theme]:has(.fb-canvas) .fb-toggle-track.is-off {
     background-color: color-mix(in srgb, var(--fb-muted) 35%, transparent);
