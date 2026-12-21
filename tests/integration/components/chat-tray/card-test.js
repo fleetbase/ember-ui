@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { click, fillIn, find, findAll, render, settled, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { set } from '@ember/object';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
 
@@ -271,9 +272,50 @@ module('Integration | Component | chat-tray (card)', function (hooks) {
 
     test('while conversations load, the list says so', async function (assert) {
         this.chat.loadChannels.isIdle = false;
+        this.chat.loadChannels.perform = () => new Promise(() => {});
         await render(hbs`<ChatTray @variant="card" />`);
         await click(TRIGGER);
         assert.dom('.fb-chat-list-note').hasText('Loading conversations…');
+    });
+
+    test('a conversation opens without loading the list again: only what is unread is counted', async function (assert) {
+        let loads = 0;
+        const { perform } = this.chat.loadChannels;
+        this.chat.loadChannels.perform = (options) => {
+            loads++;
+            return perform(options);
+        };
+        this.chat.setUnreadCount = (channel, count) => set(channel, 'unread_count', count);
+        this.list[1].unread_count = 1;
+        await render(hbs`<ChatTray @variant="card" />`);
+        await click(TRIGGER);
+        const before = loads;
+        const order = () => findAll('[data-chat-row]').map((row) => row.dataset.chatRow);
+        assert.deepEqual(order(), ['chat-1', 'chat-2', 'chat-3']);
+
+        this.fetch.responses['chat-channels/unread-count'] = {
+            unreadCount: 1,
+            channels: [
+                { uuid: 'chat-1', unread_count: 0 },
+                { uuid: 'chat-2', unread_count: 1 },
+                { uuid: 'elsewhere', unread_count: 0 },
+            ],
+        };
+        await click('[data-chat-row="chat-1"]');
+
+        assert.strictEqual(loads, before, 'the conversations are not loaded again');
+        assert.dom('[data-chat-row="chat-1"] .fb-chat-row-unread').doesNotExist('it is read now');
+        assert.dom('[data-chat-row="chat-2"] .fb-chat-row-unread').hasText('1');
+        assert.dom('.fb-top-bar-badge').hasText('1');
+        assert.deepEqual(order(), ['chat-1', 'chat-2', 'chat-3'], 'and it stays where it was clicked');
+    });
+
+    test('a later load keeps the list on screen', async function (assert) {
+        await render(hbs`<ChatTray @variant="card" />`);
+        this.chat.loadChannels.isIdle = false;
+        await click(TRIGGER);
+        assert.dom('[data-chat-row]').exists({ count: 3 });
+        assert.dom('.fb-chat-list-note').doesNotExist();
     });
 
     module('in the shell', function (hooks) {

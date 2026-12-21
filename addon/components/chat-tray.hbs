@@ -50,14 +50,14 @@
                                 <Assistant @slot="row" @isCurrent={{eq assistant this.activeAssistant}} @onOpen={{fn this.openAssistant assistant}} />
                             </LazyEngineComponent>
                         {{/each}}
-                        {{#if this.chat.loadChannels.isIdle}}
-                            {{#each this.filteredChannels as |channel|}}
+                        {{#if this.isLoadingList}}
+                            <p class="fb-chat-list-note">Loading conversations…</p>
+                        {{else}}
+                            {{#each this.filteredChannels key="id" as |channel|}}
                                 <ChatTray::CardRow @channel={{channel}} @open={{this.openChannel}} @isCurrent={{eq channel.id this.activeChannel.id}} />
                             {{else}}
                                 <p class="fb-chat-list-note">{{if this.searchQuery "No conversations match." "No conversations yet."}}</p>
                             {{/each}}
-                        {{else}}
-                            <p class="fb-chat-list-note">Loading conversations…</p>
                         {{/if}}
                     </div>
                 </aside>
@@ -112,7 +112,7 @@
                 @channels={{this.filteredChannels}}
                 @searchQuery={{this.searchQuery}}
                 @unreadCount={{this.unreadCount}}
-                @isLoading={{not this.chat.loadChannels.isIdle}}
+                @isLoading={{this.isLoadingList}}
                 @setSearchQuery={{this.setSearchQuery}}
                 @openChannel={{this.openChannel}}
                 @removeChannel={{this.removeChannel}}
