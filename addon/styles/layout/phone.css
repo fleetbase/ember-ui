@@ -314,6 +314,45 @@
         padding-right: 90px;
     }
 
+    /* Settings rows: a switch stays beside its label; a wider control that would
+       cover it takes the line under it. Explanations wrap instead of being cut. */
+    .fb-canvas .fb-settings-page {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked, .fb-settings-actions) {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked) > .fb-settings-row-label {
+        flex: 999 1 120px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked) > .fb-settings-row-control {
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        max-width: 100%;
+    }
+
+    /* A field fills its line; buttons, switches and pictures keep their size. */
+    .fb-canvas
+        .fb-settings-row:not(.is-stacked)
+        > .fb-settings-row-control
+        > :is(input.form-input, select, .phone-input-wrapper, .ember-model-select, .fleetbase-power-select, .ember-basic-dropdown, .ember-basic-dropdown-trigger, .fb-settings-notifiables) {
+        flex: 1 1 var(--fb-settings-control-width);
+    }
+
+    .fb-canvas .fb-settings-row-control > .phone-input-wrapper :is(.iti, input) {
+        width: 100%;
+    }
+
+    .fb-canvas .fb-settings-row-sub {
+        white-space: normal;
+    }
+
     /* The unsaved-changes bar spans the page, without its hint. */
     .fb-canvas .fb-settings-bar {
         right: 10px;
@@ -344,8 +383,8 @@
         cursor: default;
     }
 
-    /* A sheet covers the top row; the view switch would show through it. */
-    .fb-canvas:has(.fb-phone-sheet) .fb-canvas-center-slot {
+    /* A sheet covers the page; the view switch and the unsaved-changes bar would show over it. */
+    .fb-canvas:has(.fb-phone-sheet) :is(.fb-canvas-center-slot, .fb-settings-bar) {
         visibility: hidden;
     }
 
