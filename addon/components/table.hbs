@@ -51,7 +51,7 @@
                         </Table::Th>
                     {{/if}}
                     {{#each this.visibleColumns as |column|}}
-                        <Table::Th @column={{column}} @resizable={{column.resizable}} @sortable={{column.sortable}} @menu={{if @columnMenu this}}>{{column.label}}</Table::Th>
+                        <Table::Th @column={{column}} @resizable={{column.resizable}} @sortable={{column.sortable}} @menu={{if @columnMenu this}} class={{column.headerClass}}>{{column.label}}</Table::Th>
                     {{/each}}
                 </Table::Row>
             </Table::Head>

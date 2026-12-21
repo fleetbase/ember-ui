@@ -58,6 +58,16 @@
         --fb-inset-top: calc(var(--fb-phone-top) + 106px);
     }
 
+    /* A window has no frame here, so it holds nothing: what its page fixes to the screen, its
+       record sheets first, keeps to the screen's own insets, between the bars and the tabs. */
+    .fb-canvas .fb-window.is-framed,
+    .fb-canvas .fb-window.is-framed.is-record {
+        --fb-inset-top: inherit;
+        --fb-inset-right: inherit;
+        --fb-inset-bottom: inherit;
+        --fb-inset-left: inherit;
+    }
+
     .fb-phone-nav {
         display: contents;
     }
@@ -180,6 +190,20 @@
 
     .fb-canvas.has-stacked-center .fb-canvas-center-slot {
         top: calc(var(--fb-phone-top) + 58px);
+    }
+
+    /* Its views, a period and a button have to share the width. */
+    .fb-canvas .fb-canvas-center-slot :is(.fb-view-switch-option, .fb-view-switch-primary) {
+        gap: 4px;
+        padding: 0 9px;
+    }
+
+    .fb-canvas .fb-canvas-center-slot .fb-view-switch {
+        gap: 2px;
+    }
+
+    .fb-canvas .fb-canvas-center-slot .fb-view-switch-divider {
+        margin: 0 2px;
     }
 
     /* Panels from the top bar rise from the bottom, above the tab bar. */

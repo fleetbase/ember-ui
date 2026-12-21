@@ -152,11 +152,11 @@ module('Integration | Component | modal/default', function (hooks) {
         this.set('options', { title: 'x', hideAcceptButton: true });
         await render(hbs`<Modal::Default @modalIsOpened={{true}} @options={{this.options}} />`);
 
-        assert.dom(buttonWithText('Confirm')).hasClass('hidden', 'the accept button is hidden');
+        assert.notOk(buttonWithText('Confirm'), 'the accept button is left out');
 
         this.set('options', { title: 'x', hideDeclineButton: true });
         await settled();
-        assert.dom(buttonWithText('Cancel')).hasClass('hidden', 'the decline button is hidden');
+        assert.notOk(buttonWithText('Cancel'), 'the decline button is left out');
     });
 
     test('hideFooterActions removes the whole footer action row', async function (assert) {
