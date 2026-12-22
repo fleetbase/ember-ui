@@ -4,7 +4,19 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { modifier } from 'ember-modifier';
 import { getOwner } from '@ember/application';
-import { activateItem, filterGroups, hasMethod, isItemActive, isRouteActive, isVirtualRoute, modifierKeyLabel, modulePages, moveFocus, optionalService, routeTarget } from '../../../utils/shell';
+import {
+    activateItem,
+    filterGroups,
+    hasMethod,
+    isItemActive,
+    isRouteActive,
+    isVirtualRoute,
+    modifierKeyLabel,
+    modulePages,
+    moveFocus,
+    optionalService,
+    routeTarget,
+} from '../../../utils/shell';
 import stripTooltips from '../../../utils/strip-tooltips';
 
 /** Where the flyout remembers which of a module's sections are folded. */
