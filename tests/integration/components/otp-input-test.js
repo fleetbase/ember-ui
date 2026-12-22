@@ -149,9 +149,13 @@ module('Integration | Component | otp-input | boxes', function (hooks) {
         const boxes = findAll('.otp-box');
         assert.deepEqual(
             boxes.map((box) => box.textContent.trim()),
-            ['4', '8', '2', '', '', '']
+            ['4', '8', '2', '0', '0', '0'],
+            'the empty boxes show the placeholder'
         );
         assert.dom(boxes[0]).hasClass('is-filled');
+        assert.dom(boxes[0]).doesNotHaveClass('is-placeholder');
+        assert.dom(boxes[3]).hasClass('is-placeholder');
+        assert.dom(FIELD).hasAttribute('placeholder', '000000');
         assert.dom(boxes[3]).hasClass('is-active', 'the next box is highlighted');
         assert.dom(boxes[3]).doesNotHaveClass('is-filled');
         assert.strictEqual(findAll('.otp-box.is-active').length, 1);

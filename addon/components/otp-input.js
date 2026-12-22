@@ -57,8 +57,10 @@ export default class OtpInputComponent extends Component {
      */
     get cells() {
         const chars = String(this.value ?? '').split('');
+        const hints = String(this.placeholder ?? '').split('');
         const active = Math.min(chars.length, this.size - 1);
-        return Array.from({ length: this.size }, (_, index) => ({ char: chars[index] ?? '', isActive: this.isFocused && index === active }));
+        // An empty box shows its character of the placeholder, faintly, like a plain input's placeholder.
+        return Array.from({ length: this.size }, (_, index) => ({ char: chars[index] ?? '', hint: hints[index] ?? '', isActive: this.isFocused && index === active }));
     }
 
     /**

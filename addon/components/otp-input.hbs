@@ -8,6 +8,7 @@
             autocomplete="one-time-code"
             class="otp-boxes-input"
             maxlength={{this.size}}
+            placeholder={{this.placeholder}}
             value={{this.value}}
             aria-label={{or @ariaLabel "Verification code"}}
             {{on "focus" this.markFocused}}
@@ -17,7 +18,7 @@
             ...attributes
         />
         {{#each this.cells as |cell|}}
-            <span class="otp-box {{if cell.isActive 'is-active'}} {{if cell.char 'is-filled'}}" aria-hidden="true">{{cell.char}}</span>
+            <span class="otp-box {{if cell.isActive 'is-active'}} {{if cell.char 'is-filled' 'is-placeholder'}}" aria-hidden="true">{{or cell.char cell.hint}}</span>
         {{/each}}
     </div>
 {{else}}
