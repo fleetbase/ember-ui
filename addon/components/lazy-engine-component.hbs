@@ -1,4 +1,9 @@
-{{#if this.resolvedComponent}}
+{{#if this.loadFailed}}
+    <div class="lazy-engine-component-failed" role="alert">
+        <span>{{t "common.something-went-wrong"}}</span>
+        <Button @size="xs" @text={{t "common.retry"}} @icon="rotate-right" @onClick={{this.retry}} />
+    </div>
+{{else if this.resolvedComponent}}
     {{#if (has-block)}}
         {{yield this.resolvedComponent this.params}}
     {{else}}
