@@ -1443,6 +1443,7 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
 }
 
 .fb-dock-customizer-kbd,
+.fb-dock-apps-kbd,
 .fb-dock-customizer-hint kbd,
 .fb-top-bar-kbd,
 .fb-command-palette-kbd,
@@ -4207,4 +4208,197 @@ body:has(.fb-canvas.is-focus-mode) .chat-container {
 .fb-impersonation-end:disabled {
     opacity: 0.7;
     cursor: progress;
+}
+
+/* "All apps" (Layout::Dock::Apps): every module, the ones left out of the dock too, beside the dock. */
+.fb-dock-apps-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+}
+
+.fb-dock-apps {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 72px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    width: 300px;
+    max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: color-mix(in srgb, var(--fb-surface) 97%, transparent);
+}
+
+.fb-dock-apps.is-dock-right {
+    right: 72px;
+    left: auto;
+}
+
+.fb-dock-apps-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 8px 0 16px;
+    flex: none;
+}
+
+.fb-dock-apps-title {
+    flex: 1;
+    font-size: 14px;
+}
+
+.fb-dock-apps-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0 12px 8px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+    flex: none;
+}
+
+.fb-dock-apps-search:focus-within {
+    border-color: var(--fb-accent);
+}
+
+.fb-dock-apps-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fb-dock-apps-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 4px 8px 8px;
+}
+
+.fb-dock-apps-heading {
+    margin: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-dock-apps-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-dock-apps-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-dock-apps-row:hover,
+.fb-dock-apps-row:focus-visible,
+.fb-dock-apps-row.is-active {
+    background-color: var(--fb-subtle);
+}
+
+.fb-dock-apps-row.is-shut {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.fb-dock-apps-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-module-color, var(--fb-accent));
+    color: var(--fb-accent-fg);
+    flex: none;
+}
+
+.fb-dock-apps-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-apps-note {
+    overflow: hidden;
+    max-width: 45%;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-apps-empty {
+    margin: 16px 8px;
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+.fb-dock-apps-footer {
+    padding: 8px;
+    border-top: 1px solid var(--fb-border);
+    flex: none;
+}
+
+.fb-dock-apps-customize {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-dock-apps-customize:hover {
+    background-color: var(--fb-subtle);
+}
+
+/* A dock taller than the window scrolls rather than running off it; All apps stays reachable with the modifier key and 0. */
+.fb-dock {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
+}
+
+.fb-dock-items {
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
 }

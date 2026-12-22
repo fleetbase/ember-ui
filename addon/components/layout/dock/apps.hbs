@@ -1,0 +1,39 @@
+<div class="fb-dock-apps-backdrop" aria-hidden="true" {{on "pointerdown" (or @onClose (noop))}}></div>
+<section class="fb-dock-apps fb-chrome-surface is-dock-{{or @position 'left'}}" role="dialog" aria-labelledby="{{this.id}}-title" {{on "keydown" this.onKeydown}} ...attributes>
+    <header class="fb-dock-apps-header">
+        <strong id="{{this.id}}-title" class="fb-dock-apps-title">All apps</strong>
+        <button type="button" class="fb-dock-flyout-action" aria-label="Close" {{on "click" (or @onClose (noop))}}>
+            <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
+        </button>
+    </header>
+    <label class="fb-dock-apps-search">
+        <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+        <input type="search" placeholder="Find an app" aria-label="Find an app" value={{this.query}} {{did-insert this.focusSearch}} {{on "input" this.search}} />
+    </label>
+    <div class="fb-dock-apps-body">
+        {{#if this.inDock.length}}
+            <h3 class="fb-dock-apps-heading">In the dock</h3>
+            <ul class="fb-dock-apps-list" aria-label="In the dock">
+                {{#each this.inDock key="id" as |entry|}}
+                    <li><Layout::Dock::AppsRow @entry={{entry}} @onOpen={{this.open}} /></li>
+                {{/each}}
+            </ul>
+        {{/if}}
+        {{#if this.more.length}}
+            <h3 class="fb-dock-apps-heading">More apps</h3>
+            <ul class="fb-dock-apps-list" aria-label="More apps">
+                {{#each this.more key="id" as |entry|}}
+                    <li><Layout::Dock::AppsRow @entry={{entry}} @onOpen={{this.open}} /></li>
+                {{/each}}
+            </ul>
+        {{/if}}
+        {{#if this.isEmpty}}
+            <p class="fb-dock-apps-empty">No app matches “{{this.query}}”.</p>
+        {{/if}}
+    </div>
+    <footer class="fb-dock-apps-footer">
+        <button type="button" class="fb-dock-apps-customize" {{on "click" (or @onCustomize (noop))}}>
+            <FaIcon @icon="sliders" @size="xs" aria-hidden="true" />Customize dock
+        </button>
+    </footer>
+</section>

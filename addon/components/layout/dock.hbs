@@ -35,9 +35,9 @@
                 data-dock-item="__all-apps"
                 aria-label="All apps"
                 aria-haspopup="dialog"
-                aria-expanded={{if this.isCustomizerOpen "true" "false"}}
+                aria-expanded={{if this.isAppsOpen "true" "false"}}
                 tabindex={{if this.tabbableId "-1" "0"}}
-                {{on "click" this.openCustomizer}}
+                {{on "click" this.toggleApps}}
             >
                 <FaIcon @icon="grip" aria-hidden="true" />
             </button>
@@ -76,6 +76,16 @@
     @onTogglePin={{this.togglePin}}
     @onToggleCollapsed={{this.toggleFlyoutCollapsed}}
 />
+{{#if this.isAppsOpen}}
+    <Layout::Dock::Apps
+        @entries={{this.entries}}
+        @moreEntries={{this.moreEntries}}
+        @position={{this.dockPreferences.position}}
+        @onOpen={{this.openApp}}
+        @onCustomize={{this.openCustomizer}}
+        @onClose={{this.closeApps}}
+    />
+{{/if}}
 {{#if this.isCustomizerOpen}}
     <Layout::DockCustomizer @roles={{@roles}} @position={{this.dockPreferences.position}} @onClose={{this.closeCustomizer}} />
 {{/if}}

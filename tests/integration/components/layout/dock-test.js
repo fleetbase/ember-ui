@@ -1,7 +1,7 @@
 import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, focus, blur, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
+import { render, click, fillIn, focus, blur, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { setupShellStubs, setupWithoutServices, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
@@ -64,6 +64,7 @@ module('Integration | Component | layout/dock', function (hooks) {
             stubHeaderMenuItems(this.owner, []);
             await render(hbs`<Layout::Dock />`);
             await click(ITEM('__all-apps'));
+            await click('.fb-dock-apps-customize');
 
             assert.dom('.fb-dock-customizer-unavailable').exists();
         });
@@ -568,11 +569,95 @@ module('Integration | Component | layout/dock', function (hooks) {
             assert.strictEqual(this.router.transitions.length, 2, 'no module, other modifiers, other keys and no modifier are ignored');
 
             await pressCommand('0');
-            assert.dom('[role="dialog"].fb-dock-customizer').exists();
+            assert.dom('[role="dialog"].fb-dock-apps').exists();
             assert.dom(ITEM('__all-apps')).hasAttribute('aria-expanded', 'true');
 
-            await click('.fb-dock-customizer-cancel');
-            assert.dom('.fb-dock-customizer').doesNotExist();
+            await pressCommand('0');
+            assert.dom('.fb-dock-apps').doesNotExist('again closes it');
+        });
+
+        module('"All apps"', function () {
+            const APP = (id) => `.fb-dock-apps [data-app="${id}"]`;
+            const appIds = (list) => findAll(`.fb-dock-apps-list[aria-label="${list}"] [data-app]`).map((element) => element.dataset.app);
+
+            test('it lists the dock\'s modules, then those left out of it as "More apps"', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+
+                assert.deepEqual(appIds('In the dock'), ['fleet-ops', 'storefront', 'ledger']);
+                assert.deepEqual(appIds('More apps'), ['pallet', 'iam']);
+                assert.dom('.fb-dock-apps-search input').isFocused('the search takes focus');
+                assert.dom(`${APP('storefront')} kbd`).hasText(`${MOD}2`);
+                assert.dom(`${APP('ledger')} .fb-dock-apps-note`).hasText('2 invoices overdue');
+            });
+
+            test('a module left out of the dock opens its page, and the launcher closes', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+                await click(APP('pallet'));
+
+                assert.deepEqual(this.router.transitions, [['console.pallet', { queryParams: {} }]]);
+                assert.dom('.fb-dock-apps').doesNotExist();
+            });
+
+            test('a module in the dock opens as if chosen there', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+                await click(APP('storefront'));
+
+                assert.deepEqual(this.router.transitions, [['console.storefront', { queryParams: {} }]]);
+                assert.dom('.fb-dock-apps').doesNotExist();
+            });
+
+            test('searching narrows both lists, and Enter opens the first match', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+
+                await fillIn('.fb-dock-apps-search input', 'pal');
+                assert.deepEqual(appIds('In the dock'), []);
+                assert.deepEqual(appIds('More apps'), ['pallet']);
+
+                await triggerKeyEvent('.fb-dock-apps-search input', 'keydown', 'Enter');
+                assert.deepEqual(this.router.transitions, [['console.pallet', { queryParams: {} }]]);
+            });
+
+            test('a search with no match says so, and Enter does nothing', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+                await fillIn('.fb-dock-apps-search input', 'zzz');
+
+                assert.dom('.fb-dock-apps-empty').hasText('No app matches “zzz”.');
+                await triggerKeyEvent('.fb-dock-apps-search input', 'keydown', 'Enter');
+                assert.deepEqual(this.router.transitions, []);
+                assert.dom('.fb-dock-apps').exists();
+            });
+
+            test('Escape, the close button and a click outside close it', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+
+                await click(ITEM('__all-apps'));
+                await triggerKeyEvent('.fb-dock-apps', 'keydown', 'Escape');
+                assert.dom('.fb-dock-apps').doesNotExist('Escape');
+
+                await click(ITEM('__all-apps'));
+                await click('.fb-dock-apps-header [aria-label="Close"]');
+                assert.dom('.fb-dock-apps').doesNotExist('close');
+
+                await click(ITEM('__all-apps'));
+                await triggerEvent('.fb-dock-apps-backdrop', 'pointerdown');
+                assert.dom('.fb-dock-apps').doesNotExist('outside');
+            });
+
+            test('"Customize dock" swaps it for the customizer', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+                await click('.fb-dock-apps-customize');
+
+                assert.dom('.fb-dock-apps').doesNotExist();
+                assert.dom('[role="dialog"].fb-dock-customizer').exists();
+                await click('.fb-dock-customizer-cancel');
+                assert.dom('.fb-dock-customizer').doesNotExist();
+            });
         });
 
         test('it stops listening for shortcuts when destroyed', async function (assert) {
@@ -608,6 +693,7 @@ module('Integration | Component | layout/dock', function (hooks) {
             this.dock.lockedIds = ['fleet-ops'];
             await render(hbs`<Layout::Dock />`);
             await click(ITEM('__all-apps'));
+            await click('.fb-dock-apps-customize');
 
             assert.dom('[data-dock-row="fleet-ops"] .fb-dock-customizer-remove').isDisabled();
         });
@@ -709,6 +795,8 @@ module('Integration | Component | layout/dock', function (hooks) {
 
             await click(ITEM('fleet-ops'));
             await click(ITEM('__all-apps'));
+            assert.dom(nav()).doesNotHaveClass('is-tucked', 'All apps holds it');
+            await click('.fb-dock-apps-customize');
             assert.dom(nav()).doesNotHaveClass('is-tucked', 'the customizer holds it');
         });
 

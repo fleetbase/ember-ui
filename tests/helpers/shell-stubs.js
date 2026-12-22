@@ -42,11 +42,18 @@ export class RouterStub extends Service {
 
     listeners = [];
 
+    // Both forms Ember's router takes: (name, target, method) and (name, fn), as ember-core's console-lock uses.
     on(name, target, method) {
+        if (method === undefined) {
+            [target, method] = [null, target];
+        }
         this.listeners.push({ name, target, method });
     }
 
     off(name, target, method) {
+        if (method === undefined) {
+            [target, method] = [null, target];
+        }
         this.listeners = this.listeners.filter((listener) => !(listener.name === name && listener.target === target && listener.method === method));
     }
 

@@ -51,7 +51,9 @@ export const HIDE_DELAY = 450;
  *
  * Keyboard: ↑/↓, Home and End move between modules; → opens the focused
  * module's flyout; Escape closes it. ⌘1–⌘9 (Ctrl elsewhere) jump to the first
- * nine modules and ⌘0 opens "All apps", the dock customizer.
+ * nine modules and ⌘0 opens "All apps" (`Layout::Dock::Apps`): every module the person
+ * can open, the ones left out of the dock too, with "Customize dock" at its foot.
+ * A dock taller than the window scrolls.
  *
  * Position (`dock-preferences.position`) puts the dock on the left or right
  * edge; the flyout, settings rail and tooltips open towards the centre, and the
@@ -82,6 +84,7 @@ export default class LayoutDockComponent extends Component {
     @tracked tooltipAnchor;
     @tracked focusedId = null;
     @tracked isCustomizerOpen = false;
+    @tracked isAppsOpen = false;
     // Auto-hide: the dock has been brought in from its edge.
     @tracked isRevealed = false;
 
@@ -143,6 +146,23 @@ export default class LayoutDockComponent extends Component {
             }
             return entry;
         });
+    }
+
+    /** Modules the person can open that are not in the dock ("More apps" in All apps). */
+    get moreEntries() {
+        const shown = new Set(this.entries.map((entry) => entry.id));
+        const lock = activeLock(getOwner(this));
+        return (this.dock?.hiddenItems ?? [])
+            .filter((item) => !shown.has(item.id))
+            .map((item) => {
+                const entry = dockEntry(item, Infinity);
+                entry.isActive = isRouteActive(this.router, entry.route);
+                entry.isShut = !isOpenUnderLock(lock, item);
+                if (entry.isShut) {
+                    entry.status = { tone: 'warn', text: lock.reason || 'Not available' };
+                }
+                return entry;
+            });
     }
 
     get activeEntry() {
@@ -239,7 +259,7 @@ export default class LayoutDockComponent extends Component {
      * flyout opened from it keeps it in; a pinned rail alone does not.
      */
     get isShown() {
-        return !this.isAutoHide || this.isRevealed || this.flyoutId !== null || this.isCustomizerOpen;
+        return !this.isAutoHide || this.isRevealed || this.flyoutId !== null || this.isCustomizerOpen || this.isAppsOpen;
     }
 
     /** The side tooltips open on: towards the screen's centre. */
@@ -537,7 +557,7 @@ export default class LayoutDockComponent extends Component {
 
         event.preventDefault();
         if (event.key === '0') {
-            this.openCustomizer();
+            this.toggleApps();
             return;
         }
 
@@ -547,7 +567,31 @@ export default class LayoutDockComponent extends Component {
         }
     }
 
+    @action toggleApps() {
+        this.isAppsOpen = !this.isAppsOpen;
+        if (!this.isAppsOpen) {
+            this.scheduleHide();
+        }
+    }
+
+    @action closeApps() {
+        this.isAppsOpen = false;
+        this.scheduleHide();
+    }
+
+    /** From All apps: a module in the dock opens as if chosen there; any other goes to its page. */
+    @action openApp(entry) {
+        this.isAppsOpen = false;
+        if (this.entries.some((candidate) => candidate.id === entry.id)) {
+            this.activate(entry);
+        } else {
+            activateItem(this.router, entry.item);
+        }
+        this.scheduleHide();
+    }
+
     @action openCustomizer() {
+        this.isAppsOpen = false;
         this.isCustomizerOpen = true;
     }
 
