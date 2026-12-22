@@ -43,16 +43,18 @@ export default class ModalsCreateOrJoinOrgComponent extends Component {
     @service notifications;
     @service organizations;
 
-    @tracked step = 'choose';
+    /** The constructor sets these from the open organization before anything reads them. */
+    @tracked step;
     @tracked error = null;
 
     @tracked code = '';
-    @tracked invitation = null;
+    /** Found by a code, before the confirm step that alone reads it. */
+    @tracked invitation;
 
     @tracked name = '';
-    @tracked country = null;
-    @tracked currency = null;
-    @tracked timezone = null;
+    @tracked country;
+    @tracked currency;
+    @tracked timezone;
     @tracked phone = null;
     @tracked description = '';
     @tracked hasDetails = false;
@@ -142,12 +144,9 @@ export default class ModalsCreateOrJoinOrgComponent extends Component {
         this.timezoneError = null;
     }
 
+    /** The country select here cannot be cleared, so there is always one. */
     @action async chooseCountry(country) {
         this.country = country;
-        if (!country) {
-            return;
-        }
-
         const timezones = countryTimezones(country);
         const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (timezones.length) {

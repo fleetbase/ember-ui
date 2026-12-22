@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, findAll, select, triggerEvent } from '@ember/test-helpers';
+import { render, click, fillIn, findAll, select, triggerEvent, triggerKeyEvent, waitUntil } from '@ember/test-helpers';
+import intlTelInput from 'intl-tel-input';
 import { hbs } from 'ember-cli-htmlbars';
 import { selectChoose } from 'ember-power-select/test-support';
 import { countryTimezones, timezoneCity } from '@fleetbase/ember-ui/components/modals/create-or-join-org';
@@ -122,6 +123,16 @@ module('Integration | Component | modals/create-or-join-org', function (hooks) {
             assert.strictEqual(this.reloads, 1);
             assert.dom(button('Join')).isDisabled();
             assert.dom('[data-add-org-option="create"]').isDisabled();
+        });
+
+        test('while it joins it cannot be closed', async function (assert) {
+            this.answers['auth/invitations'] = [ACME];
+            await render(TEMPLATE);
+            await click(button('Join'));
+            await click('.fb-add-org .flb--modal-header .close');
+
+            assert.strictEqual(this.closed, 0);
+            assert.dom('.fb-add-org').exists();
         });
 
         test('one that could not be joined is reported, and can be tried again', async function (assert) {
@@ -380,12 +391,113 @@ module('Integration | Component | modals/create-or-join-org', function (hooks) {
             assert.strictEqual(this.sent('post')[0][2].country, country.cca2);
         });
 
+        test('with no organization open it starts from the person and this browser', async function (assert) {
+            const currentUser = this.owner.lookup('service:current-user');
+            currentUser.organizations = undefined;
+            currentUser.country = 'SG';
+            const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            await render(hbs`<Modals::CreateOrJoinOrg @onDecline={{this.onDecline}} />`);
+
+            assert.dom('[data-add-org="choose"]').exists('no options, the first step');
+            assert.true(
+                this.sent('get').some(([, path]) => path === 'lookup/country/SG'),
+                'the currency is looked up for the person’s country'
+            );
+            await click('[data-add-org-option="create"]');
+            assert.dom('.fb-add-org-hint').hasText(`Sets SGD and ${timezoneCity(own)} time.`);
+        });
+
+        test('with no country at all nothing is said about one, and a time zone the list lacks is kept', async function (assert) {
+            const currentUser = this.owner.lookup('service:current-user');
+            currentUser.organizations = [{ id: 'test-company-1', name: 'Test Company', timezone: 'Mars/Olympus' }];
+            currentUser.country = undefined;
+            await render(TEMPLATE);
+
+            assert.dom('.fb-add-org-hint').doesNotExist();
+            await click('.fb-add-org-more');
+            assert.dom(`${CREATE_FORM} select`).hasValue('Mars/Olympus');
+            assert.dom(`${CREATE_FORM} select option`).hasText('Mars/Olympus', 'first, ahead of those the browser knows');
+            assert.false(
+                this.sent('get').some(([, path]) => path.startsWith('lookup/country/')),
+                'no country, no currency to look up'
+            );
+
+            await fillIn(`${CREATE_FORM} input[type="tel"]`, '+6581234567');
+            // The phone field reports on keyup, once intl-tel-input has fetched its utils.
+            await waitUntil(() => intlTelInput.utils, { timeout: 5000 });
+            await triggerKeyEvent(`${CREATE_FORM} input[type="tel"]`, 'keyup', '7');
+            await fillIn(NAME, 'Northway');
+            await triggerEvent(CREATE_FORM, 'submit');
+            const [, , body] = this.sent('post')[0];
+            assert.strictEqual(body.country, null);
+            assert.strictEqual(body.currency, null);
+            assert.strictEqual(body.phone, '+6581234567', 'the phone typed under More details is sent');
+        });
+
+        test('a country without a time zone the browser knows, or a currency, says nothing of them', async function (assert) {
+            this.owner.lookup('service:current-user').organizations = [];
+            this.answers['lookup/countries'] = [...COUNTRIES, { name: 'Nowhere', cca2: 'XX', emoji: '' }];
+            const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            await render(TEMPLATE);
+
+            await selectChoose(COUNTRY, 'Nowhere');
+            assert.dom('.fb-add-org-hint').hasText(`Sets ${timezoneCity(own)} time.`, 'the time zone it had stays');
+
+            const several = COUNTRIES.find(({ cca2 }) => cca2 !== 'SG' && !countryTimezones(cca2).includes(own));
+            await selectChoose(COUNTRY, several.name);
+            assert.deepEqual(
+                findAll('.fb-add-org-hint').map((hint) => hint.textContent.trim()),
+                ['This country has several.'],
+                'neither a currency nor a time zone is settled yet, so the country says nothing'
+            );
+        });
+
+        test('a country with several time zones takes this browser’s when it is one of them', async function (assert) {
+            const resolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions;
+            Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+                return { ...resolvedOptions.call(this), timeZone: 'America/Chicago' };
+            };
+            try {
+                await render(TEMPLATE);
+                await click('.fb-add-org-more');
+                await selectChoose(COUNTRY, 'Australia');
+                await selectChoose(COUNTRY, 'United States');
+
+                assert.dom(`${CREATE_FORM} select`).hasValue('America/Chicago');
+                assert.dom('.fb-add-org').doesNotContainText('This country has several.');
+            } finally {
+                Intl.DateTimeFormat.prototype.resolvedOptions = resolvedOptions;
+            }
+        });
+
         test('Cancel closes it', async function (assert) {
             await render(TEMPLATE);
             await click(button('Cancel'));
 
             assert.strictEqual(this.closed, 1);
         });
+    });
+
+    test('countryTimezones in a browser with only the older timeZones, or neither', function (assert) {
+        const proto = Intl.Locale.prototype;
+        const saved = ['getTimeZones', 'timeZones'].map((name) => [name, Object.getOwnPropertyDescriptor(proto, name)]);
+        try {
+            Object.defineProperty(proto, 'getTimeZones', { value: undefined, configurable: true, writable: true });
+            Object.defineProperty(proto, 'timeZones', { get: () => ['Asia/Singapore'], configurable: true });
+            assert.deepEqual(countryTimezones('SG'), ['Asia/Singapore']);
+
+            Object.defineProperty(proto, 'timeZones', { get: () => undefined, configurable: true });
+            assert.deepEqual(countryTimezones('SG'), []);
+        } finally {
+            for (const [name, descriptor] of saved) {
+                if (descriptor) {
+                    Object.defineProperty(proto, name, descriptor);
+                } else {
+                    delete proto[name];
+                }
+            }
+        }
+        assert.deepEqual(countryTimezones('SG'), ['Asia/Singapore'], 'restored');
     });
 
     test('countryTimezones and timezoneCity', function (assert) {
