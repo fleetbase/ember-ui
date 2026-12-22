@@ -3,7 +3,9 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
 import { inject as service } from '@ember/service';
-import { initials, modifierKeyLabel } from '../../utils/shell';
+import { getOwner } from '@ember/application';
+import { isArray } from '@ember/array';
+import { activateItem, activeLock, initials, isOpenUnderLock, modifierKeyLabel } from '../../utils/shell';
 import { userTimezone } from '../../utils/zoned-time';
 
 export const THEMES = Object.freeze([
@@ -38,6 +40,12 @@ export const THEMES = Object.freeze([
  *   `[{ id, label, action, params? }]`. Choosing one closes the menu and calls
  *   `@onAction(action, ...params)`.
  * - `@version` — the console version, shown beside What’s new.
+ *
+ * Items extensions register with `registerOrganizationMenuItem` and
+ * `registerUserMenuItem` (`universe.organizationMenuItems` / `userMenuItems`)
+ * are listed where the classic header put them: the organization menu's after
+ * its own links, the account menu's after What’s new and before
+ * `@accountLinks`, each in `index` order (see `registeredMenuEntries`).
  *
  * The account menu (G3) lists the person's organizations, and opens a
  * searchable picker beside itself for the language and the time zone.
@@ -92,8 +100,42 @@ export function menuParams(params) {
     return params === undefined || params === null || params instanceof Event ? [] : [params];
 }
 
+/**
+ * The rows for the menu items extensions register: ordered by `index` (then
+ * as registered), labelled by `text`, `title` or `label` (or `intl`), and
+ * disabled while a console lock keeps their route shut (`isOpenUnderLock`),
+ * with the lock's reason to say why.
+ *
+ * @param {Array} items universe.organizationMenuItems or universe.userMenuItems
+ * @param {Object|null} lock from `activeLock`
+ */
+export function registeredMenuEntries(items, lock) {
+    if (!isArray(items)) {
+        return [];
+    }
+
+    return [...items]
+        .filter((item) => item && (item.text || item.title || item.label || item.intl))
+        .map((item, position) => ({ item, position, index: Number(item.index) || 0 }))
+        .sort((a, b) => a.index - b.index || a.position - b.position)
+        .map(({ item }) => {
+            const isShut = !isOpenUnderLock(lock, item);
+            return {
+                item,
+                id: item.id || item.slug,
+                label: item.text || item.title || item.label,
+                intl: item.intl,
+                icon: item.icon || 'circle-dot',
+                disabled: item.disabled === true || isShut,
+                reason: isShut ? lock.reason || 'Not available' : null,
+            };
+        });
+}
+
 export default class LayoutTopBarComponent extends Component {
     @service currentUser;
+    @service router;
+    @service universe;
     @service commandPalette;
     @service language;
     @service theme;
@@ -199,6 +241,16 @@ export default class LayoutTopBarComponent extends Component {
     get currentTimezone() {
         // The same zone every calendar shows (utils/zoned-time).
         return userTimezone(this.currentUser);
+    }
+
+    /** Items extensions registered for the organization menu. */
+    get organizationMenuEntries() {
+        return registeredMenuEntries(this.universe.organizationMenuItems, activeLock(getOwner(this)));
+    }
+
+    /** Items extensions registered for the account menu. */
+    get userMenuEntries() {
+        return registeredMenuEntries(this.universe.userMenuItems, activeLock(getOwner(this)));
     }
 
     get themes() {
@@ -332,5 +384,29 @@ export default class LayoutTopBarComponent extends Component {
     @action menuAction(menu, name, params) {
         menu.close();
         this.runAction(name, ...menuParams(params));
+    }
+
+    /**
+     * Opens an item an extension registered, as the classic header did: a named
+     * `action` goes to `@onAction`, otherwise its `onClick` runs or its route
+     * opens (`activateItem`); a bare `href` opens in a new tab.
+     */
+    @action openRegisteredItem(menu, entry) {
+        if (entry.disabled) {
+            return;
+        }
+
+        menu.close();
+        const { item } = entry;
+        if (typeof item.action === 'string') {
+            return this.runAction(item.action, ...menuParams(item.params));
+        }
+
+        if (typeof item.onClick !== 'function' && !item.route && item.href) {
+            window.open(item.href, item.target || '_blank', 'noopener');
+            return;
+        }
+
+        return activateItem(this.router, item);
     }
 }

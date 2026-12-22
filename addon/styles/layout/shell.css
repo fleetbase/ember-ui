@@ -3258,6 +3258,14 @@ body[data-theme] .fb-add-org input.form-input.is-invalid {
     font-weight: 500;
 }
 
+/* An extension's item the console lock keeps shut: listed, but out of reach. */
+.fb-account-row:disabled,
+.fb-account-link:disabled {
+    background-color: transparent;
+    color: var(--fb-muted);
+    cursor: default;
+}
+
 /* The language and time zone pickers open to the left of the account menu (specific enough to
    beat the right-aligned menu's own popover offsets). */
 .fb-chrome-menu .fb-chrome-popover.fb-account-picker {

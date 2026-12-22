@@ -88,6 +88,24 @@
                         <span class="fb-account-row-label">Organization settings</span>
                     </button>
                 </div>
+                {{#if this.organizationMenuEntries.length}}
+                    <div class="fb-account-section" role="group" aria-label="More" data-test-registered-org-items>
+                        {{#each this.organizationMenuEntries as |entry|}}
+                            <button
+                                type="button"
+                                role="menuitem"
+                                class="fb-account-row"
+                                data-registered-item={{entry.id}}
+                                disabled={{entry.disabled}}
+                                title={{entry.reason}}
+                                {{on "click" (fn this.openRegisteredItem menu entry)}}
+                            >
+                                <FaIcon @icon={{entry.icon}} class="fb-account-row-icon" aria-hidden="true" />
+                                <span class="fb-account-row-label">{{if entry.intl (t entry.intl) entry.label}}</span>
+                            </button>
+                        {{/each}}
+                    </div>
+                {{/if}}
             </div>
         </:panel>
     </Layout::ChromeMenu>
@@ -250,6 +268,17 @@
                             data-account-link="changelog"
                             {{on "click" (fn this.menuAction menu "viewChangelog")}}
                         >What’s new {{#if @version}}<span class="fb-account-link-hint">{{@version}}</span>{{/if}}</button></li>
+                    {{#each this.userMenuEntries as |entry|}}
+                        <li role="none"><button
+                                type="button"
+                                role="menuitem"
+                                class="fb-account-link"
+                                data-registered-item={{entry.id}}
+                                disabled={{entry.disabled}}
+                                title={{entry.reason}}
+                                {{on "click" (fn this.openRegisteredItem menu entry)}}
+                            >{{if entry.intl (t entry.intl) entry.label}}</button></li>
+                    {{/each}}
                     {{#each @accountLinks as |link|}}
                         <li role="none"><button
                                 type="button"

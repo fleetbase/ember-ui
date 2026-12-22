@@ -1,4 +1,4 @@
-import { menuParams, localeTag, languageName, timezoneOffset } from '@fleetbase/ember-ui/components/layout/top-bar';
+import { menuParams, localeTag, languageName, timezoneOffset, registeredMenuEntries } from '@fleetbase/ember-ui/components/layout/top-bar';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, findAll, find, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
@@ -9,6 +9,9 @@ import { tracked } from '@glimmer/tracking';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
+import MenuService from '@fleetbase/ember-core/services/universe/menu-service';
+import { MenuItem } from '@fleetbase/ember-core/contracts';
+import RegistryStub from 'dummy/services/universe/registry-service';
 
 class DesktopMediaStub extends Service.extend(Evented) {
     isMobile = false;
@@ -673,6 +676,148 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             await click('[data-account-row="sandbox"]');
             assert.deepEqual(this.sandbox.performed, [], 'not switched twice');
         });
+    });
+
+    module('items extensions register', function (hooks) {
+        hooks.beforeEach(function () {
+            // ember-core's menu service, over the registry stub with the prefix lookup it reads by.
+            this.owner.unregister('service:universe/registry-service');
+            this.owner.register(
+                'service:universe/registry-service',
+                class extends RegistryStub {
+                    getAllFromPrefix(sectionName, listName, prefix) {
+                        return this.getRegistry(sectionName, listName).filter((item) => item?._registryKey?.startsWith(prefix));
+                    }
+                }
+            );
+            this.owner.unregister('service:universe/menu-service');
+            this.owner.register('service:universe/menu-service', MenuService);
+
+            // As ember-core's universe reads them.
+            const universe = this.owner.lookup('service:universe');
+            this.menuService = universe.menuService;
+            Object.defineProperty(universe, 'organizationMenuItems', { configurable: true, get: () => this.menuService.getOrganizationMenuItems() });
+            Object.defineProperty(universe, 'userMenuItems', { configurable: true, get: () => this.menuService.getUserMenuItems() });
+
+            this.clicked = [];
+            this.menuService.registerOrganizationMenuItem(
+                new MenuItem({ title: 'Billing Settings', icon: 'credit-card', index: 3, slug: 'billing', onClick: (item) => this.clicked.push(item.slug) })
+            );
+            this.menuService.registerOrganizationMenuItem(new MenuItem({ title: 'Schedule a Call', icon: 'phone', index: 1, slug: 'schedule-call', route: 'console.virtual' }));
+            this.menuService.registerUserMenuItem(new MenuItem({ title: 'Help & Tours', icon: 'circle-question', slug: 'help-tours', onClick: (item) => this.clicked.push(item.slug) }));
+        });
+
+        test('the organization menu lists them after its own links, in index order, and runs them', async function (assert) {
+            const router = this.owner.lookup('service:router');
+            await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
+            await click(ORG);
+
+            const rows = findAll('[data-test-registered-org-items] [data-registered-item]');
+            assert.deepEqual(
+                rows.map((row) => row.textContent.trim()),
+                ['Schedule a Call', 'Billing Settings'],
+                'index 1 before index 3'
+            );
+            assert.dom('[data-org-link="settings"]').exists('the menu keeps its own links');
+
+            await click('[data-registered-item="billing"]');
+            assert.deepEqual(this.clicked, ['billing'], 'its onClick ran');
+            assert.dom('.fb-org-menu').doesNotExist('the menu closed');
+
+            await click(ORG);
+            await click('[data-registered-item="schedule-call"]');
+            assert.deepEqual(router.transitions.at(-1), ['console.virtual', 'schedule-call', { queryParams: { view: 'schedule-a-call' } }], 'a routed item opens its page');
+        });
+
+        test('the account menu lists them after What’s new and runs them', async function (assert) {
+            this.accountLinks = [{ id: 'extra', label: 'Extra', action: 'extra' }];
+            await render(hbs`<Layout::TopBar @onAction={{this.onAction}} @accountLinks={{this.accountLinks}} />`);
+            await click(ACCOUNT);
+
+            const links = findAll('.fb-account-links [data-account-link], .fb-account-links [data-registered-item]').map((link) => link.dataset.accountLink ?? link.dataset.registeredItem);
+            assert.strictEqual(links.indexOf('help-tours'), links.indexOf('changelog') + 1, 'right after What’s new');
+            assert.strictEqual(links.indexOf('extra'), links.indexOf('help-tours') + 1, 'before the links the console passes');
+            assert.dom('[data-registered-item="help-tours"]').hasText('Help & Tours');
+
+            await click('[data-registered-item="help-tours"]');
+            assert.deepEqual(this.clicked, ['help-tours']);
+        });
+
+        test('while the console is locked, those whose route is shut are disabled', async function (assert) {
+            this.owner.unregister('service:console-lock');
+            this.owner.register(
+                'service:console-lock',
+                class extends Service {
+                    isLocked = true;
+                    reason = 'Subscription ended';
+                    allows(route) {
+                        return route === 'console.virtual';
+                    }
+                }
+            );
+            await render(hbs`<Layout::TopBar />`);
+            await click(ORG);
+
+            assert.dom('[data-registered-item="schedule-call"]').isNotDisabled('its route is open');
+            assert.dom('[data-registered-item="billing"]').isDisabled('no route: nothing says it is open');
+            assert.dom('[data-registered-item="billing"]').hasAttribute('title', 'Subscription ended');
+
+            await click(ACCOUNT);
+            assert.dom('[data-registered-item="help-tours"]').isDisabled('no route either');
+        });
+
+        test('a named action goes to @onAction and a bare link opens in a new tab', async function (assert) {
+            this.menuService.registerOrganizationMenuItem({ text: 'Do a thing', slug: 'do-thing', action: 'doThing', params: ['now'] });
+            this.menuService.registerUserMenuItem({ text: 'Community', slug: 'community', href: 'https://example.com/community', target: '_community' });
+            const opened = [];
+            const open = window.open;
+            window.open = (...args) => opened.push(args);
+            try {
+                await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
+                await click(ORG);
+                await click('[data-registered-item="do-thing"]');
+                assert.deepEqual(this.actions, [['doThing', 'now']]);
+
+                await click(ACCOUNT);
+                await click('[data-registered-item="community"]');
+                assert.deepEqual(opened, [['https://example.com/community', '_community', 'noopener']]);
+            } finally {
+                window.open = open;
+            }
+        });
+    });
+
+    test('registeredMenuEntries orders, labels and locks the items extensions register', function (assert) {
+        assert.deepEqual(registeredMenuEntries(null, null), [], 'no registry, no rows');
+
+        const items = [
+            null,
+            { seperator: true },
+            { title: 'Second', index: 2, id: 'second', route: 'console.home' },
+            { text: 'First', slug: 'first', icon: 'star', index: 1 },
+            { label: 'Third', intl: 'menu.third', disabled: true, index: 2 },
+        ];
+        const open = registeredMenuEntries(items, null);
+        assert.deepEqual(
+            open.map(({ id, label, intl, icon, disabled, reason }) => ({ id, label, intl, icon, disabled, reason })),
+            [
+                { id: 'first', label: 'First', intl: undefined, icon: 'star', disabled: false, reason: null },
+                { id: 'second', label: 'Second', intl: undefined, icon: 'circle-dot', disabled: false, reason: null },
+                { id: undefined, label: 'Third', intl: 'menu.third', icon: 'circle-dot', disabled: true, reason: null },
+            ],
+            'by index, then as registered; separators and blanks left out'
+        );
+
+        const shut = registeredMenuEntries(items, { allows: (route) => route === 'console.home' });
+        assert.deepEqual(
+            shut.map(({ disabled, reason }) => ({ disabled, reason })),
+            [
+                { disabled: true, reason: 'Not available' },
+                { disabled: false, reason: null },
+                { disabled: true, reason: 'Not available' },
+            ],
+            'a lock without a reason still says why'
+        );
     });
 
     test('with the stub services that have no language list or active theme', async function (assert) {
