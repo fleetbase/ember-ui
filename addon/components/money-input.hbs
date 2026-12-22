@@ -15,6 +15,14 @@
                 <MoneyInput::CurrencyHandle @currency={{this.currencyData}} />
             {{/if}}
         </span>
-        <Input @type="tel" @value={{@value}} placeholder={{or @placeholder this.placeholder}} class="form-input flex-1 rounded-l-none" {{did-insert this.autoNumerize}} ...attributes />
+        {{! A plain input, never <Input @value>: that binds both ways and would write the formatted text ("$30.00") into the consumer's model. The amount leaves only through @onChange, in minor units. }}
+        <input
+            type="tel"
+            placeholder={{or @placeholder this.placeholder}}
+            class="form-input flex-1 rounded-l-none"
+            {{did-insert this.autoNumerize}}
+            {{did-update this.handleValueChange @value}}
+            ...attributes
+        />
     </div>
 </div>
