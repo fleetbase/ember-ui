@@ -551,7 +551,12 @@ module('Unit | Service | resource-context-panel', function (hooks) {
         });
     });
 
-    module('closeOnTransition', function () {
+    module('closeOnTransition', function (hooks) {
+        // Only the panel's own listener is counted: ember-core's workspace service subscribes to the same router when it is first looked up.
+        hooks.beforeEach(function () {
+            this.owner.register('service:workspace', class extends Service {});
+        });
+
         test('it subscribes to routeWillChange when requested', function (assert) {
             this.service.open(contentOverlay({ id: 'a', closeOnTransition: true }));
 
