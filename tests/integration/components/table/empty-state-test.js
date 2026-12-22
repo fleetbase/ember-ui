@@ -172,4 +172,25 @@ module('Integration | Component | table/empty-state', function (hooks) {
         assert.strictEqual(docsPanel.lastTarget, 'fleet-ops/vehicles');
         assert.deepEqual(docsPanel.lastOptions, { title: 'Add your first vehicle', source: 'table-empty-state' }, 'title falls back to the empty-state title, source to the component name');
     });
+
+    test('a link offers one more way to start, and goes while a search is on', async function (assert) {
+        let clicked = 0;
+        this.set('fill', () => clicked++);
+        this.set('context', {});
+
+        await render(hbs`<Table::EmptyState @context={{this.context}} @title="Add your first driver" @linkText="Or fill it with sample data" @linkAction={{this.fill}} />`);
+
+        assert.dom('[data-test-empty-state-link]').hasText('Or fill it with sample data');
+        await click('[data-test-empty-state-link]');
+        assert.strictEqual(clicked, 1);
+
+        this.set('context', { searchQuery: 'ali' });
+        assert.dom('[data-test-empty-state-link]').doesNotExist('no sample offer for a search with no results');
+    });
+
+    test('no link without its text', async function (assert) {
+        this.set('fill', () => {});
+        await render(hbs`<Table::EmptyState @title="Add your first driver" @linkAction={{this.fill}} />`);
+        assert.dom('[data-test-empty-state-link]').doesNotExist();
+    });
 });

@@ -38,6 +38,11 @@
         </div>
     {{/if}}
 
+    {{! One more way to start, as a link under the buttons; left out while a search or filter is on. }}
+    {{#if this.linkAction}}
+        <button type="button" class="next-table-empty-state-link" {{on "click" this.linkAction}} data-test-empty-state-link>{{@linkText}}</button>
+    {{/if}}
+
     {{#if this.docsTarget}}
         <div class="next-table-empty-state-docs">
             <button type="button" class="next-table-empty-state-docs-action" {{on "click" this.openDocs}}>

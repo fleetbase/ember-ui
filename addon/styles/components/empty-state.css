@@ -178,6 +178,22 @@
     color: var(--fb-accent);
 }
 
+/* E: one more way to start, under the buttons ("Or fill it with sample data"). */
+.next-table-empty-state-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-muted, #64748b);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.next-table-empty-state-link:hover {
+    color: var(--fb-text, inherit);
+    text-decoration: underline;
+}
+
 .fb-canvas .next-table-empty-state-docs-action:hover {
     border: 0;
     background: none;
