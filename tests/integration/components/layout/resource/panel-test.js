@@ -438,6 +438,18 @@ module('Integration | Component | layout/resource/panel', function (hooks) {
             assert.strictEqual(this.cancelled, 2, 'parking closes the sheet');
         });
 
+        test('a record with no name parks under its public id, and one with neither untitled', async function (assert) {
+            this.set('resource', { public_id: 'vehicle_x9' });
+            await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} @onPressCancel={{this.onPressCancel}} />`);
+            await click('.fb-sheet-park');
+            assert.strictEqual(this.calls[this.calls.length - 1][1].title, 'vehicle_x9');
+
+            this.set('resource', {});
+            await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} @onPressCancel={{this.onPressCancel}} />`);
+            await click('.fb-sheet-park');
+            assert.strictEqual(this.calls[this.calls.length - 1][1].title, null);
+        });
+
         test('without a URL, or without a list to leave behind', async function (assert) {
             await render(hbs`<Layout::Resource::Panel @layout="canvas" @resource={{this.resource}} @onPressCancel={{this.onPressCancel}} />`);
             const base = this.panels.base;

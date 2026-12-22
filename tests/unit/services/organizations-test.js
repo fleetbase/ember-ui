@@ -196,6 +196,21 @@ module('Unit | Service | organizations', function (hooks) {
             );
         });
 
+        test('it says nothing where session storage cannot be read', async function (assert) {
+            const getItem = Storage.prototype.getItem;
+            Storage.prototype.getItem = () => {
+                throw new DOMException('denied', 'SecurityError');
+            };
+            try {
+                this.organizations.announceArrival();
+                await settled();
+            } finally {
+                Storage.prototype.getItem = getItem;
+            }
+
+            assert.deepEqual(this.notifications.calls, []);
+        });
+
         test('it says nothing on any other load', async function (assert) {
             this.organizations.announceArrival();
             await settled();

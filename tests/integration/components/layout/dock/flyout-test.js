@@ -439,4 +439,79 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
             assert.deepEqual(this.router.transitions, [], 'and the keydown alone does not navigate');
         });
     });
+    test('a page on the shared virtual route with only a view is current by that view', async function (assert) {
+        stubModulePages(this.owner, { items: { 'fleet-ops': [{ title: 'Live map', route: 'console.virtual', view: 'map' }] } });
+        this.router.currentRouteName = 'console.virtual';
+        this.router.currentRoute = { params: {}, queryParams: { view: 'map' } };
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+        assert.dom('.fb-dock-flyout-page').hasAttribute('aria-current', 'page');
+
+        this.router.currentRoute = { params: {}, queryParams: { view: 'list' } };
+        await settled();
+        assert.dom('.fb-dock-flyout-page').doesNotHaveAttribute('aria-current');
+    });
+
+    test('a section a module puts in shows below its pages', async function (assert) {
+        this.entry = { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' };
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} @showsAdapter={{true}} />`);
+        const slot = document.querySelector('#dock-flyout-section');
+        assert.true(slot.hasAttribute('hidden'), 'empty: hidden');
+
+        const own = document.createElement('div');
+        own.dataset.dockContextFor = 'console.fleet-ops';
+        slot.appendChild(own);
+        await waitUntil(() => !slot.hasAttribute('hidden'));
+        assert.dom(slot).doesNotHaveAttribute('hidden');
+        own.remove();
+
+        // An element outside HTML has no dataset: it names no module, so it shows in any.
+        slot.appendChild(document.createElementNS('urn:fleetbase:test', 'section'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await waitUntil(() => !slot.hasAttribute('hidden'));
+        assert.dom(slot).doesNotHaveAttribute('hidden');
+    });
+
+    test('collapsed, it stands for the current page’s section, then the last one, then the first', async function (assert) {
+        this.router.currentRouteName = 'console.home';
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} @collapsed={{true}} />`);
+        assert.deepEqual(
+            findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').map((page) => page.getAttribute('aria-label')),
+            ['Orders', 'Scheduler'],
+            'no page is current: the first section'
+        );
+
+        this.router.currentRouteName = 'console.virtual';
+        this.router.currentRoute = { params: { slug: 'drivers' }, queryParams: { view: 'list' } };
+        await settled();
+        assert.deepEqual(
+            findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').map((page) => page.getAttribute('aria-label')),
+            ['Drivers']
+        );
+
+        this.router.currentRouteName = 'console.home';
+        this.router.currentRoute = { queryParams: {} };
+        await settled();
+        assert.deepEqual(
+            findAll('.fb-dock-flyout-strip .fb-dock-flyout-page').map((page) => page.getAttribute('aria-label')),
+            ['Drivers'],
+            'left for a page of no section: the last one stays'
+        );
+        await click('[data-test-dock-flyout-more]');
+        assert.dom('[data-test-dock-flyout-more]').hasAttribute('aria-label', 'Show only Resources');
+    });
+
+    test('every section shown, a current page in an untitled one offers to show fewer', async function (assert) {
+        stubModulePages(this.owner, {
+            panels: {
+                'fleet-ops': [
+                    { items: [{ title: 'Orders', route: 'console.fleet-ops.operations.orders' }] },
+                    { title: 'Resources', items: [{ title: 'Drivers', route: 'console.virtual', slug: 'drivers' }] },
+                ],
+            },
+        });
+        this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} @collapsed={{true}} />`);
+        await click('[data-test-dock-flyout-more]');
+        assert.dom('[data-test-dock-flyout-more]').hasAttribute('aria-label', 'Show fewer');
+    });
 });

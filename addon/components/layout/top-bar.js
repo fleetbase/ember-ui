@@ -389,13 +389,10 @@ export default class LayoutTopBarComponent extends Component {
     /**
      * Opens an item an extension registered, as the classic header did: a named
      * `action` goes to `@onAction`, otherwise its `onClick` runs or its route
-     * opens (`activateItem`); a bare `href` opens in a new tab.
+     * opens (`activateItem`); a bare `href` opens in a new tab. A shut one is rendered
+     * disabled, so it never gets here.
      */
     @action openRegisteredItem(menu, entry) {
-        if (entry.disabled) {
-            return;
-        }
-
         menu.close();
         const { item } = entry;
         if (typeof item.action === 'string') {

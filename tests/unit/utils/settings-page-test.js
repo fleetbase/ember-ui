@@ -3,6 +3,9 @@ import { setupTest } from 'dummy/tests/helpers';
 import { setOwner } from '@ember/application';
 import {
     currentRouteController,
+    currentSettings,
+    isSettingsPage,
+    settingsPageGroups,
     isSettingsRoute,
     registerSettingsScope,
     reportsDrafts,
@@ -88,6 +91,40 @@ module('Unit | Utility | settings-page', function (hooks) {
 
         assert.deepEqual(settingsPages(groups), [hub, routing]);
         assert.deepEqual(settingsPages(null), []);
+    });
+
+    test('an extension’s page in a module’s settings section is a settings page too', function (assert) {
+        const virtual = (section) => ({ currentRouteName: 'console.fleet-ops.virtual', currentRoute: { params: { section, slug: 'loconav' }, queryParams: {} } });
+        const loconav = { title: 'LocoNav', route: 'console.fleet-ops.virtual', section: 'settings', slug: 'loconav' };
+        const drivers = { title: 'Drivers', route: 'console.fleet-ops.virtual', section: 'resources', slug: 'drivers' };
+
+        assert.true(isSettingsPage(virtual('settings')));
+        assert.false(isSettingsPage(virtual('resources')));
+        assert.false(isSettingsPage({ currentRouteName: 'console.fleet-ops.virtual', currentRoute: null }));
+        assert.deepEqual(settingsPages([{ items: [loconav, drivers] }]), [loconav]);
+
+        const universe = { menuService: { getMenuItems: () => [loconav, drivers] } };
+        assert.deepEqual(
+            currentSettings(universe, virtual('settings'), { id: 'fleet-ops', title: 'Fleet-Ops' }),
+            { entry: { id: 'fleet-ops', title: 'Fleet-Ops' }, pages: [loconav] },
+            'every page, when no abilities are given'
+        );
+    });
+
+    test('settingsPageGroups lists every page when no query is given', function (assert) {
+        const router = { currentRouteName: 'console.fleet-ops.settings.routing', currentRoute: { params: {}, queryParams: {} } };
+        const pages = [
+            { title: 'Routing', route: 'console.fleet-ops.settings.routing' },
+            { title: 'Payments', route: 'console.fleet-ops.settings.payments', group: 'Money' },
+        ];
+        const groups = settingsPageGroups(pages, { router, drafts: new Set(['console.fleet-ops.settings.payments']) });
+        assert.deepEqual(
+            groups.map(({ title, pages }) => [title, pages.map(({ title, isCurrent, isEdited }) => [title, isCurrent, isEdited])]),
+            [
+                [null, [['Routing', true, false]]],
+                ['Money', [['Payments', false, true]]],
+            ]
+        );
     });
 
     /* eslint-disable ember/no-private-routing-service -- the private router is what it reads */

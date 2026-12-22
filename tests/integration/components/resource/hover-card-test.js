@@ -262,6 +262,24 @@ module('Integration | Component | resource/hover-card', function (hooks) {
         assert.dom(ANCHOR).exists('and the anchor is back on watch');
     });
 
+    test('Esc closes the card wherever the focus is, but inside it the card decides', async function (assert) {
+        await render(TEMPLATE);
+        await triggerEvent('.hover-target', 'mouseenter');
+        await waitForCard();
+
+        await triggerEvent(document.body, 'keydown', { key: 'Enter' });
+        assert.ok(card(), 'other keys leave it');
+
+        const inner = document.querySelector('.resource-hover-card-inner');
+        await triggerEvent(inner, 'keydown', { key: 'Escape' });
+        assert.ok(card(), 'from inside, the summary has Esc');
+
+        await triggerEvent(document.body, 'keydown', { key: 'Escape' });
+        await waitUntil(() => !card(), { timeout: 3000 });
+        assert.strictEqual(card(), null);
+        assert.dom(ANCHOR).exists('back on watch');
+    });
+
     test('tearing the host down while armed leaves no card behind', async function (assert) {
         this.set('visible', true);
 

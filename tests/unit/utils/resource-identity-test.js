@@ -311,6 +311,24 @@ module('Unit | Utility | resource-identity', function (hooks) {
             assert.strictEqual(facts[0].value, 'ada@example.test');
         });
 
+        test('a fact that carries its own open keeps it, to render as a link', function (assert) {
+            const open = () => {};
+            const facts = resourceFacts(
+                this.owner,
+                null,
+                {},
+                {
+                    facts: [
+                        { label: 'Order', value: 'ORD-1', open },
+                        { label: 'Note', value: 'x', open: 'not a function' },
+                    ],
+                }
+            );
+
+            assert.strictEqual(facts[0].open, open);
+            assert.strictEqual(facts[1].open, null, 'only a function opens');
+        });
+
         test('a related record renders as its pill when the owner can render one', function (assert) {
             registerResourceDescriptor(this.owner, { key: 'user', modelNames: ['user'] });
 

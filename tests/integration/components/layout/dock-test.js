@@ -3,6 +3,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, fillIn, focus, blur, triggerEvent, triggerKeyEvent, findAll, find, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
 import { setupShellStubs, setupWithoutServices, stubHeaderMenuItems, stubModulePages } from '../../../helpers/shell-stubs';
 import { modifierKeyLabel } from '@fleetbase/ember-ui/utils/shell';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
@@ -405,6 +406,40 @@ module('Integration | Component | layout/dock', function (hooks) {
             await click('[data-test-dock-flyout-collapse]');
             assert.strictEqual(this.preferences.settingsRail, 'open');
             assert.dom('#fb-dock-flyout').doesNotHaveClass('is-collapsed');
+        });
+
+        test('pinning while another module’s menu is open keeps that menu open over the rail', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            await render(hbs`<Layout::Dock />`);
+            await click(ITEM('storefront'));
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront');
+
+            await click('.fb-dock-flyout-pin');
+            assert.true(this.preferences.isRailPinned);
+            assert.dom('.fb-dock-flyout-title').hasText('Storefront', 'not the rail’s own module');
+            assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden');
+        });
+
+        test('collapsing a pinned menu only opens the rail: pinning stays the default it was', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            this.preferences.update('pinRail', true);
+            this.preferences.update('railOpen', false);
+            await render(hbs`<Layout::Dock />`);
+            await click(ITEM('fleet-ops'));
+            await click('[data-test-dock-flyout-collapse]');
+
+            assert.true(this.preferences.railOpen);
+            assert.strictEqual(this.preferences.settingsRail, 'collapsed');
+        });
+
+        test('landing somewhere no module owns leaves the rail as it was', async function (assert) {
+            this.router.currentRouteName = 'console.fleet-ops.operations.orders';
+            this.preferences.update('pinRail', true);
+            await render(hbs`<Layout::Dock />`);
+
+            this.router.land('console.account');
+            await settled();
+            assert.dom(`${ITEM('fleet-ops')}[aria-current]`).doesNotExist('no module is current');
         });
 
         test('pinned, the rail follows the module the user lands in, however they got there', async function (assert) {
@@ -862,6 +897,33 @@ module('Integration | Component | layout/dock', function (hooks) {
             this.dock.items = [extensions, { id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' }];
             await settled();
             assert.deepEqual(dockIds(), ['fleet-ops', 'registry-bridge', '__all-apps'], 'shown and hidden: once, still last');
+        });
+
+        test('under a console lock a module left out of the dock that the lock shuts says why', async function (assert) {
+            let reason = 'Subscription ended';
+            this.owner.unregister('service:console-lock');
+            this.owner.register(
+                'service:console-lock',
+                class extends Service {
+                    isLocked = true;
+                    get reason() {
+                        return reason;
+                    }
+                    allows(route) {
+                        return route === 'console.fleet-ops';
+                    }
+                }
+            );
+            this.dock.items = [{ id: 'fleet-ops', title: 'Fleet-Ops', route: 'console.fleet-ops' }];
+            this.dock.hiddenItems = [{ id: 'iam', title: 'IAM', route: 'console.iam' }];
+            await render(hbs`<Layout::Dock />`);
+            await click(ITEM('__all-apps'));
+            assert.dom('[data-app="iam"]').hasAttribute('aria-disabled', 'true').containsText('Subscription ended');
+
+            reason = '';
+            this.dock.hiddenItems = [{ id: 'iam', title: 'IAM', route: 'console.iam' }];
+            await settled();
+            assert.dom('[data-app="iam"]').containsText('Not available', 'a lock that gives no reason');
         });
 
         test('focus that is not keyboard focus shows no tooltip', async function (assert) {

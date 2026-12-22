@@ -453,7 +453,8 @@ export default class LayoutDockComponent extends Component {
 
     /** Pinning the current module's flyout makes it the rail itself, not a module opened over it. Unpinned, it stays open over the page. */
     @action togglePin() {
-        const openId = this.flyoutEntry?.id ?? null;
+        // The pin is in the header of an open menu, so there is one.
+        const openId = this.flyoutEntry.id;
         this.dockPreferences.toggle('pinRail');
         if (!this.isPinned) {
             this.flyoutId = openId;
