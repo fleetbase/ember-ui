@@ -3,8 +3,12 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { click, render } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
-const created = new Date(Date.now() - 3 * 60000).toISOString();
-const comment = (id, fields = {}) => ({ id, uuid: id, content: `Text of ${id}`, created_at: created, updated_at: created, author: { name: 'Ana Lim' }, replies: [], ...fields });
+// Three minutes before each comment is made, not before the module loaded: a long run would age it.
+const threeMinutesAgo = () => new Date(Date.now() - 3 * 60000).toISOString();
+const comment = (id, fields = {}) => {
+    const created = threeMinutesAgo();
+    return { id, uuid: id, content: `Text of ${id}`, created_at: created, updated_at: created, author: { name: 'Ana Lim' }, replies: [], ...fields };
+};
 
 module('Integration | Component | comments/item', function (hooks) {
     setupRenderingTest(hooks);
