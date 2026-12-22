@@ -386,8 +386,8 @@ export default class ModelSelectComponent extends Component {
     }
 
     @action onKeydown(select, event) {
-        const term = String(select?.searchText ?? '').trim();
-        const isSearching = select?.loading || this.searchModels.isRunning;
+        const term = select.searchText.trim();
+        const isSearching = select.loading || this.searchModels.isRunning;
 
         if (this.canCreateNew && event.key === 'Enter' && select.isOpen && term && !isSearching && !select.highlighted) {
             event.preventDefault();
