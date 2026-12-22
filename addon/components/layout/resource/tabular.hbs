@@ -29,6 +29,8 @@
                     <span class="fb-table-column-chip" data-test-column-summary="columns">{{this.columnSummary.columns}}</span>
                 {{/if}}
             {{/unless}}
+            {{! Controls a view keeps beside its title, on the header's left (status tabs, filter chips), away from the actions. }}
+            {{yield to="afterTitle"}}
         </:afterTitle>
         <:default>
             {{! Extra controls a view needs in its header, before the standard ones. }}
