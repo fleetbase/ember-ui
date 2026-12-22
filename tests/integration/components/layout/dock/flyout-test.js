@@ -66,16 +66,20 @@ module('Integration | Component | layout/dock/flyout', function (hooks) {
         assert.dom('.fb-dock-flyout-filter-input').hasAttribute('aria-label', 'Jump to a Fleet-Ops page');
     });
 
-    test('the current page is marked, including a virtual page by its view', async function (assert) {
+    test('the current page is marked, including a virtual page by its slug and view', async function (assert) {
         this.router.currentRouteName = 'console.virtual';
-        this.router.currentRoute = { queryParams: { view: 'list' } };
+        this.router.currentRoute = { params: { slug: 'drivers' }, queryParams: { view: 'list' } };
         await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
 
         assert.dom('.fb-dock-flyout-page[aria-current="page"]').hasText('Drivers');
 
-        this.router.currentRoute = { queryParams: { view: 'map' } };
+        this.router.currentRoute = { params: { slug: 'drivers' }, queryParams: { view: 'map' } };
         await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
         assert.dom('.fb-dock-flyout-page[aria-current="page"]').doesNotExist('another view of the same route is not current');
+
+        this.router.currentRoute = { params: { slug: 'samsara' }, queryParams: { view: 'list' } };
+        await render(hbs`<Layout::Dock::Flyout @entry={{this.entry}} @open={{true}} />`);
+        assert.dom('.fb-dock-flyout-page[aria-current="page"]').doesNotExist('another page on the same virtual route is not current');
 
         this.router.currentRouteName = 'console.fleet-ops.operations.orders';
         this.router.currentRoute = null;
