@@ -4,7 +4,7 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { modifier } from 'ember-modifier';
 import { getOwner } from '@ember/application';
-import { activateItem, filterGroups, hasMethod, isRouteActive, isVirtualRoute, modifierKeyLabel, modulePages, moveFocus, optionalService, routeTarget } from '../../../utils/shell';
+import { activateItem, filterGroups, hasMethod, isItemActive, isRouteActive, isVirtualRoute, modifierKeyLabel, modulePages, moveFocus, optionalService, routeTarget } from '../../../utils/shell';
 import stripTooltips from '../../../utils/strip-tooltips';
 
 /** Where the flyout remembers which of a module's sections are folded. */
@@ -279,6 +279,11 @@ export default class LayoutDockFlyoutComponent extends Component {
         // A page whose route alone cannot say (pages that share a dynamic route) says itself.
         if (typeof item.activeWhen === 'function') {
             return Boolean(item.activeWhen(item));
+        }
+
+        // Extension pages share their module's `*.virtual` route: only the one whose section and slug are open is current.
+        if (item.slug && isVirtualRoute(item.route)) {
+            return isItemActive(this.router, item);
         }
 
         if (!isRouteActive(this.router, item.route)) {
