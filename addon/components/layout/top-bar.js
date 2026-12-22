@@ -122,7 +122,7 @@ export function registeredMenuEntries(items, lock) {
             const isShut = !isOpenUnderLock(lock, item);
             return {
                 item,
-                id: item.id || item.slug,
+                id: item.slug || item.id,
                 label: item.text || item.title || item.label,
                 intl: item.intl,
                 icon: item.icon || 'circle-dot',
