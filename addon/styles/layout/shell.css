@@ -1178,32 +1178,38 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
 
 /* ── Dock customizer ──────────────────────────────────────────────────── */
 
-.fb-dock-customizer-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    display: flex;
-    align-items: stretch;
-    justify-content: flex-start;
-    /* Beside the dock, so the dock stays in sight as its live preview (K6). */
-    padding: 64px 16px 80px 96px;
-    background-color: var(--fb-scrim);
-}
-
-.fb-dock-customizer-backdrop.is-dock-right {
-    justify-content: flex-end;
-    padding: 64px 96px 80px 16px;
-}
-
+/* A panel extending from "All apps" (dock 72px + All apps 300px + 8px), so the dock stays in sight as its live preview (K6). */
 .fb-dock-customizer {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 380px;
+    z-index: 4;
     display: flex;
     flex-direction: column;
-    width: min(760px, 100%);
-    max-height: 760px;
+    width: min(680px, calc(100% - 392px));
+    max-height: min(760px, calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom)));
     overflow: hidden;
-    border-radius: var(--fb-radius-dock);
+    border-radius: 16px;
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-sheet);
+    container-type: inline-size;
+}
+
+.fb-dock-customizer.is-dock-right {
+    right: 380px;
+    left: auto;
+}
+
+/* No room beside All apps: it lies over it instead. */
+@media (width <= 900px) {
+    .fb-dock-customizer {
+        left: 72px;
+        width: calc(100% - 84px);
+    }
+
+    .fb-dock-customizer.is-dock-right {
+        right: 72px;
+    }
 }
 
 .fb-dock.is-customizing {
@@ -1488,7 +1494,7 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     line-height: 1.5;
 }
 
-@media (width <= 720px) {
+@container (width <= 600px) {
     .fb-dock-customizer-body {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -4278,6 +4284,19 @@ body:has(.fb-canvas.is-focus-mode) .chat-container {
     background: transparent;
     color: var(--fb-text);
     font-size: 13px;
+}
+
+/* The field's own border shows focus; the input inside takes no ring of its own. */
+.fb-dock-apps-search input:focus,
+.fb-dock-apps-search input:focus-visible {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+
+.fb-dock-apps-customize[aria-expanded='true'] {
+    background-color: var(--fb-subtle);
+    color: var(--fb-accent);
 }
 
 .fb-dock-apps-body {

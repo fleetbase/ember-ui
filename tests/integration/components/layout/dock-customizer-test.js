@@ -50,11 +50,11 @@ module('Integration | Component | layout/dock-customizer', function (hooks) {
             this.dock = this.owner.lookup('service:dock');
         });
 
-        test('it is a labelled modal dialog that takes focus', async function (assert) {
+        test('it is a labelled panel dialog (not modal: All apps stays usable beside it) that takes focus', async function (assert) {
             await render(hbs`<Layout::DockCustomizer @onClose={{this.onClose}} class="extra" />`);
 
             const dialog = find('[role="dialog"]');
-            assert.dom(dialog).hasAttribute('aria-modal', 'true').hasClass('extra');
+            assert.dom(dialog).doesNotHaveAttribute('aria-modal').hasClass('extra').hasClass('is-dock-left');
             assert.dom(`#${dialog.getAttribute('aria-labelledby')}`).hasText('Customize dock');
             assert.dom('.fb-dock-customizer-subtitle').hasText('Just for you');
             assert.dom('.fb-dock-customizer-close').isFocused();

@@ -648,15 +648,32 @@ module('Integration | Component | layout/dock', function (hooks) {
                 assert.dom('.fb-dock-apps').doesNotExist('outside');
             });
 
-            test('"Customize dock" swaps it for the customizer', async function (assert) {
+            test('"Customize dock" opens the customizer as a panel beside it, and again closes it', async function (assert) {
                 await render(hbs`<Layout::Dock />`);
                 await click(ITEM('__all-apps'));
                 await click('.fb-dock-apps-customize');
 
-                assert.dom('.fb-dock-apps').doesNotExist();
+                assert.dom('.fb-dock-apps').exists('All apps stays open');
                 assert.dom('[role="dialog"].fb-dock-customizer').exists();
+                assert.dom('.fb-dock-apps-customize').hasAttribute('aria-expanded', 'true');
+
+                await click('.fb-dock-apps-customize');
+                assert.dom('.fb-dock-customizer').doesNotExist('again closes it');
+
+                await click('.fb-dock-apps-customize');
                 await click('.fb-dock-customizer-cancel');
-                assert.dom('.fb-dock-customizer').doesNotExist();
+                assert.dom('.fb-dock-customizer').doesNotExist('Cancel closes only the customizer');
+                assert.dom('.fb-dock-apps').exists();
+
+                await click('.fb-dock-apps-customize');
+                await triggerKeyEvent('.fb-dock-customizer', 'keydown', 'Escape');
+                assert.dom('.fb-dock-customizer').doesNotExist('so does Escape in it');
+                assert.dom('.fb-dock-apps').exists();
+
+                await click('.fb-dock-apps-customize');
+                await triggerEvent('.fb-dock-apps-backdrop', 'pointerdown');
+                assert.dom('.fb-dock-customizer').doesNotExist('a click outside closes both');
+                assert.dom('.fb-dock-apps').doesNotExist();
             });
         });
 

@@ -52,7 +52,8 @@ export const HIDE_DELAY = 450;
  * Keyboard: ↑/↓, Home and End move between modules; → opens the focused
  * module's flyout; Escape closes it. ⌘1–⌘9 (Ctrl elsewhere) jump to the first
  * nine modules and ⌘0 opens "All apps" (`Layout::Dock::Apps`): every module the person
- * can open, the ones left out of the dock too, with "Customize dock" at its foot.
+ * can open, the ones left out of the dock too, with "Customize dock" at its foot, which
+ * opens the customizer as a panel extending from it.
  * A dock taller than the window scrolls.
  *
  * Position (`dock-preferences.position`) puts the dock on the left or right
@@ -568,20 +569,24 @@ export default class LayoutDockComponent extends Component {
     }
 
     @action toggleApps() {
-        this.isAppsOpen = !this.isAppsOpen;
-        if (!this.isAppsOpen) {
-            this.scheduleHide();
+        if (this.isAppsOpen) {
+            this.closeApps();
+        } else {
+            this.isAppsOpen = true;
         }
     }
 
+    /** All apps closes with the customizer that extends from it. */
     @action closeApps() {
         this.isAppsOpen = false;
+        this.isCustomizerOpen = false;
         this.scheduleHide();
     }
 
     /** From All apps: a module in the dock opens as if chosen there; any other goes to its page. */
     @action openApp(entry) {
         this.isAppsOpen = false;
+        this.isCustomizerOpen = false;
         if (this.entries.some((candidate) => candidate.id === entry.id)) {
             this.activate(entry);
         } else {
@@ -590,9 +595,10 @@ export default class LayoutDockComponent extends Component {
         this.scheduleHide();
     }
 
+    /** The customizer opens as a panel beside All apps, which stays open; again closes it. */
     @action openCustomizer() {
-        this.isAppsOpen = false;
-        this.isCustomizerOpen = true;
+        this.isAppsOpen = true;
+        this.isCustomizerOpen = !this.isCustomizerOpen;
     }
 
     @action closeCustomizer() {

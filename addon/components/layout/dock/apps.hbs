@@ -32,7 +32,7 @@
         {{/if}}
     </div>
     <footer class="fb-dock-apps-footer">
-        <button type="button" class="fb-dock-apps-customize" {{on "click" (or @onCustomize (noop))}}>
+        <button type="button" class="fb-dock-apps-customize" aria-expanded={{if @customizing "true" "false"}} aria-haspopup="dialog" {{on "click" (or @onCustomize (noop))}}>
             <FaIcon @icon="sliders" @size="xs" aria-hidden="true" />Customize dock
         </button>
     </footer>
