@@ -3,8 +3,9 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { assert } from '@ember/debug';
-import { task, timeout } from 'ember-concurrency';
+import { task } from 'ember-concurrency';
 import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import loadEngineWithRetry, { RETRY_DELAYS } from '../utils/load-engine-with-retry';
 
 /**
  * LazyEngineComponent
@@ -33,7 +34,7 @@ import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
  */
 export default class LazyEngineComponent extends Component {
     /** Milliseconds to wait before each automatic retry of an engine that failed to download. */
-    static retryDelays = [1000, 3000];
+    static retryDelays = RETRY_DELAYS;
 
     @service('universe/extension-manager') extensionManager;
     @tracked resolvedComponent = null;
@@ -58,34 +59,6 @@ export default class LazyEngineComponent extends Component {
 
     @action retry() {
         this.loadComponent.perform();
-    }
-
-    /**
-     * Loads an engine, trying again when its files fail to download. ember-asset-loader keeps a
-     * failed file cached, so each retry goes through the error's own `retryLoad`, which evicts it.
-     *
-     * @method loadEngine
-     * @private
-     */
-    *loadEngine(engineName) {
-        const delays = this.constructor.retryDelays;
-        for (let attempt = 0; ; attempt++) {
-            try {
-                return yield this.extensionManager.ensureEngineLoaded(engineName);
-            } catch (error) {
-                if (attempt >= delays.length) {
-                    throw error;
-                }
-                yield timeout(delays[attempt]);
-                if (typeof error?.retryLoad === 'function') {
-                    try {
-                        yield error.retryLoad();
-                    } catch {
-                        // Still failing: the next attempt reports it.
-                    }
-                }
-            }
-        }
     }
 
     /**
@@ -122,7 +95,7 @@ export default class LazyEngineComponent extends Component {
                 // Ensure engine is loaded
                 let engineInstance;
                 try {
-                    engineInstance = yield* this.loadEngine(engineName);
+                    engineInstance = yield loadEngineWithRetry(this.extensionManager, engineName, this.constructor.retryDelays);
                 } catch (e) {
                     this.loadFailed = true;
                     throw e;

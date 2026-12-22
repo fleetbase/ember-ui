@@ -2,13 +2,16 @@ import Helper from '@ember/component/helper';
 import { inject as service } from '@ember/service';
 import { assert } from '@ember/debug';
 import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import loadEngineWithRetry, { RETRY_DELAYS } from '../utils/load-engine-with-retry';
 
 /**
  * Helper that resolves a lazy-loaded engine component for use with {{component}}
  *
  * This helper takes an ExtensionComponent definition and returns the resolved component class.
  * If the engine is not yet loaded, it triggers loading in the background and returns null initially,
- * then recomputes when the engine is ready.
+ * then recomputes when the engine is ready. An engine whose files fail to download is tried again
+ * after each of `retryDelays`; if it still fails, the helper keeps returning null and logs the error,
+ * and the next recompute starts a fresh load.
  *
  * @class LazyEngineComponentHelper
  * @extends Helper
@@ -27,7 +30,12 @@ import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
  * {{/let}}
  */
 export default class LazyEngineComponentHelper extends Helper {
+    /** Milliseconds to wait before each automatic retry of an engine that failed to download. */
+    static retryDelays = RETRY_DELAYS;
+
     @service('universe/extension-manager') extensionManager;
+    /** The engine this helper is loading, so recomputes while it loads don't start another load. */
+    #loading = null;
 
     compute([componentDef]) {
         // Handle string form component definition
@@ -52,11 +60,23 @@ export default class LazyEngineComponentHelper extends Helper {
             const engineInstance = this.extensionManager.getEngineInstance(engineName);
 
             if (!engineInstance) {
-                // Engine not loaded yet - trigger loading in background
-                this.extensionManager.ensureEngineLoaded(engineName).then(() => {
-                    // Trigger recompute when engine loads
-                    this.recompute();
-                });
+                // Engine not loaded yet - trigger loading in background, once
+                if (this.#loading !== engineName) {
+                    this.#loading = engineName;
+                    loadEngineWithRetry(this.extensionManager, engineName, this.constructor.retryDelays).then(
+                        () => {
+                            this.#loading = null;
+                            // Trigger recompute when engine loads
+                            if (!this.isDestroyed) {
+                                this.recompute();
+                            }
+                        },
+                        (error) => {
+                            this.#loading = null;
+                            console.error(`[lazy-engine-component] Engine '${engineName}' failed to load.`, error);
+                        }
+                    );
+                }
 
                 // Return null for now - will recompute when engine loads
                 return null;
