@@ -13,9 +13,12 @@
                     </div>
                 </a>
             {{/if}}
+            {{#if @menuTable}}
+                <Table::ColumnMenu @column={{@column}} @table={{@menuTable}} />
+            {{/if}}
         </div>
         {{#if @resizable}}
-            <Table::Cell::Resizer />
+            <Table::Cell::Resizer @onResize={{@onResize}} />
         {{/if}}
     </th>
 {{else}}

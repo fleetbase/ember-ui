@@ -1,0 +1,759 @@
+/* ── Windows (D): the canvas page as a window over the backdrop ───────────
+   `Layout::Window` fills the content area. A page that claims a frame
+   (`{{window-claim}}`) gets a 40px title bar and sits in its snap zone; a map
+   page stays bare and passes the pointer to the backdrop. */
+
+/* Zone geometry, as fractions of the area: x, y, width, height. Shared by the
+   window, the drop preview and the snap menu's diagrams. */
+[data-zone] {
+    --fb-zone-x: 0;
+    --fb-zone-y: 0;
+    --fb-zone-w: 1;
+    --fb-zone-h: 1;
+}
+
+[data-zone='left-half'] {
+    --fb-zone-w: 0.5;
+}
+
+[data-zone='right-half'] {
+    --fb-zone-x: 0.5;
+    --fb-zone-w: 0.5;
+}
+
+[data-zone='left-third'] {
+    --fb-zone-w: 0.3333;
+}
+
+[data-zone='center-third'] {
+    --fb-zone-x: 0.3333;
+    --fb-zone-w: 0.3334;
+}
+
+[data-zone='right-third'] {
+    --fb-zone-x: 0.6667;
+    --fb-zone-w: 0.3333;
+}
+
+[data-zone='left-two-thirds'] {
+    --fb-zone-w: 0.6667;
+}
+
+[data-zone='right-two-thirds'] {
+    --fb-zone-x: 0.3333;
+    --fb-zone-w: 0.6667;
+}
+
+[data-zone='top-half'] {
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='bottom-half'] {
+    --fb-zone-y: 0.5;
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='top-left'] {
+    --fb-zone-w: 0.5;
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='top-right'] {
+    --fb-zone-x: 0.5;
+    --fb-zone-w: 0.5;
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='bottom-left'] {
+    --fb-zone-y: 0.5;
+    --fb-zone-w: 0.5;
+    --fb-zone-h: 0.5;
+}
+
+[data-zone='bottom-right'] {
+    --fb-zone-x: 0.5;
+    --fb-zone-y: 0.5;
+    --fb-zone-w: 0.5;
+    --fb-zone-h: 0.5;
+}
+
+/* A zone's box with `--fb-zone-gap` between neighbours: x(100% + gap), and the
+   width less one gap, so two halves meet with exactly one gap between them. */
+.fb-window.is-framed,
+.fb-window-preview,
+.fb-window-snap-cell {
+    --fb-zone-gap: 12px;
+
+    position: absolute;
+    top: calc(var(--fb-zone-y) * (100% + var(--fb-zone-gap)));
+    left: calc(var(--fb-zone-x) * (100% + var(--fb-zone-gap)));
+    width: calc(var(--fb-zone-w) * (100% + var(--fb-zone-gap)) - var(--fb-zone-gap));
+    height: calc(var(--fb-zone-h) * (100% + var(--fb-zone-gap)) - var(--fb-zone-gap));
+}
+
+.fb-window {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.fb-window-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* ── The frame ───────────────────────────────────────────────────────── */
+
+.fb-canvas .fb-window.is-framed {
+    z-index: 10;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 14px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+    pointer-events: auto;
+    /* A containing block (G): what the page fixes to the screen — its record
+       sheets, stacked as they are, its floating bars — stays in the window, at
+       the window's own insets below the bar. Minimizing takes them along. */
+    transform: var(--fb-window-drag, translateZ(0));
+    --fb-inset-top: 48px;
+    --fb-inset-right: 8px;
+    --fb-inset-bottom: 8px;
+    --fb-inset-left: 8px;
+    transition:
+        top 160ms ease,
+        left 160ms ease,
+        width 160ms ease,
+        height 160ms ease;
+}
+
+/* A record window: its sheet fills the body, right below the bar. */
+.fb-canvas .fb-window.is-framed.is-record {
+    --fb-inset-top: 41px;
+    --fb-inset-right: 0px;
+    --fb-inset-bottom: 0px;
+    --fb-inset-left: 0px;
+}
+
+.fb-canvas .fb-window.is-framed.is-dragging {
+    opacity: 0.88;
+    transition: none;
+}
+
+/* Minimizing shrinks the window into the taskbar; restoring grows it back.
+   `scale` and `opacity`, not `transform`: that is the window's drag offset. */
+.fb-canvas .fb-window.is-framed {
+    transition:
+        opacity 160ms ease,
+        scale 160ms ease,
+        visibility 0s linear 0s;
+}
+
+.fb-canvas .fb-window.is-framed.is-minimized {
+    visibility: hidden;
+    opacity: 0;
+    scale: 0.96;
+    transform-origin: 50% 100%;
+    pointer-events: none;
+    transition:
+        opacity 160ms ease,
+        scale 160ms ease,
+        visibility 0s linear 160ms;
+}
+
+/* A window opens with a short rise (C2). */
+.fb-canvas .fb-window.is-framed:not(.is-minimized) {
+    animation: fb-window-open 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Back at once, neither fading nor rising: the split pane that stood in for it
+   while it closed has just gone (Layout::Window#closeSplitMain). */
+.fb-canvas .fb-window.is-framed.is-handed-over {
+    animation: none;
+    transition: none;
+}
+
+/* × closes the window as one piece, frame and page together: it shrinks as it fades, and
+   stays out of sight until the next page has arrived (Layout::Window#close). Its open
+   animation is off meanwhile, so it plays again for the window that comes next. */
+.fb-canvas .fb-window.is-framed.is-closing {
+    opacity: 0;
+    scale: 0.94;
+    pointer-events: none;
+    animation: none;
+    transition:
+        opacity 150ms ease-in,
+        scale 150ms ease-in;
+}
+
+/* The page a window switches to fades in. Opacity only: a transform would move
+   the record sheets the window anchors. */
+.fb-canvas .fb-window.is-framed .fb-window-body > * {
+    animation: fb-window-page-in 160ms ease-out;
+}
+
+@keyframes fb-window-open {
+    from {
+        opacity: 0;
+        scale: 0.98;
+    }
+}
+
+@keyframes fb-window-page-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-canvas .fb-window.is-framed,
+    .fb-canvas .fb-window.is-framed.is-minimized,
+    .fb-canvas .fb-window.is-framed.is-closing {
+        transition: none;
+    }
+
+    .fb-canvas .fb-window.is-framed:not(.is-minimized),
+    .fb-canvas .fb-window.is-framed .fb-window-body > * {
+        animation: none;
+    }
+}
+
+.fb-window-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 6px 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 13px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.fb-window.is-page-sized > .fb-window-bar {
+    cursor: default;
+}
+
+/* The next page is loading: a sweep along the bar's foot, in the module's colour. */
+.fb-window-bar {
+    position: relative;
+}
+
+.fb-window-bar.is-loading::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--fb-module-color, var(--fb-accent)), transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: fb-window-loading 900ms ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes fb-window-loading {
+    from {
+        background-position: -40% 0;
+    }
+
+    to {
+        background-position: 140% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-window-bar.is-loading::after {
+        animation: none;
+        background: var(--fb-module-color, var(--fb-accent));
+        opacity: 0.6;
+    }
+}
+
+.fb-window.is-dragging .fb-window-bar {
+    cursor: grabbing;
+}
+
+.fb-window-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--fb-module-color, var(--fb-accent));
+}
+
+.fb-window-title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-window-sub {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-window-spacer {
+    flex: 1;
+}
+
+/* ── A page's own controls (Layout::Window::Controls) ──────────────────
+   Between the title and the system controls, after a rule; gone while empty.
+   They keep their width, the title gives way; when it would give way past
+   readable they fold into ⋯ (controls-slot.js measures it). */
+.fb-window-overflow {
+    display: contents;
+}
+
+.fb-window-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.fb-window-controls:empty {
+    display: none;
+}
+
+.fb-window-controls::before {
+    content: '';
+    flex: none;
+    width: 1px;
+    height: 18px;
+    margin: 0 8px 0 4px;
+    background: var(--fb-border);
+}
+
+/* `@align="end"`: the controls sit at the right, just before Split. The bar's
+   (or pane header's) spacer gives way to an auto margin, and the rule moves to
+   their right, between them and the window's own actions. */
+:has(> .fb-window-overflow .fb-window-controls-group.is-end) > .fb-window-spacer,
+:has(> .fb-window-overflow .fb-window-controls-group.is-end) > .fb-pane-header-spacer {
+    display: none;
+}
+
+.fb-window-overflow:has(.fb-window-controls-group.is-end) > .fb-window-controls,
+.fb-window-overflow.is-folded:has(.fb-window-controls-group.is-end) {
+    margin-left: auto;
+}
+
+.fb-window-overflow:has(.fb-window-controls-group.is-end) > .fb-window-controls::before {
+    order: 1;
+    margin: 0 4px 0 8px;
+}
+
+.fb-window-overflow.is-folded {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.fb-window-overflow.is-folded .fb-window-controls {
+    display: none;
+}
+
+/* Open: the controls as a menu card under ⋯, a group to a row. */
+.fb-window-overflow.is-folded.is-open .fb-window-controls:not(:empty) {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    cursor: default;
+}
+
+.fb-window-overflow.is-open .fb-window-controls::before {
+    display: none;
+}
+
+.fb-window-overflow.is-open .fb-window-controls-group {
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
+/* A segmented control wider than the menu scrolls in it instead of spilling out. */
+.fb-window-overflow.is-open .fb-window-segment {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* A control marked [data-window-pin] (a page's ‹ back) stays in the bar, before
+   ⋯, when the rest fold; it is not repeated in the menu. */
+.fb-window-overflow.is-folded:has([data-window-pin]) .fb-window-controls {
+    display: flex;
+    order: -1;
+}
+
+.fb-window-overflow.is-folded:not(.is-open) .fb-window-controls::before,
+.fb-window-overflow.is-folded:not(.is-open) .fb-window-controls-group > :not([data-window-pin]),
+.fb-window-overflow.is-open .fb-window-controls-group > [data-window-pin] {
+    display: none;
+}
+
+.fb-window-controls-group {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    cursor: default;
+}
+
+.fb-window-tool {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fb-window-tool.is-icon {
+    width: 28px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.fb-window-tool.is-primary {
+    border-color: var(--fb-primary);
+    background: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    font-weight: 600;
+}
+
+.fb-window-tool:hover:not(:disabled) {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-window-tool.is-primary:hover:not(:disabled) {
+    border-color: var(--fb-primary-hover);
+    background: var(--fb-primary-hover);
+    color: var(--fb-primary-fg);
+}
+
+.fb-window-tool:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.fb-window-label {
+    flex: none;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.fb-window-segment {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background: var(--fb-bg, var(--fb-subtle));
+}
+
+.fb-window-segment-option {
+    height: 22px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-window-segment-option[aria-checked='true'],
+.fb-window-segment-option[aria-current='page'] {
+    background: var(--fb-border);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.fb-window-tool:focus-visible,
+.fb-window-segment-option:focus-visible {
+    outline: 2px solid var(--fb-focus, var(--fb-accent));
+    outline-offset: 1px;
+}
+
+.fb-window-control {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* A labelled action in the bar: ⧉ Split, ⇄ Swap. */
+.fb-window-action {
+    flex: none;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-window-action:hover,
+.fb-window-control:hover,
+.fb-window-control[aria-expanded='true'] {
+    background: var(--fb-surface);
+    color: var(--fb-text);
+}
+
+.fb-window-control.is-close:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.fb-window-action:focus-visible,
+.fb-window-control:focus-visible {
+    outline: 2px solid var(--fb-focus, var(--fb-accent));
+    outline-offset: -2px;
+}
+
+/* ── The snap menu (D): zones as small diagrams ─────────────────────── */
+
+.fb-window-snap {
+    position: relative;
+}
+
+.fb-window-snap-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 300px;
+    padding: 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    cursor: default;
+}
+
+.fb-window-snap-heading {
+    color: var(--fb-text);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.fb-window-snap-zones {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.fb-window-snap-zone {
+    position: relative;
+    height: 46px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: var(--fb-subtle);
+    cursor: pointer;
+}
+
+/* The diagram: the zone's cell on a 5px-inset screen. */
+.fb-window-snap-diagram {
+    position: absolute;
+    inset: 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--fb-muted) 18%, transparent);
+}
+
+.fb-window-snap-cell {
+    --fb-zone-gap: 3px;
+
+    border-radius: 3px;
+    background: var(--fb-accent);
+}
+
+.fb-window-snap-zone:hover,
+.fb-window-snap-zone.is-current {
+    border-color: var(--fb-accent);
+}
+
+.fb-window-snap-zone.is-current {
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.fb-window-snap-zone:focus-visible {
+    outline: 2px solid var(--fb-focus, var(--fb-accent));
+    outline-offset: 1px;
+}
+
+/* ── Dragging: where the window would snap ──────────────────────────── */
+
+.fb-window-preview {
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--fb-accent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    pointer-events: none;
+}
+
+.fb-window-preview > span {
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--fb-accent);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ── The page inside a frame ────────────────────────────────────────── */
+
+/* The window is the card: what the page drew as its own card goes flat, and
+   the bar names the page, so the page's own title steps aside. The same goes
+   for the page in a split's right window (C2). */
+.fb-window.is-framed .next-view-section-subheader,
+.fb-split-pane-body .next-view-section-subheader {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fb-window.is-framed .next-view-section-subheader-title,
+.fb-split-pane-body .next-view-section-subheader-title {
+    display: none;
+}
+
+/* An engine's own canvas card (Fleet-Ops' orders table) is the window too. */
+.fb-window.is-framed .fleetops-canvas-card,
+.fb-split-pane-body .fleetops-canvas-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fb-window.is-framed .console-canvas-section {
+    height: 100%;
+}
+
+/* While the next page is on its way (Layout::Window#pageWillChange): its shape over
+   the body, edge to edge for a table, above the page still there and its sheets. */
+.fb-window-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--fb-z-floating) + 1);
+    overflow: hidden;
+    background-color: var(--fb-surface);
+    pointer-events: none;
+}
+
+/* The page leaving stays in the body under the skeleton until the next one
+   arrives; it is hidden, so nothing of it (a map's panes, which stack above
+   any z-index the skeleton could take) shows over the skeleton. */
+.fb-window-body:has(> .fb-window-skeleton) > :not(.fb-window-skeleton) {
+    visibility: hidden;
+}
+
+.fb-window-skeleton.is-form {
+    padding: 16px;
+}
+
+/* A snapped window can be half the screen or less. Its header's actions keep
+   to the window: the search narrows, the column chips step aside, and what is
+   still too wide scrolls sideways rather than running past the edge. */
+.fb-window.is-framed .fb-window-body,
+.fb-split-pane-body {
+    container: fb-window / inline-size;
+}
+
+.fb-window.is-framed .next-view-section-subheader-actions,
+.fb-split-pane-body .next-view-section-subheader-actions {
+    min-width: 0;
+    flex-shrink: 1;
+    justify-content: safe flex-end;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+@container fb-window (width < 900px) {
+    .fb-window.is-framed .fb-table-column-chip,
+    .fb-split-pane-body .fb-table-column-chip {
+        display: none;
+    }
+
+    .fb-window.is-framed .next-view-section-subheader-actions > input.form-input,
+    .fb-split-pane-body .next-view-section-subheader-actions > input.form-input {
+        flex: 0 1 160px;
+        width: 160px;
+        min-width: 96px;
+    }
+}
+
+/* A phone (M1) has no room for windows: the page fills the screen without a bar. */
+@media (width <= 640px) {
+    .fb-canvas .fb-window.is-framed {
+        inset: 0;
+        width: auto;
+        height: auto;
+        border: 0;
+        border-radius: 0;
+        transform: none;
+    }
+
+    .fb-window.is-framed .fb-window-bar {
+        display: none;
+    }
+}

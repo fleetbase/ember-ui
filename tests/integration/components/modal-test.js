@@ -144,7 +144,22 @@ module('Integration | Component | modal', function (hooks) {
             await render(TEMPLATE);
             await click(findAll(`${DIALOG} button`)[0]);
 
-            assert.deepEqual(events, ['hide', 'close'], 'both callbacks fire, hide first');
+            assert.deepEqual(events, ['close', 'hide'], 'both callbacks fire: onClose first, as it may keep the modal open');
+        });
+
+        test('an onClose that answers false keeps the modal open', async function (assert) {
+            const events = [];
+            this.set('onHide', () => events.push('hide'));
+            this.set('onClose', () => {
+                events.push('close');
+                return false;
+            });
+
+            await render(TEMPLATE);
+            await click(findAll(`${DIALOG} button`)[0]);
+
+            assert.deepEqual(events, ['close'], 'onHide is not told');
+            assert.ok(dialog(), 'the dialog stays');
         });
 
         test('closing tears the dialog down', async function (assert) {

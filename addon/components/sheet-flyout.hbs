@@ -1,0 +1,55 @@
+<span class="fb-flyout-anchor" hidden {{did-insert this.registerAnchor}}></span>
+{{#if this.host}}
+    {{#in-element this.host insertBefore=null}}
+        <section
+            id={{this.id}}
+            class="fb-flyout {{if this.isOver 'is-over'}} {{if this.isPopped 'is-popped'}} {{if this.isAway 'is-away'}}"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby={{this.titleId}}
+            aria-hidden={{if this.isAway "true"}}
+            tabindex="-1"
+            {{set-css-var "--fb-flyout-left" this.box.left}}
+            {{set-css-var "--fb-flyout-top" this.box.top}}
+            {{set-css-var "--fb-flyout-width" this.box.width}}
+            {{set-css-var "--fb-flyout-height" this.box.height}}
+            {{did-insert this.didInsert}}
+            data-test-sheet-flyout
+            ...attributes
+        >
+            {{! template-lint-disable no-invalid-interactive no-pointer-down-event-binding }}
+            <header class="fb-flyout-header" {{on "pointerdown" this.startDrag}}>
+                {{#if this.isOver}}
+                    <button type="button" class="fb-flyout-button is-back" aria-label="Back" title="Back" data-test-sheet-flyout-back {{on "click" this.close}}>
+                        <FaIcon @icon="chevron-left" @size="sm" aria-hidden="true" />
+                    </button>
+                {{/if}}
+                {{yield to="lead"}}
+                <h3 id={{this.titleId}} class="fb-flyout-title">{{@title}}</h3>
+                {{yield to="badge"}}
+                <span class="fb-flyout-spacer"></span>
+                {{#unless this.isOver}}
+                    <button
+                        type="button"
+                        class="fb-flyout-button"
+                        aria-label={{if this.isPopped "Put back beside the sheet" "Open in its own window"}}
+                        title={{if this.isPopped "Put back beside the sheet" "Open in its own window"}}
+                        data-test-sheet-flyout-pop
+                        {{on "click" this.togglePopped}}
+                    >
+                        <FaIcon @icon={{if this.isPopped "compress" "expand"}} @size="sm" aria-hidden="true" />
+                    </button>
+                    <button type="button" class="fb-flyout-button" aria-label="Close {{@title}}" title="Close" data-test-sheet-flyout-close {{on "click" this.close}}>
+                        <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
+                    </button>
+                {{/unless}}
+            </header>
+            <div class="fb-flyout-body {{@bodyClass}}">
+                {{yield to="body"}}
+            </div>
+            {{#if (has-block "footer")}}
+                <footer class="fb-flyout-footer">{{yield to="footer"}}</footer>
+            {{/if}}
+        </section>
+    {{/in-element}}
+{{/if}}

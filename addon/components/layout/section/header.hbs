@@ -21,6 +21,8 @@
                             {{@subtitle}}
                         </div>
                     {{/if}}
+                    {{! Controls that belong with the title, such as a saved-views menu (F5). }}
+                    {{yield to="afterTitle"}}
                 </div>
             {{/if}}
         </div>

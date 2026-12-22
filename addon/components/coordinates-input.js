@@ -9,7 +9,8 @@ import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 import { registerDestructor } from '@ember/destroyable';
-import leafletTileSource, { DEFAULT_TILE_URL, DEFAULT_TILE_ATTRIBUTION } from '../utils/leaflet-tile-source';
+import { getOwner } from '@ember/application';
+import { registerThemedTileLayer } from '../instance-initializers/register-leaflet-themed-tile-layer';
 
 const DEFAULT_LATITUDE = 1.3521;
 const DEFAULT_LONGITUDE = 103.8198;
@@ -25,8 +26,8 @@ export default class CoordinatesInputComponent extends Component {
     @tracked mapLat;
     @tracked mapLng;
     @tracked lookupQuery;
-    // The constructor assigns each of these — directly, or through setInitialMapCoordinates and
-    // changeTileSource — before anything reads it.
+    // The constructor assigns each of these — directly, or through setInitialMapCoordinates —
+    // before anything reads it.
     /* istanbul ignore next */
     @tracked isLoading = false;
     /* istanbul ignore next */
@@ -34,12 +35,13 @@ export default class CoordinatesInputComponent extends Component {
     /* istanbul ignore next */
     @tracked isInitialMoveEnded = false;
     /* istanbul ignore next */
-    @tracked tileSourceUrl = DEFAULT_TILE_URL;
-    tileAttribution = DEFAULT_TILE_ATTRIBUTION;
-    /* istanbul ignore next */
-    @tracked mapTheme = 'light';
-    /* istanbul ignore next */
     @tracked disabled = false;
+
+    /**
+     * 'dark' when `@darkMode` asks for it; otherwise `@mapTheme`, then the tile settings'
+     * own theme, and then the console theme decide (see the themed tile layer).
+     */
+    mapTheme;
 
     /**
      * Constructor for CoordinatesInputComponent. Sets initial map coordinates and values.
@@ -49,7 +51,8 @@ export default class CoordinatesInputComponent extends Component {
         super(...arguments);
         this.setInitialMapCoordinates();
         this.setInitialValueFromPoint(value);
-        this.changeTileSource(darkMode ? 'dark' : 'light');
+        this.mapTheme = darkMode ? 'dark' : undefined;
+        registerThemedTileLayer(getOwner(this));
         this.zoom = zoom;
         this.zoomControl = zoomControl;
         this.disabled = disabled;
@@ -57,13 +60,6 @@ export default class CoordinatesInputComponent extends Component {
         if (typeof onInit === 'function') {
             onInit(this);
         }
-    }
-
-    // The only caller is the constructor, which passes 'dark' or 'light'.
-    changeTileSource(/* istanbul ignore next */ sourceUrl = null) {
-        const { theme, url } = leafletTileSource(sourceUrl);
-        this.mapTheme = theme;
-        this.tileSourceUrl = url;
     }
 
     /**
@@ -134,6 +130,19 @@ export default class CoordinatesInputComponent extends Component {
         if (fireCallback === true && typeof onChange === 'function') {
             onChange({ latitude: lat, longitude: lng });
         }
+    }
+
+    /** Keeps the fields' element, to report points that are not typed into them. */
+    @action registerInputs(element) {
+        this.inputsElement = element;
+    }
+
+    /**
+     * Tells the form around the fields that they changed, as typing in them does:
+     * a point picked on the map or looked up sets them without an event of their own.
+     */
+    notifyForm() {
+        this.inputsElement?.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     /**
@@ -229,6 +238,7 @@ export default class CoordinatesInputComponent extends Component {
         const { lat, lng } = geographicalCenter;
 
         this.updateCoordinates(lat, lng, { updateMap: false });
+        this.notifyForm();
         if (typeof onUpdatedFromMap === 'function') {
             onUpdatedFromMap({ latitude: lat, longitude: lng });
         }
@@ -250,6 +260,7 @@ export default class CoordinatesInputComponent extends Component {
             if (place) {
                 const [longitude, latitude] = place.location.coordinates;
                 this.updateCoordinates(latitude, longitude);
+                this.notifyForm();
 
                 if (typeof this.args.onGeocode === 'function') {
                     this.args.onGeocode(place);

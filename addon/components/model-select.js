@@ -130,6 +130,21 @@ export default class ModelSelectComponent extends Component {
      * @type {Action}
      */
 
+    /**
+     * What a new one is called ("customer"). With `@onCreateNew(term)` the list ends in a row
+     * that makes one, and Enter does when nothing matches what was typed.
+     *
+     * @argument createLabel
+     * @type {String}
+     */
+    get canCreateNew() {
+        return Boolean(this.args.createLabel) && typeof this.args.onCreateNew === 'function';
+    }
+
+    get noMatchesMessage() {
+        return this.args.noMatchesMessage ?? (this.canCreateNew ? `No ${this.args.createLabel} with this name` : undefined);
+    }
+
     @tracked _options;
     @tracked selectedModel;
 
@@ -368,6 +383,20 @@ export default class ModelSelectComponent extends Component {
         if (typeof onInput === 'function') {
             onInput(...arguments);
         }
+    }
+
+    @action onKeydown(select, event) {
+        const term = select.searchText.trim();
+        const isSearching = select.loading || this.searchModels.isRunning;
+
+        if (this.canCreateNew && event.key === 'Enter' && select.isOpen && term && !isSearching && !select.highlighted) {
+            event.preventDefault();
+            select.actions.close(event);
+            this.args.onCreateNew(term);
+            return false;
+        }
+
+        return this.args.onKeydown?.(select, event);
     }
 
     @action onClose() {

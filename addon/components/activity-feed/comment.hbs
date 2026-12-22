@@ -1,0 +1,23 @@
+<article class="fb-activity-comment {{if @isReply 'is-reply'}}" data-test-activity-comment ...attributes>
+    <span class="fb-activity-avatar" aria-hidden="true">{{this.initials}}</span>
+    <div class="fb-activity-comment-body">
+        <div class="fb-activity-comment-meta">
+            <strong data-test-activity-author>{{this.author}}</strong>
+            <time class="fb-activity-time">{{this.time}}</time>
+        </div>
+        <p class="fb-activity-bubble" data-test-activity-content>{{@comment.content}}</p>
+        {{#each @comment.replies as |reply|}}
+            <ActivityFeed::Comment @comment={{reply}} @isReply={{true}} @onDelete={{@onDelete}} />
+        {{/each}}
+        {{#if (or @onReply @comment.editable)}}
+            <div class="fb-activity-comment-actions">
+                {{#if @onReply}}
+                    <button type="button" class="fb-activity-link" data-test-activity-reply {{on "click" (fn @onReply @comment)}}>Reply</button>
+                {{/if}}
+                {{#if @comment.editable}}
+                    <button type="button" class="fb-activity-link is-danger" data-test-activity-delete {{on "click" (fn (or @onDelete (noop)) @comment)}}>Delete</button>
+                {{/if}}
+            </div>
+        {{/if}}
+    </div>
+</article>

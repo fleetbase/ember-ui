@@ -1,3 +1,9 @@
+/* The element a tooltip or popover hangs from its parent by: no box of its own, so an
+   icon button's gap does not open up after the icon for it. */
+.ember-attacher-anchor {
+    display: contents;
+}
+
 :root {
     --origins: bottom, top, right, left;
     --circle-origins: 0% 50%, 0% -50%, 50% 5%, -50% 5%;

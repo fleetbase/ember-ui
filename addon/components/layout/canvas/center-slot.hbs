@@ -1,0 +1,7 @@
+{{#if this.target}}
+    {{#in-element this.target insertBefore=null}}
+        {{yield}}
+    {{/in-element}}
+{{else}}
+    {{yield}}
+{{/if}}

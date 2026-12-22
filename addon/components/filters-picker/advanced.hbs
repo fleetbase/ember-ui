@@ -1,0 +1,63 @@
+<Sheet @title="Advanced filters" @width="lg" @onClose={{@onClose}} class="fb-filter-advanced-sheet">
+    <:body>
+        <div class="fb-filter-advanced">
+            <div class="fb-filter-advanced-match">
+                <span>Match</span>
+                <select class="form-select form-input-sm" aria-label="Match" disabled={{not @filters.supportsGroups}} {{on "change" (fn this.setMatch null)}}>
+                    <option value="all" selected={{eq this.draft.match "all"}}>all</option>
+                    <option value="any" selected={{eq this.draft.match "any"}}>any</option>
+                </select>
+                <span>of the following</span>
+            </div>
+            {{#each this.draft.items key="key" as |item index|}}
+                {{#if item.items}}
+                    <div class="fb-filter-group" data-group={{item.key}}>
+                        <div class="fb-filter-group-header">
+                            <span>Group · match</span>
+                            <select class="form-select form-input-sm" aria-label="Group match" {{on "change" (fn this.setMatch item.key)}}>
+                                <option value="any" selected={{eq item.match "any"}}>any</option>
+                                <option value="all" selected={{eq item.match "all"}}>all</option>
+                            </select>
+                            <button type="button" class="fb-filter-group-remove" aria-label="Remove group" {{on "click" (fn this.removeItem item.key)}}>
+                                <FaIcon @icon="xmark" />
+                            </button>
+                        </div>
+                        {{#each item.items key="key" as |row rowIndex|}}
+                            <FiltersPicker::ConditionRow
+                                @row={{row}}
+                                @filters={{@filters}}
+                                @joiner={{this.joinerFor rowIndex item.match}}
+                                @onChange={{fn this.updateRow row.key}}
+                                @onRemove={{fn this.removeItem row.key}}
+                            />
+                        {{/each}}
+                        <button type="button" class="fb-filter-advanced-add" {{on "click" (fn this.addCondition item.key)}}>+ Condition</button>
+                    </div>
+                {{else}}
+                    <FiltersPicker::ConditionRow
+                        @row={{item}}
+                        @filters={{@filters}}
+                        @joiner={{this.joinerFor index this.draft.match}}
+                        @onChange={{fn this.updateRow item.key}}
+                        @onRemove={{fn this.removeItem item.key}}
+                    />
+                {{/if}}
+            {{else}}
+                <p class="fb-filter-advanced-empty">No conditions yet.</p>
+            {{/each}}
+            <div class="fb-filter-advanced-buttons">
+                <button type="button" class="fb-filter-advanced-add" {{on "click" (fn this.addCondition null)}}>+ Condition</button>
+                <button type="button" class="fb-filter-advanced-add" disabled={{not @filters.supportsGroups}} {{on "click" this.addGroup}}>+ Group</button>
+            </div>
+            {{#unless @filters.supportsGroups}}
+                <p class="fb-filter-advanced-note">This table can only match all of its filters. Groups and “match any” need the server to read a filter tree.</p>
+            {{/unless}}
+        </div>
+    </:body>
+    <:footer as |sheet|>
+        <div class="fb-filter-advanced-footer">
+            <Button @text="Cancel" @size="sm" @onClick={{sheet.close}} class="fb-filter-advanced-cancel" />
+            <Button @type="primary" @size="sm" @text="Apply filters" @onClick={{this.apply}} class="fb-filter-advanced-apply" />
+        </div>
+    </:footer>
+</Sheet>

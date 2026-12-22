@@ -5,6 +5,7 @@ const MergeTrees = require('broccoli-merge-trees');
 const resolve = require('resolve');
 const path = require('path');
 const buildPostcssOptions = require('./lib/postcss-options');
+const lazyDateLocales = require('./lib/lazy-date-locales');
 
 // signature_pad's `exports` map hands CommonJS consumers a UMD build, and ember-auto-import
 // resolves through a CJS entry. Webpack's interop then double wraps that UMD so the default
@@ -27,7 +28,9 @@ module.exports = {
 
     options: {
         babel: {
-            plugins: [...coverageBabelPlugin()],
+            // An addon's own `import('x')` is only compiled for ember-auto-import with this plugin
+            // (its static imports need none): utils/lazy-libraries.
+            plugins: [require.resolve('ember-auto-import/babel-plugin'), ...coverageBabelPlugin()],
         },
         autoImport: {
             publicAssetsURL: '/assets',
@@ -53,14 +56,8 @@ module.exports = {
     treeForStyles: function () {
         // Only expose the app styles tree to the root application. Addon styles
         // are compiled separately by Ember's treeForAddon/compileStyles hooks.
-        let parent = this.parent;
-        while (parent) {
-            const isEngine = parent.lazyLoading === true || (parent.lazyLoading && parent.lazyLoading.enabled === true);
-            if (isEngine) {
-                // Parent is an engine - don't provide styles
-                return null;
-            }
-            parent = parent.parent;
+        if (this.isInsideLazyEngine()) {
+            return null;
         }
 
         // Parent is the root app - provide styles normally
@@ -73,16 +70,12 @@ module.exports = {
         const postcssOptions = buildPostcssOptions(this.project.targets && this.project.targets.browsers);
         this.options.postcssOptions = postcssOptions;
         this._super.included.apply(this, arguments);
+        lazyDateLocales(this);
 
         // Nested engine instances configure their own compiler above, but must
         // not overwrite host options or import the shared vendor assets again.
-        let parent = this.parent;
-        while (parent) {
-            const isEngine = parent.lazyLoading === true || (parent.lazyLoading && parent.lazyLoading.enabled === true);
-            if (isEngine) {
-                return;
-            }
-            parent = parent.parent;
+        if (this.isInsideLazyEngine()) {
+            return;
         }
 
         // Get Application Host (skips engines, finds root app)
@@ -115,11 +108,6 @@ module.exports = {
     treeForIntlTelInput: function () {
         const intlTelInputPath = path.dirname(require.resolve('intl-tel-input')).replace(/build\/js$/, '');
         const trees = [
-            new Funnel(`${intlTelInputPath}/build/js`, {
-                include: ['utils.js'],
-                destDir: 'assets/libphonenumber',
-                allowEmpty: true,
-            }),
             new Funnel(`${intlTelInputPath}/build/img`, {
                 destDir: 'img',
                 overwrite: false,
@@ -130,6 +118,18 @@ module.exports = {
                 allowEmpty: true,
             }),
         ];
+
+        // The phone input loads this from the console's /assets. A copy inside an engine is
+        // listed in its assets and downloaded with it, and never used.
+        if (!this.isInsideLazyEngine()) {
+            trees.unshift(
+                new Funnel(`${intlTelInputPath}/build/js`, {
+                    include: ['utils.js'],
+                    destDir: 'assets/libphonenumber',
+                    allowEmpty: true,
+                })
+            );
+        }
 
         return trees;
     },
@@ -146,6 +146,16 @@ module.exports = {
         const publicTree = this._super.treeForPublic.apply(this, arguments);
 
         return this.mergeWithPublicTree(publicTree);
+    },
+
+    isInsideLazyEngine() {
+        for (let parent = this.parent; parent; parent = parent.parent) {
+            if (parent.lazyLoading === true || (parent.lazyLoading && parent.lazyLoading.enabled === true)) {
+                return true;
+            }
+        }
+
+        return false;
     },
 
     pathBase(packageName) {

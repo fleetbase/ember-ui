@@ -1,6 +1,19 @@
 {{! template-lint-disable no-nested-interactive require-presentational-children }}
-<div class="tab-navigation {{@containerClass}}" data-style={{this.style}} data-size={{this.size}} {{did-update this.argsDidChange @activeTabId @tabs}}>
-    <div class="tab-list justify-between {{@tablistClass}}" role="tablist" {{did-insert this.registerTabList}} {{did-update this.tabsDidChange @tabs @activeTabId}}>
+<div
+    class="tab-navigation {{@containerClass}}"
+    data-style={{this.style}}
+    data-size={{this.size}}
+    data-orientation={{this.orientation}}
+    {{did-insert this.registerRoot}}
+    {{did-update this.argsDidChange @activeTabId @tabs}}
+>
+    <div
+        class="tab-list justify-between {{@tablistClass}}"
+        role="tablist"
+        aria-orientation={{this.orientation}}
+        {{did-insert this.registerTabList}}
+        {{did-update this.tabsDidChange @tabs @activeTabId}}
+    >
         <div class="tab-items flex flex-row items-center min-w-0 overflow-hidden" role="tablist">
             {{#if (has-block "title")}}
                 <div id="tab-navigation-title" class="tab-navigation-title {{@tabTitleWrapperClass}}" data-tab-navigation-title>
@@ -11,6 +24,9 @@
                 {{yield this to="tabs"}}
             {{else if @tabs}}
                 {{#each this.visibleTabs as |tab|}}
+                    {{#if (and this.isVertical tab.groupHeading)}}
+                        <span class="tab-group-heading" role="presentation" data-tab-group-heading>{{tab.groupHeading}}</span>
+                    {{/if}}
                     {{#if tab.route}}
                         {{#if tab.model}}
                             <LinkTo

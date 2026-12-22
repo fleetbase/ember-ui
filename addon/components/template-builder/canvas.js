@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
+import { interactLibrary } from '../../utils/lazy-libraries';
 
 /**
  * TemplateBuilderCanvasComponent
@@ -29,6 +30,9 @@ import { guidFor } from '@ember/object/internals';
  */
 export default class TemplateBuilderCanvasComponent extends Component {
     canvasId = `tb-canvas-${guidFor(this)}`;
+
+    /** What the elements are moved with, downloaded with the first of them: the canvas says so if that fails. */
+    interactLibrary = interactLibrary;
 
     // No local selection state. The canvas derives selectedUuid from
     // @selectedElement (owned by TemplateBuilderComponent) so that selections

@@ -1,0 +1,48 @@
+<div
+    class="fb-canvas
+        {{if this.isCenterStacked 'has-stacked-center'}}
+        {{if this.isCenterCompact 'has-compact-center'}}
+        {{if this.isSplit 'is-split'}}
+        {{if this.isDocsBeside 'is-split is-docs-beside'}}
+        {{if (and this.isSplit this.isMainFocused) 'is-main-focused'}}
+        {{if this.isMaximized 'is-split-maximized'}}
+        {{if this.splitClosing (concat 'is-split-closing-' this.splitClosing)}}
+        {{if this.isSettingsPage 'is-settings-page'}}
+        {{if this.isFocusMode 'is-focus-mode'}}"
+    data-theme={{@theme}}
+    style={{this.splitStyle}}
+    {{set-css-var "--fb-center-slot-width" this.centerWidthPx}}
+    ...attributes
+>
+    {{! Pages portal centred chrome (a view switch) here with Layout::Canvas::CenterSlot.
+        It comes before the content so it exists when the content renders. }}
+    <div class="fb-canvas-center-slot" data-canvas-layer="center" {{did-insert this.registerCenterSlot}}></div>
+    {{! The stage holds the page: its backdrop and content. In a split view (C2) it
+        stays whole, the map behind both windows; the page's window takes the left share. }}
+    <section class="fb-canvas-stage {{if (and this.isSplit this.isMainFocused) 'is-focused'}}" data-test-canvas-stage {{on "pointerdown" this.focusMain}} {{on "focusin" this.focusMain}}>
+        <div class="fb-canvas-backdrop" data-canvas-layer="backdrop">
+            {{#if (has-block "backdrop")}}
+                {{yield to="backdrop"}}
+            {{else if this.hasBackdrop}}
+                <Layout::Canvas::BackdropHost />
+            {{/if}}
+        </div>
+        <main class="fb-canvas-content" data-canvas-layer="content">
+            {{yield}}
+        </main>
+    </section>
+    {{#if this.isSettingsPage}}
+        <Layout::Canvas::SettingsBar />
+    {{/if}}
+    {{#if this.isSplit}}
+        <Layout::Canvas::Split @split={{this.split}} @workspace={{this.workspace}} @boot={{@splitBoot}} @centerSlot={{this.centerSlot}} />
+    {{else if this.isDocsBeside}}
+        <Layout::Canvas::DocsWindow />
+    {{/if}}
+    {{#if (has-block "chrome")}}
+        <div class="fb-canvas-chrome" data-canvas-layer="chrome">
+            {{yield to="chrome"}}
+            <Layout::Canvas::FocusMode />
+        </div>
+    {{/if}}
+</div>

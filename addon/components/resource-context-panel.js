@@ -5,6 +5,9 @@ import { task } from 'ember-concurrency';
 import { dasherize } from '@ember/string';
 import isModel from '@fleetbase/ember-core/utils/is-model';
 import getModelName from '@fleetbase/ember-core/utils/get-model-name';
+import { getOwner } from '@ember/application';
+import { shellState } from '../services/shell';
+import { activeLock } from '../utils/shell';
 
 /**
  * Component that integrates with the resource-context-panel service
@@ -32,6 +35,43 @@ export default class ResourceContextPanelComponent extends Component {
     };
 
     /**
+     * Map of overlay sizes to Sheet width presets, for the canvas layout.
+     * @type {Object}
+     */
+    sheetSizeMap = {
+        xxs: 'sm',
+        xs: 'md',
+        sm: 'md',
+        md: 'md',
+        lg: 'lg',
+        xl: 'lg',
+        fullscreen: 'lg',
+    };
+
+    /**
+     * `canvas` or `classic`: `@layout` when given, else the shell's (`shellState`).
+     * In the canvas layout each overlay renders as a Sheet stacked with spines,
+     * Escape is left to the sheets, and no click-catching backdrop is drawn (a
+     * sheet floats over the live map without blocking it).
+     * @type {String}
+     */
+    get layout() {
+        return this.args.layout ?? shellState.layout;
+    }
+
+    get isCanvas() {
+        return this.layout === 'canvas';
+    }
+
+    get eachKey() {
+        return this.isCanvas ? 'id' : '@identity';
+    }
+
+    get showDismissBackdrop() {
+        return !this.isCanvas && Boolean(this.activeOverlay?.dismissible);
+    }
+
+    /**
      * Map of overlay sizes to resizable settings.
      * @type {Object}
      */
@@ -50,7 +90,7 @@ export default class ResourceContextPanelComponent extends Component {
      * @type {OverlayDefinition|null}
      */
     get activeOverlay() {
-        return this.resourceContextPanel.getActive();
+        return activeLock(getOwner(this)) ? null : this.resourceContextPanel.getActive();
     }
 
     /**
@@ -58,6 +98,11 @@ export default class ResourceContextPanelComponent extends Component {
      * @type {Array}
      */
     get computedOverlays() {
+        // Records opened before the console was locked are put away with their pages.
+        if (activeLock(getOwner(this))) {
+            return [];
+        }
+
         return this.resourceContextPanel.overlays.map((overlay) => {
             const resource = this.findResource(overlay);
             return {
@@ -66,6 +111,8 @@ export default class ResourceContextPanelComponent extends Component {
                 model: resource,
                 title: overlay.title ?? resource?.name ?? resource?.displayName,
                 computedWidth: overlay.width ?? this.sizeMap[overlay.size] ?? this.sizeMap.sm,
+                computedSheetWidth: overlay.width ?? this.sheetSizeMap[overlay.size] ?? this.sheetSizeMap.sm,
+                canPark: this.resourceContextPanel.canPark(overlay),
                 computedResizable: this.resizableMap[overlay.size] !== undefined ? this.resizableMap[overlay.size] : true,
                 saveOptions: {
                     ...(overlay.saveOptions ?? {}),
@@ -136,6 +183,32 @@ export default class ResourceContextPanelComponent extends Component {
     }
 
     /**
+     * Brings a stacked overlay to the front (a sheet's spine was clicked).
+     *
+     * @method bringToFront
+     * @param {String} id - The overlay ID
+     * @action
+     */
+    @action bringToFront(id) {
+        this.resourceContextPanel.bringToFront(id);
+    }
+
+    /**
+     * Parks an overlay: on the workspace tab when there are workspaces, else
+     * in the service's `parked` (see the service's `parkSheet()`).
+     *
+     * @method parkOverlay
+     * @param {String} id - The overlay ID
+     * @action
+     */
+    // Unreachable today: a canvas sheet's own ▁ (sheetControls.park, from canParkSheet — the same
+    // canPark) wins over @onPark, and the classic panel draws no ▁. Kept for a layout that passes it on.
+    /* istanbul ignore next */
+    @action parkOverlay(id) {
+        this.resourceContextPanel.parkSheet(id);
+    }
+
+    /**
      * Closes the active overlay.
      *
      * @method closeActiveOverlay
@@ -187,7 +260,8 @@ export default class ResourceContextPanelComponent extends Component {
      * @action
      */
     @action handleKeydown(event) {
-        if (event.key === 'Escape') {
+        // In the canvas layout the top Sheet handles Escape (see the sheet-stack service).
+        if (event.key === 'Escape' && !this.isCanvas) {
             const activeOverlay = this.resourceContextPanel.getActive();
             if (activeOverlay && activeOverlay.dismissible) {
                 this.closeActiveOverlay();

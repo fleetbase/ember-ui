@@ -1,0 +1,107 @@
+/**
+ * Layout::ViewSwitch: the floating segmented pill, top-centre over the canvas
+ * (C2_Table, J1). It lives in the chrome layer, which passes the pointer
+ * through everywhere but on the pill itself.
+ */
+
+.fb-view-switch {
+    position: absolute;
+    top: var(--fb-view-switch-top, 12px);
+    left: 50%;
+    display: flex;
+    height: 44px;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border-radius: var(--fb-radius-chrome);
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.fb-view-switch-views {
+    display: flex;
+    gap: 2px;
+}
+
+.fb-view-switch-option,
+.fb-view-switch-primary {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-view-switch-option {
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.fb-view-switch-option:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-view-switch-option.is-selected {
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 600;
+}
+
+.fb-view-switch-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+
+.fb-view-switch-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background-color: var(--fb-border);
+}
+
+.fb-view-switch-primary {
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    font-weight: 600;
+}
+
+.fb-view-switch-primary:hover {
+    background-color: var(--fb-primary-hover);
+}
+
+.fb-view-switch :focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+/* In a split view (C2) one view switch sits in the top row: the focused window's, which
+   it names. The main window's page renders into the centre slot itself; the right pane's
+   page into its place there (.fb-split-pane-switch). */
+.fb-canvas.is-split.is-main-focused > .fb-canvas-center-slot > .fb-split-pane-switch,
+.fb-canvas.is-split:not(.is-main-focused) > .fb-canvas-center-slot > :not(.fb-split-pane-switch) {
+    display: none;
+}
+
+.fb-canvas.is-split > .fb-canvas-center-slot > .fb-split-pane-switch:empty {
+    display: none;
+}
+
+.fb-canvas.is-split > .fb-canvas-center-slot > .fb-split-pane-switch .fb-view-switch::before {
+    content: 'RIGHT PANE';
+}
+
+.fb-canvas.is-split > .fb-canvas-center-slot .fb-view-switch::before {
+    content: 'LEFT PANE';
+    padding: 0 6px;
+    color: var(--fb-split-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}

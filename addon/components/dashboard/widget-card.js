@@ -42,15 +42,15 @@ export default class DashboardWidgetCardComponent extends Component {
         switch (category) {
             case 'kpi tiles':
             case 'kpi':
-                return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                return 'bg-ok-subtle text-ok';
             case 'analytics':
-                return 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300';
+                return 'bg-info-subtle text-info';
             case 'maps':
                 return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300';
             case 'legacy':
-                return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
+                return 'bg-warn-subtle text-warn';
             default:
-                return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300';
+                return 'bg-subtle text-muted';
         }
     }
 }

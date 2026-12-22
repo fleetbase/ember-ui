@@ -1,11 +1,12 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, settled, find } from '@ember/test-helpers';
+import { render, settled, find, click } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
 import ExtensionComponent from '@fleetbase/ember-core/contracts/extension-component';
+import LazyEngineComponent from '@fleetbase/ember-ui/components/lazy-engine-component';
 
 class WidgetComponent extends Component {}
 setComponentTemplate(hbs`<span class="engine-widget">Loaded {{@params.label}}</span>`, WidgetComponent);
@@ -142,6 +143,98 @@ module('Integration | Component | lazy-engine-component', function (hooks) {
 
             assert.deepEqual(loadedEngines, ['@fleetbase/fleetops-engine']);
             assert.dom('.engine-widget').hasText('Loaded shorthand');
+        });
+    });
+
+    module('engines that fail to download', function (hooks) {
+        let delays;
+        let attempts;
+        let failures;
+        let retried;
+
+        hooks.beforeEach(function () {
+            delays = LazyEngineComponent.retryDelays;
+            LazyEngineComponent.retryDelays = [0, 0];
+            attempts = 0;
+            retried = 0;
+            failures = 0;
+            this.owner.unregister('service:universe/extension-manager');
+            this.owner.register(
+                'service:universe/extension-manager',
+                class extends Service {
+                    ensureEngineLoaded() {
+                        attempts++;
+                        if (attempts <= failures) {
+                            const error = new Error('bundle failed');
+                            error.retryLoad = () => {
+                                retried++;
+                                return Promise.resolve();
+                            };
+                            return Promise.reject(error);
+                        }
+                        return Promise.resolve(engineInstance);
+                    }
+                }
+            );
+            this.set('component', new ExtensionComponent('@fleetbase/fleetops-engine', 'components/engine-widget'));
+            engineInstance.register('component:engine-widget', WidgetComponent);
+        });
+
+        hooks.afterEach(function () {
+            LazyEngineComponent.retryDelays = delays;
+        });
+
+        test('a download that fails once is tried again, evicting the failed files first', async function (assert) {
+            failures = 1;
+
+            await render(TEMPLATE);
+
+            assert.strictEqual(attempts, 2, 'the engine is loaded a second time');
+            assert.strictEqual(retried, 1, "the error's retryLoad evicts the failed files");
+            assert.dom('.engine-widget').exists('the component renders after the retry');
+            assert.dom('.lazy-engine-component-failed').doesNotExist();
+        });
+
+        test('a download that keeps failing offers Retry, which loads it again', async function (assert) {
+            failures = 3;
+
+            await render(TEMPLATE);
+
+            assert.strictEqual(attempts, 3, 'it gives up after the automatic retries');
+            assert.dom('.engine-widget').doesNotExist();
+            assert.dom('.lazy-engine-component-failed').exists('the failure is shown');
+
+            await click('.lazy-engine-component-failed button');
+
+            assert.strictEqual(attempts, 4, 'Retry loads the engine again');
+            assert.dom('.engine-widget').exists('the component renders');
+            assert.dom('.lazy-engine-component-failed').doesNotExist('the failure is cleared');
+        });
+
+        test('an error without retryLoad, or whose retryLoad fails, is still tried again', async function (assert) {
+            this.owner.unregister('service:universe/extension-manager');
+            this.owner.register(
+                'service:universe/extension-manager',
+                class extends Service {
+                    ensureEngineLoaded() {
+                        attempts++;
+                        if (attempts === 1) {
+                            return Promise.reject(new Error('no retryLoad'));
+                        }
+                        if (attempts === 2) {
+                            const error = new Error('retryLoad fails too');
+                            error.retryLoad = () => Promise.reject(new Error('still offline'));
+                            return Promise.reject(error);
+                        }
+                        return Promise.resolve(engineInstance);
+                    }
+                }
+            );
+
+            await render(TEMPLATE);
+
+            assert.strictEqual(attempts, 3, 'each failure is followed by another attempt');
+            assert.dom('.engine-widget').exists();
         });
     });
 

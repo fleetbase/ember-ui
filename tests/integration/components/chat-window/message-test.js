@@ -54,6 +54,18 @@ module('Integration | Component | chat-window/message', function (hooks) {
         assert.dom('.chat-message-content-bubble').hasText('Arrived at the loading dock');
         assert.dom('.chat-message-created-at').hasText('5 minutes ago');
         assert.dom('.chat-message-receipt').containsText('Test User', 'read receipts list the reader');
+        assert.dom('.chat-message-container').doesNotHaveClass('is-mine', 'someone else’s message');
+        assert.dom('.chat-message-content-bubble').doesNotHaveClass('sender-bubble');
+    });
+
+    test('an attachment with no text has no empty text bubble', async function (assert) {
+        this.set('record', createMessage({ content: '', attachments: [{ filename: 'pod.pdf', url: '/pod.pdf', isImage: false, download: () => {} }] }));
+
+        await render(hbs`<ChatWindow::Message @record={{this.record}} />`);
+
+        assert.dom('.chat-message-attachments-container .chat-attachment-container').exists({ count: 1 });
+        assert.dom('.chat-message-content-bubble').doesNotExist();
+        assert.dom('.chat-message-container').doesNotHaveClass('is-mine', 'without a participant nothing is mine');
     });
 
     test('it renders attachments when the message has them', async function (assert) {
@@ -114,5 +126,7 @@ module('Integration | Component | chat-window/message', function (hooks) {
             this.store.calls.some((call) => call.method === 'createRecord'),
             'no receipt is created when the viewer is the sender'
         );
+        assert.dom('.chat-message-container').hasClass('is-mine', 'the viewer’s own message');
+        assert.dom('.chat-message-content-bubble').hasClass('sender-bubble');
     });
 });

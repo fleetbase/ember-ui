@@ -1,0 +1,27 @@
+{{! A table page as a window draws it, full bleed: its controls row, its filter row and its rows, at their real heights. }}
+<div class="ui-skeleton-window-table {{@class}}" role="status" aria-busy="true" aria-live="polite" data-skeleton-view="window-table" ...attributes>
+    <span class="ui-skeleton-sr-only">
+        {{#if @label}}
+            {{@label}}
+        {{else}}
+            {{t "common.loading"}}
+        {{/if}}
+    </span>
+    <div class="ui-skeleton-window-table-controls" aria-hidden="true">
+        <Skeleton @variant="button" @width="7.5rem" class="is-control" />
+        <span class="ui-skeleton-window-table-spacer"></span>
+        <Skeleton @variant="button" @width="16rem" class="is-control is-search" />
+        <Skeleton @variant="button" @width="30px" class="is-control" />
+        <Skeleton @variant="button" @width="30px" class="is-control" />
+        <Skeleton @variant="button" @width="30px" class="is-control" />
+        <Skeleton @variant="button" @width="4.5rem" class="is-control is-primary" />
+        <Skeleton @variant="button" @width="5rem" class="is-control" />
+    </div>
+    <div class="ui-skeleton-window-table-filters" aria-hidden="true">
+        <Skeleton @variant="button" @width="4.5rem" class="is-control is-dashed" />
+        <Skeleton @variant="button" @width="9rem" class="is-control" />
+        <span class="ui-skeleton-window-table-spacer"></span>
+        <Skeleton @variant="text" @width="3.5rem" />
+    </div>
+    <Skeleton::Table @rows={{or @rows 16}} @columns={{or @columns 6}} @checkbox={{true}} class="ui-skeleton-window-table-grid" />
+</div>

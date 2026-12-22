@@ -1,0 +1,90 @@
+{{! template-lint-disable no-invalid-interactive }}
+<div
+    class="fb-jobs-panel"
+    role="dialog"
+    aria-label={{or @title "Jobs"}}
+    data-test-jobs-panel
+    {{on "keydown" this.onKeydown}}
+    {{did-insert this.setup}}
+    {{will-destroy this.teardown}}
+    ...attributes
+>
+    <div class="fb-jobs-panel-head">
+        <strong class="fb-jobs-panel-title">{{or @title "Jobs"}}</strong>
+        <span class="fb-jobs-panel-count" data-test-jobs-panel-count>{{this.jobs.length}}</span>
+        {{#if @note}}
+            <span class="fb-jobs-panel-note">{{@note}}</span>
+        {{/if}}
+    </div>
+    <ul class="fb-jobs-panel-list">
+        {{#each this.jobs key="id" as |entry|}}
+            <li class="fb-jobs-panel-job is-{{entry.status}}" data-test-jobs-panel-job={{entry.id}}>
+                <div class="fb-jobs-panel-row">
+                    {{#if entry.icon.url}}
+                        <img class="fb-jobs-panel-icon" src={{entry.icon.url}} alt="" />
+                    {{else if entry.icon}}
+                        <span class="fb-jobs-panel-icon" style={{entry.iconStyle}} aria-hidden="true">{{entry.icon.letter}}</span>
+                    {{/if}}
+                    <div class="fb-jobs-panel-text">
+                        <strong class="fb-jobs-panel-job-title">{{entry.title}}</strong>
+                        {{#if entry.detail}}
+                            <span class="fb-jobs-panel-detail">{{entry.detail}}</span>
+                        {{/if}}
+                    </div>
+                    {{#if entry.hasProgress}}
+                        <strong class="fb-jobs-panel-percent">{{entry.percent}}%</strong>
+                    {{/if}}
+                    {{#if entry.canSelect}}
+                        <button
+                            type="button"
+                            class="fb-jobs-panel-open"
+                            aria-label="Show {{entry.title}}"
+                            title="Show"
+                            data-test-jobs-panel-open
+                            {{on "click" (fn this.select entry)}}
+                        ><FaIcon @icon="arrow-up-right-from-square" @size="xs" aria-hidden="true" /></button>
+                    {{/if}}
+                </div>
+                {{#if entry.hasProgress}}
+                    <span class="fb-jobs-panel-bar" role="progressbar" aria-label={{entry.title}} aria-valuemin="0" aria-valuemax="100" aria-valuenow={{entry.percent}}><span
+                            class="fb-jobs-panel-fill"
+                            style={{entry.barStyle}}
+                        ></span></span>
+                {{/if}}
+                {{#if entry.steps.length}}
+                    <ol class="fb-jobs-panel-steps">
+                        {{#each entry.steps as |step|}}
+                            <li class="fb-jobs-panel-step is-{{step.state}}" aria-current={{if (eq step.state "current") "step"}}>
+                                <span class="fb-jobs-panel-dot" aria-hidden="true">
+                                    {{#if (eq step.state "done")}}
+                                        <FaIcon @icon="check" @size="xs" />
+                                    {{else if (eq step.state "failed")}}
+                                        <FaIcon @icon="xmark" @size="xs" />
+                                    {{else}}
+                                        {{step.number}}
+                                    {{/if}}
+                                </span>
+                                <span class="fb-jobs-panel-step-label">{{step.label}}</span>
+                            </li>
+                        {{/each}}
+                    </ol>
+                {{/if}}
+                {{#if entry.actions.length}}
+                    <div class="fb-jobs-panel-actions">
+                        {{#each entry.actions as |item|}}
+                            <button
+                                type="button"
+                                class="fb-jobs-panel-action is-{{item.kind}} {{if (eq item.align 'end') 'is-end'}}"
+                                data-test-jobs-panel-action={{item.label}}
+                                {{on "click" (fn this.run item entry)}}
+                            >
+                                {{#if item.icon}}<FaIcon @icon={{item.icon}} @size="xs" aria-hidden="true" />{{/if}}
+                                {{item.label}}
+                            </button>
+                        {{/each}}
+                    </div>
+                {{/if}}
+            </li>
+        {{/each}}
+    </ul>
+</div>

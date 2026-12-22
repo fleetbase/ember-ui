@@ -1,0 +1,92 @@
+<nav
+    id={{this.id}}
+    class={{this.dockClass}}
+    aria-label="Modules"
+    {{on "pointerenter" this.onDockEnter}}
+    {{on "pointerleave" this.onDockLeave}}
+    {{on "pointerdown" this.hideTooltip}}
+    {{on "focusin" this.onDockFocusIn}}
+    {{on "focusout" this.onDockFocusOut}}
+    ...attributes
+>
+    <ul class="fb-dock-items" {{on "keydown" this.onKeydown}}>
+        {{#each this.entries key="id" as |entry|}}
+            <li class="fb-dock-slot">
+                <Layout::Dock::Item
+                    @entry={{entry}}
+                    @active={{entry.isActive}}
+                    @expanded={{and this.isFlyoutOpen (eq this.flyoutEntry.id entry.id)}}
+                    @tabbable={{eq this.tabbableId entry.id}}
+                    @tooltipId={{if (eq this.tooltipId entry.id) this.tooltipElementId}}
+                    @showBadge={{this.dockPreferences.showBadges}}
+                    @onActivate={{this.activate}}
+                    @onPointerEnter={{this.onPointerEnter}}
+                    @onPointerLeave={{this.onPointerLeave}}
+                    @onFocus={{this.onFocus}}
+                    @onBlur={{this.onBlur}}
+                />
+            </li>
+        {{/each}}
+        <li class="fb-dock-separator" aria-hidden="true"></li>
+        <li class="fb-dock-slot">
+            <button
+                type="button"
+                class="fb-dock-item fb-dock-all-apps"
+                data-dock-item="__all-apps"
+                aria-label="All apps"
+                aria-haspopup="dialog"
+                aria-expanded={{if this.isAppsOpen "true" "false"}}
+                tabindex={{if this.tabbableId "-1" "0"}}
+                {{on "click" this.toggleApps}}
+            >
+                <FaIcon @icon="grip" aria-hidden="true" />
+            </button>
+        </li>
+    </ul>
+    {{#if this.tooltipEntry}}
+        <Layout::Dock::Tooltip @id={{this.tooltipElementId}} @entry={{this.tooltipEntry}} @anchor={{this.tooltipAnchor}} @side={{this.tooltipSide}} />
+    {{/if}}
+</nav>
+{{#if this.isAutoHide}}
+    {{! Auto-hide: the strip along the dock's edge (the gap beside it) that brings it back and holds it. }}
+    <div
+        id={{this.edgeElementId}}
+        class="fb-dock-edge is-{{this.dockPreferences.position}}"
+        aria-hidden="true"
+        {{on "pointerenter" this.onEdgeEnter}}
+        {{on "pointerleave" this.onEdgeLeave}}
+    ></div>
+{{/if}}
+{{#if this.showsSettingsRail}}
+    <Layout::Dock::SettingsRail
+        @entry={{this.settings.entry}}
+        @pages={{this.settings.pages}}
+        @isCovered={{this.coversSettingsRail}}
+        @onShowModule={{if this.activeEntry (fn this.openFlyout this.activeEntry)}}
+    />
+{{/if}}
+<Layout::Dock::Flyout
+    @entry={{this.flyoutEntry}}
+    @open={{this.isFlyoutOpen}}
+    @pinned={{this.isPinned}}
+    @collapsed={{this.isFlyoutCollapsed}}
+    @railCollapsed={{this.isRailCollapsed}}
+    @showsAdapter={{this.showsAdapter}}
+    @onClose={{this.closeFlyout}}
+    @onTogglePin={{this.togglePin}}
+    @onToggleCollapsed={{this.toggleFlyoutCollapsed}}
+/>
+{{#if this.isAppsOpen}}
+    <Layout::Dock::Apps
+        @entries={{this.entries}}
+        @moreEntries={{this.moreEntries}}
+        @position={{this.dockPreferences.position}}
+        @onOpen={{this.openApp}}
+        @customizing={{this.isCustomizerOpen}}
+        @onCustomize={{this.openCustomizer}}
+        @onClose={{this.closeApps}}
+    />
+{{/if}}
+{{#if this.isCustomizerOpen}}
+    <Layout::DockCustomizer @roles={{@roles}} @position={{this.dockPreferences.position}} @onClose={{this.closeCustomizer}} />
+{{/if}}

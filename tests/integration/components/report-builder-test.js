@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, findAll, find } from '@ember/test-helpers';
+import { render, click, findAll, find, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 const SCHEMA = {
@@ -185,6 +185,22 @@ module('Integration | Component | report-builder', function (hooks) {
 
             assert.dom('.next-table-wrapper tbody td').hasText('ord_9');
             assert.strictEqual(this.report.filled.length, 1, 'the result is written back to the record');
+        });
+
+        test('⌘⏎ / Ctrl+⏎ runs the report; Enter alone does not (F1)', async function (assert) {
+            fetch.responses['reports/execute-query'] = { columns: [], data: [], meta: {} };
+            await render(hbs`<ReportBuilder @report={{this.report}} />`);
+            const runs = () => fetch.calls.filter((entry) => entry.args[0] === 'reports/execute-query').length;
+
+            assert.dom('.form-wrapper').containsText('Execute · ');
+            await triggerKeyEvent('.form-wrapper', 'keydown', 'Enter');
+            assert.strictEqual(runs(), 0, 'plain Enter is left to the fields');
+            await triggerKeyEvent('.form-wrapper', 'keydown', 'Enter', { metaKey: true });
+            assert.strictEqual(runs(), 1);
+            await triggerKeyEvent('.form-wrapper', 'keydown', 'Enter', { ctrlKey: true });
+            assert.strictEqual(runs(), 2);
+            await triggerKeyEvent('.form-wrapper', 'keydown', 'A', { metaKey: true });
+            assert.strictEqual(runs(), 2, 'other keys do nothing');
         });
 
         test('a validation failure is surfaced as errors and warnings', async function (assert) {

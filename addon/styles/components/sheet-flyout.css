@@ -1,0 +1,132 @@
+/**
+ * SheetFlyout: a panel beside a sheet. Its box is set from the sheet's, in viewport px.
+ */
+.fb-flyout {
+    position: fixed;
+    top: var(--fb-flyout-top);
+    left: var(--fb-flyout-left);
+    z-index: calc(var(--fb-z-sheet) + 6);
+    display: flex;
+    width: var(--fb-flyout-width);
+    height: var(--fb-flyout-height);
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 14px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    pointer-events: auto;
+    animation: fb-flyout-in 160ms ease-out;
+}
+
+.fb-flyout:focus {
+    outline: none;
+}
+
+.fb-flyout.is-over {
+    z-index: calc(var(--fb-z-sheet) + 8);
+    border-radius: 18px;
+}
+
+.fb-flyout.is-away {
+    visibility: hidden;
+}
+
+.fb-flyout.is-popped {
+    z-index: calc(var(--fb-z-sheet) + 7);
+    min-width: 320px;
+    max-width: 92vw;
+    min-height: 220px;
+    max-height: 92vh;
+    resize: both;
+}
+
+.fb-flyout-header {
+    display: flex;
+    min-height: 50px;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-flyout.is-over .fb-flyout-header {
+    padding-left: 8px;
+}
+
+.fb-flyout.is-popped .fb-flyout-header {
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+}
+
+.fb-flyout .fb-flyout-title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-flyout-spacer {
+    flex: 1;
+}
+
+.fb-flyout-button {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--fb-muted);
+}
+
+.fb-flyout-button:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-flyout-button:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fb-flyout-body {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+}
+
+.fb-flyout-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 10px 14px;
+    border-top: 1px solid var(--fb-border);
+}
+
+@keyframes fb-flyout-in {
+    from {
+        opacity: 0;
+        transform: translateX(10px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-flyout {
+        animation: none;
+    }
+}

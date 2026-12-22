@@ -1,0 +1,34 @@
+{{! K10 "no results": the filters that left the table empty, each removable, and a way out. }}
+<div class="next-table-empty-state next-table-no-results" ...attributes>
+    <div class="next-table-empty-state-icon">
+        <FaIcon @icon="search" />
+    </div>
+    <div class="next-table-empty-state-title">{{or @title "No records match these filters"}}</div>
+    <ul class="next-table-no-results-filters" aria-label="Active filters">
+        {{#each @filters.items as |item|}}
+            <li class="fb-filter-chip is-small">
+                <span class="fb-filter-chip-field">{{item.label}}</span>
+                <span class="fb-filter-chip-operator">{{item.operatorLabel}}</span>
+                <span class="fb-filter-chip-value">{{item.summary}}</span>
+                <button type="button" class="fb-filter-chip-remove" aria-label="Remove {{item.label}} filter" {{on "click" (fn (or @filters.onRemove (noop)) item.id)}}>
+                    <FaIcon @icon="xmark" />
+                </button>
+            </li>
+        {{/each}}
+    </ul>
+    {{#if @suggested}}
+        <p class="next-table-empty-state-description">Removing <strong>{{@suggested.label}}</strong> may bring records back.</p>
+    {{/if}}
+    <div class="next-table-empty-state-actions">
+        <Button @text="Clear all" @size="sm" @onClick={{@filters.onClear}} class="next-table-no-results-clear" />
+        {{#if @suggested}}
+            <Button
+                @type="primary"
+                @size="sm"
+                @text={{concat "Remove “" @suggested.label "”"}}
+                @onClick={{fn (or @filters.onRemove (noop)) @suggested.id}}
+                class="next-table-no-results-remove"
+            />
+        {{/if}}
+    </div>
+</div>

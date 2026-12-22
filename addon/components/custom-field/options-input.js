@@ -48,6 +48,11 @@ export default class CustomFieldOptionsInputComponent extends Component {
         this._options = options;
     }
 
+    /** How many options there are (`options` is keyed by index, so it has no length). */
+    get count() {
+        return Object.keys(this.options).length;
+    }
+
     /**
      * Adds a new option to the options object.
      */

@@ -11,16 +11,6 @@ export default class DocsPanelComponent extends Component {
     }
 
     @action
-    markIframeFailed() {
-        this.docsPanel.markIframeFailed();
-    }
-
-    @action
-    markIframeLoaded() {
-        this.docsPanel.markIframeLoaded();
-    }
-
-    @action
     openExternal() {
         this.docsPanel.openExternal();
     }

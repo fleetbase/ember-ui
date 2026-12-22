@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, findAll, find } from '@ember/test-helpers';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 import { hbs } from 'ember-cli-htmlbars';
 
 module('Integration | Component | layout/resource/tabular', function (hooks) {
@@ -84,6 +85,38 @@ module('Integration | Component | layout/resource/tabular', function (hooks) {
 
             await render(hbs`<Layout::Resource::Tabular @title="Drivers" @data={{this.rows}} @columns={{this.columns}} @pagination={{false}} />`);
             assert.dom('#fleetbase-pagination').doesNotExist('an explicit false switches the pager off');
+        });
+
+        test('in the canvas layout with a taskbar pager, the pagination moves to the taskbar', async function (assert) {
+            shellState.explicitLayout = 'canvas';
+            this.rows.meta = { current_page: 1, last_page: 4, from: 1, to: 14, total: 57 };
+            this.pages = [];
+            this.onPageChange = (page) => this.pages.push(page);
+            await render(hbs`<Taskbar::Pager /><Layout::Resource::Tabular @title="Drivers" @data={{this.rows}} @columns={{this.columns}} @onPageChange={{this.onPageChange}} />`);
+
+            assert.dom('.next-table-wrapper #fleetbase-pagination').doesNotExist('no pagination inside the card');
+            assert.dom('.next-table-wrapper').doesNotHaveClass('has-floating-pagination');
+            assert.dom('.fb-taskbar-pager-range').hasText('1–14 of 57');
+            await click('[aria-label="Next page"]');
+            assert.deepEqual(this.pages, [2]);
+        });
+
+        test('it keeps pagination in the card without a taskbar pager, in classic, when asked, or when switched off', async function (assert) {
+            await render(hbs`<Taskbar::Pager /><Layout::Resource::Tabular @title="Drivers" @data={{this.rows}} @columns={{this.columns}} />`);
+            assert.dom('#fleetbase-pagination').exists('classic layout');
+            assert.dom('.fb-taskbar-pager').doesNotExist();
+
+            shellState.explicitLayout = 'canvas';
+            await render(TABLE);
+            assert.dom('#fleetbase-pagination').exists('no pager mounted');
+
+            await render(hbs`<Taskbar::Pager /><Layout::Resource::Tabular @title="Drivers" @data={{this.rows}} @columns={{this.columns}} @paginationInCard={{true}} />`);
+            assert.dom('#fleetbase-pagination').exists('@paginationInCard');
+            assert.dom('.fb-taskbar-pager').doesNotExist();
+
+            await render(hbs`<Taskbar::Pager /><Layout::Resource::Tabular @title="Drivers" @data={{this.rows}} @columns={{this.columns}} @pagination={{false}} />`);
+            assert.dom('#fleetbase-pagination').doesNotExist();
+            assert.dom('.fb-taskbar-pager').doesNotExist('switched off is off everywhere');
         });
 
         test('plain array data with no meta renders without crashing the pager', async function (assert) {

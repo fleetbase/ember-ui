@@ -1,7 +1,7 @@
-<div class="grid grid-cols-2 gap-2 coordinates-input" ...attributes>
-    {{!-- One-way inputs with explicit handlers. As two-way <Input @value=…> these updated the
+<div class="grid grid-cols-2 gap-2 coordinates-input" {{did-insert this.registerInputs}} ...attributes>
+    {{! One-way inputs with explicit handlers. As two-way <Input @value=…> these updated the
         component's own tracked properties but never called updateCoordinates, so typing a
-        coordinate by hand notified nobody — only the map picker and the geocoder worked. --}}
+        coordinate by hand notified nobody — only the map picker and the geocoder worked. }}
     <input
         type="text"
         class="w-full form-input"
@@ -39,7 +39,7 @@
                     @doubleClickZoom={{false}}
                     as |layers|
                 >
-                    <layers.tile @url={{this.tileSourceUrl}} @attribution={{this.tileAttribution}} />
+                    <layers.themed-tile @source={{@tileSource}} @theme={{or this.mapTheme @mapTheme}} />
                 </LeafletMap>
                 <div class="coordinates-input-zoom-controls {{@zoomControlClass}}">
                     <div class="coordinates-input-zoom-controls-container {{@zoomControlContainerClass}}">

@@ -352,6 +352,11 @@ label.required:after {
     min-width: 20rem;
 }
 
+/* Opened on the page rather than in the field, so a narrow panel is not pushed sideways by it. */
+.currency-select-dropdown.ember-basic-dropdown-content {
+    min-width: 20rem;
+}
+
 .country-selector .ember-power-select-search-input,
 .money-input-currency-selector .ember-power-select-search-input,
 .ui-money-input .ember-basic-dropdown > .ember-basic-dropdown-trigger .ember-power-select-search-input,

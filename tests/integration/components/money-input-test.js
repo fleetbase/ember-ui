@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, settled, triggerEvent, find } from '@ember/test-helpers';
+import { render, settled, triggerEvent, find, fillIn } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { selectChoose } from 'ember-power-select/test-support';
 import Service from '@ember/service';
@@ -115,6 +115,15 @@ module('Integration | Component | money-input', function (hooks) {
             await render(TEMPLATE);
 
             assert.true(input().value.includes('1,500'), 'yen is not divided by one hundred');
+        });
+
+        test('an empty field shows a zero as the currency writes it', async function (assert) {
+            await render(hbs`<MoneyInput @currency="USD" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0.00');
+            await render(hbs`<MoneyInput @currency="JPY" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0', 'no decimals');
+            await render(hbs`<MoneyInput @currency="XOF" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0', 'a separator, but no decimals shown');
         });
 
         test('a missing value renders zero', async function (assert) {
@@ -238,7 +247,52 @@ module('Integration | Component | money-input', function (hooks) {
             await render(TEMPLATE);
             await editTo('1200');
 
-            assert.deepEqual(changes, ['1200'], 'yen has no subunit, so the raw value is stored');
+            assert.deepEqual(changes, [1200], 'yen has no subunit, so the whole amount is stored, as a number');
+        });
+
+        test('an edit never writes the formatted text into the bound value', async function (assert) {
+            this.set('currency', 'USD');
+            this.set('value', 100);
+
+            await render(TEMPLATE);
+            await fillIn(input(), '$30.00');
+
+            assert.strictEqual(this.value, 100, 'only @onChange reports an amount: typing does not write "$30.00" back');
+        });
+
+        test('a value set from outside is shown', async function (assert) {
+            this.set('currency', 'USD');
+            this.set('value', 100);
+
+            await render(TEMPLATE);
+            this.set('value', 4250);
+            await settled();
+
+            assert.strictEqual(input().value, '$42.50');
+        });
+
+        test('a @value that is the amount already shown leaves the field alone', async function (assert) {
+            this.set('currency', 'USD');
+            this.set('value', 1234);
+
+            await render(TEMPLATE);
+            // The echo of an edit: the consumer stores what was reported and hands it back.
+            this.set('value', '1234');
+            await settled();
+
+            assert.strictEqual(input().value, '$12.34');
+        });
+
+        test('a raw value that is not a number is stored as zero', async function (assert) {
+            const changes = [];
+            this.set('currency', 'USD');
+            this.set('value', 100);
+            this.set('onChange', (stored) => changes.push(stored));
+
+            await render(TEMPLATE);
+            await editTo(undefined);
+
+            assert.deepEqual(changes, [0]);
         });
 
         test('an edit is safe with no onChange handler', async function (assert) {

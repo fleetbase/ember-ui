@@ -228,7 +228,18 @@ body[data-theme='dark'] .filter-row .filter-row-body {
 
 .ember-basic-dropdown-content,
 #ember-basic-dropdown-wormhole .ember-basic-dropdown-content {
-    z-index: 9999;
+    z-index: var(--fb-z-modal-popover);
+}
+
+/* A popover of the page itself (filter bar, column menu, chrome flyouts) sits
+   below the modal scrim (B4); see the layer tokens in tokens.css. */
+.ember-basic-dropdown-content.fb-popover,
+#ember-basic-dropdown-wormhole .ember-basic-dropdown-content.fb-popover {
+    z-index: var(--fb-z-popover);
+}
+
+body .ember-cli-notifications-notification__container {
+    z-index: var(--fb-z-toast);
 }
 
 .datum-row {

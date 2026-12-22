@@ -15,7 +15,7 @@
             {{#if this.isResizable}}
                 <div class="gutter" {{did-insert (fn this.setupNode "gutter")}} {{on "mousedown" this.startResize}}>
                     {{#if @notchEnabled}}
-                        <div class="notch" {{on "dblclick" this.toggleMinimize}}>
+                        <div class="notch" {{on "dblclick" this.toggleByHandle}}>
                             <span class="bar"></span>
                             <span class="bar"></span>
                             <span class="bar"></span>

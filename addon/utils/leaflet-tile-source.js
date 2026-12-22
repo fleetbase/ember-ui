@@ -1,6 +1,9 @@
 /**
  * Leaflet tile sources for map components.
  *
+ * Kept for engines built against it (their bundles import this module by path). New maps
+ * use `layers.themed-tile` and utils/map-tile-presets, which also have a dark look.
+ *
  * The keyless OpenStreetMap tile server, the same default Fleet-Ops uses. CARTO's
  * `basemaps.cartocdn.com` raster tiles now require an API key and show an "API key
  * required" watermark without one, and Stadia Maps needs a key outside localhost.

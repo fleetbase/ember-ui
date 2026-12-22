@@ -5,3 +5,7 @@ allowBuilds:
   '@fortawesome/free-solid-svg-icons': false
   core-js: false
   fsevents: false
+minimumReleaseAgeExclude:
+  - '@fleetbase/ember-core@0.5.0'
+overrides:
+  '@fleetbase/ember-core': ^0.5.0

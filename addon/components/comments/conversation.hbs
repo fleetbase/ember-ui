@@ -1,0 +1,13 @@
+<div class="fb-comment-conversation" ...attributes>
+    <Comments::Item @comment={{@comment}} @source={{@source}} @onReply={{this.reply}} />
+    {{#if (or this.replies.length this.isReplying)}}
+        <div class="fb-comment-replies">
+            {{#each this.replies key="id" as |reply|}}
+                <Comments::Item @comment={{reply}} @source={{@source}} @onReply={{this.reply}} />
+            {{/each}}
+            {{#if this.isReplying}}
+                <Comments::Composer @isOpen={{true}} @label="Reply" @placeholder="Write a reply" @isTeamOnly={{@isTeamOnly}} @onSubmit={{this.send}} @onCancel={{this.stopReplying}} />
+            {{/if}}
+        </div>
+    {{/if}}
+</div>

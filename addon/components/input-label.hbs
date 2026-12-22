@@ -7,5 +7,7 @@
                 <InputInfo @text={{@helpText}} @exampleText={{@exampleText}} />
             </Attach::Tooltip>
         </div>
+        {{! Settings pages (B1) show the help under the label instead of in a tooltip. }}
+        <span class="input-label-help" hidden>{{@helpText}}</span>
     {{/if}}
 </div>

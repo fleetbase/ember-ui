@@ -234,6 +234,55 @@ module('Unit | Service | dashboard selection and lifecycle', function (hooks) {
         this.service = this.owner.lookup('service:dashboard');
     });
 
+    module('period (S2)', function () {
+        test('it starts on today and maps each period to the metrics API window', function (assert) {
+            assert.strictEqual(this.service.period, 'today');
+            assert.strictEqual(this.service.metricPeriod, 'today');
+
+            this.service.setPeriod('week');
+            assert.strictEqual(this.service.period, 'week');
+            assert.strictEqual(this.service.metricPeriod, '7d');
+
+            this.service.setPeriod('month');
+            assert.strictEqual(this.service.metricPeriod, '30d');
+        });
+
+        test('an unknown period is ignored', function (assert) {
+            this.service.setPeriod('year');
+            assert.strictEqual(this.service.period, 'today');
+        });
+
+        test('a dashboard starts on its own default until the user picks a period', function (assert) {
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.period, 'month');
+
+            this.service.showPeriod();
+            assert.strictEqual(this.service.period, 'today', 'the next dashboard has its own default');
+
+            this.service.showPeriod('year');
+            assert.strictEqual(this.service.period, 'today', 'an unknown default is today');
+
+            this.service.setPeriod('week');
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.period, 'week', 'the choice carries over');
+        });
+
+        test('followers hear of the period when it is shown or set, until they stop', function (assert) {
+            const heard = [];
+            const unfollow = this.service.followPeriod((period) => heard.push(period));
+            assert.strictEqual(this.service.shownPeriod, null, 'no toggle on screen, nothing to follow');
+
+            this.service.showPeriod('month');
+            assert.strictEqual(this.service.shownPeriod, 'month');
+            this.service.setPeriod('week');
+            assert.deepEqual(heard, ['month', 'week']);
+
+            unfollow();
+            this.service.setPeriod('today');
+            assert.deepEqual(heard, ['month', 'week']);
+        });
+    });
+
     module('editing flags', function () {
         test('the editing flag can be raised and lowered', function (assert) {
             assert.false(this.service.isEditingDashboard);

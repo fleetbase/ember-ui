@@ -1,0 +1,12 @@
+/* An extension part whose engine failed to download, even after its automatic retries. */
+.lazy-engine-component-failed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}

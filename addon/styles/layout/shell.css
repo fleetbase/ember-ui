@@ -1,0 +1,4446 @@
+/**
+ * Navigation chrome for Layout::Canvas: context bar, dock (items, tooltip,
+ * flyout, customizer), top bar, chrome menus and the command palette.
+ * Colours, radii and shadows all come from `styles/tokens.css`; a module's
+ * own colour arrives as `--fb-module-color` (set by the `set-css-var`
+ * modifier) and defaults to the accent.
+ *
+ * Layering inside the chrome layer, lowest first: bars and dock, flyout,
+ * popovers and tooltips, the customizer and palette dialogs.
+ */
+
+.fb-chrome-surface {
+    background-color: var(--fb-chrome);
+    border: 1px solid var(--fb-chrome-border);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+    backdrop-filter: blur(14px);
+}
+
+.fb-context-bar,
+.fb-top-bar,
+.fb-dock,
+.fb-dock-flyout,
+.fb-command-palette {
+    --fb-module-color: var(--fb-accent);
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.fb-context-bar :focus-visible,
+.fb-top-bar :focus-visible,
+.fb-dock :focus-visible,
+.fb-dock-flyout :focus-visible,
+.fb-chrome-popover :focus-visible,
+.fb-dock-customizer :focus-visible,
+.fb-command-palette :focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+/* ── Context bar ──────────────────────────────────────────────────────── */
+
+.fb-context-bar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    max-width: calc(100% - 480px);
+    padding: 0 10px 0 8px;
+    border-radius: var(--fb-radius-chrome);
+    white-space: nowrap;
+}
+
+/* With a page's view switch in the centred top-row slot, both side bars stop short
+   of it: half the row, less half the slot (measured by Layout::Canvas) and the edge
+   inset and gap. Crumbs truncate; the search pill folds to its icon. */
+.fb-canvas:not(.has-stacked-center):has(.fb-canvas-center-slot:not(:empty)) .fb-context-bar,
+.fb-canvas:not(.has-stacked-center):has(.fb-canvas-center-slot:not(:empty)) .fb-top-bar {
+    max-width: calc(50% - var(--fb-center-slot-width, 320px) / 2 - 24px);
+}
+
+/* Too narrow for all three: the centred item has a row of its own (canvas.css), so
+   the side bars share the top row. */
+.fb-canvas.has-stacked-center .fb-context-bar,
+.fb-canvas.has-stacked-center .fb-top-bar {
+    max-width: calc(50% - 18px);
+}
+
+.fb-context-bar-logo {
+    display: flex;
+    align-items: center;
+    flex: none;
+}
+
+.fb-context-bar-divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background-color: var(--fb-border);
+    flex: none;
+}
+
+.fb-context-bar-slot:empty {
+    display: none;
+}
+
+.fb-crumbs,
+.fb-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-weight: 500;
+}
+
+.fb-crumb.is-current {
+    color: var(--fb-text);
+    font-weight: 700;
+}
+
+.fb-crumb-separator {
+    color: var(--fb-muted);
+}
+
+.fb-crumb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background-color: var(--fb-module-color);
+    flex: none;
+}
+
+.fb-crumb-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Short of room a crumb is cut with an ellipsis rather than running under the next;
+   the page's own crumb gives way last. A menu crumb cuts only its button: its panel
+   opens inside the menu, so clipping the menu itself would hide the panel. */
+.fb-crumb > .fb-crumb-button,
+.fb-crumb-menu > .fb-crumb-button {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fb-crumb > .fb-crumb-menu {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.fb-crumb-menu > .fb-crumb-button {
+    display: flex;
+    align-items: center;
+}
+
+.fb-crumb-menu .fb-chrome-menu-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fb-crumb-separator,
+.fb-crumb-menu svg {
+    flex: none;
+}
+
+.fb-crumb.is-current {
+    flex-shrink: 0;
+    max-width: 60%;
+}
+
+.fb-crumb.is-current .fb-crumb-label {
+    white-space: nowrap;
+}
+
+.fb-crumb-button {
+    padding: 2px 4px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-crumb-button:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* C2: opens the palette to pick a page to show beside this one. */
+.fb-context-bar-split {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 26px;
+    margin-left: 4px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-context-bar-split > span {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.fb-context-bar-split:hover,
+.fb-context-bar-split:focus-visible {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-chip.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-chip.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-chip.is-error {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-chip.is-menu {
+    height: 28px;
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* ── Chrome menus (popovers) ──────────────────────────────────────────── */
+
+.fb-chrome-menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.fb-chrome-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-chrome-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 30;
+    min-width: 220px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    /* The chrome's own size wherever the menu sits (the dashboard picker's sits in a bar that has none). */
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.fb-chrome-menu.is-align-right .fb-chrome-popover {
+    right: 0;
+    left: auto;
+}
+
+/* A detached panel lives on <body>, placed beside its trigger by the menu. */
+.fb-chrome-popover.is-detached {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--fb-z-popover, 50);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.fb-chrome-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-chrome-menu-item:hover,
+.fb-chrome-menu-item:focus-visible {
+    background-color: var(--fb-subtle);
+}
+
+.fb-chrome-menu-item:disabled {
+    cursor: default;
+}
+
+/* The one chosen now is disabled too, but not out of reach. */
+.fb-chrome-menu-item:disabled:not([aria-checked='true']) {
+    background-color: transparent;
+    color: var(--fb-muted);
+}
+
+.fb-chrome-menu-item-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.fb-chrome-menu-item-description {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chrome-menu-separator {
+    height: 1px;
+    margin: 4px 6px;
+    background-color: var(--fb-border);
+}
+
+/* ── Dock ─────────────────────────────────────────────────────────────── */
+
+.fb-dock {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 12px;
+    z-index: 2;
+    width: 48px;
+    padding: 6px 0;
+    border-radius: 16px;
+    transition:
+        transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 200ms ease;
+}
+
+.fb-dock.is-right {
+    right: 12px;
+    left: auto;
+}
+
+/* Auto-hide: tucked wholly off its edge (its 12px inset and shadow too) until
+   the edge strip below, or focus, brings it back (Layout::Dock). */
+.fb-dock.is-tucked {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc(-100% - 24px));
+}
+
+.fb-dock.is-right.is-tucked {
+    transform: translateX(calc(100% + 24px));
+}
+
+/* It comes in over whatever took its place at the edge, a pinned menu included. */
+.fb-dock.is-auto-hide {
+    z-index: 4;
+}
+
+.fb-dock-edge {
+    position: absolute;
+    top: var(--fb-inset-top);
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: 12px;
+}
+
+.fb-dock-edge.is-right {
+    right: 0;
+    left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-dock {
+        transition: none;
+    }
+}
+
+/* The canvas makes room on the dock's side: a dock on the right takes the right
+   inset and leaves the left one at the edge gap; an auto-hidden dock takes none
+   (it slides in over the content). Phones have no dock; focus mode has its own. */
+@media (width > 640px) {
+    .fb-canvas:not(.is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right) {
+        --fb-inset-left: 12px;
+        --fb-inset-right: 72px;
+    }
+
+    .fb-canvas:not(.is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-auto-hide) {
+        --fb-settings-rail-left: 12px;
+    }
+
+    .fb-canvas:not(.is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-auto-hide.is-left) {
+        --fb-inset-left: 12px;
+    }
+
+    .fb-canvas:not(.is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-auto-hide.is-right) {
+        --fb-inset-right: 12px;
+    }
+
+    /* A settings rail beside a right-hand dock: the page sits left of it. */
+    .fb-canvas.is-settings-page:has(> .fb-canvas-chrome > .fb-dock.is-right):has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
+        right: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
+        left: var(--fb-inset-left);
+    }
+
+    .fb-canvas.is-settings-page.is-split:has(> .fb-canvas-chrome > .fb-dock.is-right):has(.fb-settings-rail) {
+        --fb-split-left: var(--fb-inset-left);
+        --fb-split-right: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
+    }
+}
+
+/* The flyout and settings rail open towards the centre, beside a right-hand dock. */
+.fb-dock.is-right ~ .fb-dock-flyout {
+    right: 72px;
+    left: auto;
+}
+
+.fb-dock.is-right ~ .fb-dock-flyout.is-pinned {
+    right: var(--fb-settings-rail-left);
+}
+
+.fb-dock.is-right ~ .fb-settings-rail {
+    right: var(--fb-settings-rail-left);
+    left: auto;
+}
+
+/* A pinned menu is a sidebar, not an overlay: everything of the page (its
+   window, a split, and what it fixes over the map, such as the Routes rail)
+   gives way to it, 12px beside it (as far as it is from the dock), as a settings
+   page does beside its rail, and
+   slides back when it is unpinned. The page does so by its inset, so the chrome
+   keeps its own. A split keeps its ratio. Settings pages measure from their own
+   rail; phones have no menu. */
+@media (width > 640px) {
+    .fb-canvas {
+        --fb-pinned-rail-edge: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
+    }
+
+    .fb-canvas:not(.is-settings-page):has(> .fb-canvas-chrome > .fb-dock-flyout.is-rail-collapsed) {
+        --fb-settings-rail-width: 48px;
+    }
+
+    /* Low specificity: the split's own closing transitions win over these. */
+    :where(.fb-canvas) > .fb-canvas-stage > .fb-canvas-content {
+        transition:
+            left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    :where(.fb-canvas.is-split) > .fb-split-pane {
+        transition:
+            left 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Dragging the divider follows the pointer. */
+    .fb-canvas.is-split:has(> .fb-split-separator.is-dragging) > .fb-split-pane {
+        transition: none;
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock-flyout.is-pinned:not([hidden])) {
+        --fb-split-left: var(--fb-pinned-rail-edge);
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock-flyout.is-pinned:not([hidden])) > .fb-canvas-stage {
+        --fb-inset-left: var(--fb-pinned-rail-edge);
+    }
+
+    /* Beside a right-hand dock the menu opens on the right: the page gives way there. */
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right ~ .fb-dock-flyout.is-pinned:not([hidden])) {
+        --fb-split-left: var(--fb-inset-left);
+        --fb-split-right: var(--fb-pinned-rail-edge);
+    }
+
+    .fb-canvas:not(.is-settings-page, .is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right ~ .fb-dock-flyout.is-pinned:not([hidden])) > .fb-canvas-stage {
+        --fb-inset-left: 12px;
+        --fb-inset-right: var(--fb-pinned-rail-edge);
+    }
+}
+
+@media (width > 640px) and (prefers-reduced-motion: reduce) {
+    :where(.fb-canvas) > .fb-canvas-stage > .fb-canvas-content,
+    :where(.fb-canvas.is-split) > .fb-split-pane {
+        transition: none;
+    }
+}
+
+.fb-dock-items {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-dock-separator {
+    width: 20px;
+    height: 1px;
+    margin: 4px 0;
+    background-color: var(--fb-border);
+}
+
+/* Monochrome: every module is a muted glyph until hovered or current; the
+   module's own colour is kept for its indicator-free places (flyout, crumbs). */
+.fb-dock-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.fb-dock-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
+}
+
+.fb-dock-item svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* An extension's own icon (an image) follows the dock's monochrome. */
+.fb-dock-item .fb-dock-icon img {
+    width: 18px;
+    height: 18px;
+    filter: grayscale(1);
+    opacity: 0.8;
+}
+
+.fb-dock.is-compact .fb-dock-item {
+    width: 32px;
+    height: 32px;
+}
+
+.fb-dock.is-compact .fb-dock-item svg {
+    width: 16px;
+    height: 16px;
+}
+
+.fb-dock.is-compact {
+    width: 42px;
+}
+
+.fb-dock-item:hover,
+.fb-dock-item:focus-visible,
+.fb-dock-item.is-expanded {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-dock-item:hover .fb-dock-icon {
+    transform: scale(1.1);
+}
+
+.fb-dock-item:active .fb-dock-icon {
+    transform: scale(0.94);
+}
+
+.fb-dock-item.is-active {
+    background-color: color-mix(in srgb, var(--fb-accent) 18%, transparent);
+    color: var(--fb-text);
+}
+
+.fb-dock-item.is-active .fb-dock-icon img {
+    filter: none;
+    opacity: 1;
+}
+
+/* The console is locked and this module is not one of the pages left open. */
+.fb-dock-item.is-shut {
+    background-color: transparent;
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+.fb-dock-item.is-shut .fb-dock-icon {
+    opacity: 0.4;
+    transform: none;
+}
+
+.fb-dock-all-apps {
+    color: var(--fb-muted);
+}
+
+.fb-dock-indicator {
+    position: absolute;
+    top: 9px;
+    left: -5px;
+    width: 3px;
+    height: 20px;
+    border-radius: 0 3px 3px 0;
+    background-color: var(--fb-accent);
+}
+
+.fb-dock.is-compact .fb-dock-indicator {
+    top: 7px;
+    height: 18px;
+}
+
+.fb-dock.is-right .fb-dock-indicator {
+    right: -5px;
+    left: auto;
+    border-radius: 3px 0 0 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-dock-icon {
+        transition: none;
+    }
+
+    .fb-dock-item:hover .fb-dock-icon,
+    .fb-dock-item:active .fb-dock-icon {
+        transform: none;
+    }
+}
+
+.fb-dock-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    box-shadow: 0 0 0 2px var(--fb-surface);
+}
+
+.fb-dock-badge.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-dock-badge.is-error {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-dock-status-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--fb-info);
+    box-shadow: 0 0 0 2px var(--fb-surface);
+}
+
+.fb-dock-status-dot.is-warn {
+    background-color: var(--fb-warn);
+}
+
+.fb-dock-status-dot.is-error {
+    background-color: var(--fb-critical);
+}
+
+/* Dark on either theme: inverted on the light one, a raised surface on the dark
+   one. Solid, never see-through: it sits over the map, the menu and the windows
+   (a popover, so no stacking context of the dock's holds it down). */
+.fb-dock-tooltip {
+    position: fixed;
+    inset: auto;
+    z-index: 40;
+    margin: 0;
+    overflow: visible;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-text) 80%, var(--fb-surface));
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-text);
+    color: var(--fb-surface);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 1;
+    pointer-events: none;
+    transform: translateY(-50%);
+    box-shadow:
+        0 6px 18px rgb(0 0 0 / 28%),
+        0 1px 3px rgb(0 0 0 / 20%);
+    animation: fb-dock-tooltip-in 90ms ease-out;
+}
+
+body[data-theme='dark'] .fb-dock-tooltip {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-surface));
+    background-color: color-mix(in srgb, var(--fb-text) 8%, var(--fb-surface));
+    color: var(--fb-text);
+}
+
+body[data-theme='dark'] .fb-dock-tooltip-kbd {
+    background-color: color-mix(in srgb, var(--fb-text) 14%, transparent);
+}
+
+/* A collapsed menu's icons (strip-tooltips.js): in the body, above the windows, below dialogs. */
+.fb-dock-tooltip.is-strip {
+    z-index: var(--fb-z-popover);
+}
+
+/* Beside a right-hand dock: placed by its right edge. */
+.fb-dock-tooltip.is-left {
+    transform: translate(-100%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-dock-tooltip {
+        animation: none;
+    }
+}
+
+@keyframes fb-dock-tooltip-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.fb-dock-tooltip-status {
+    opacity: 0.8;
+}
+
+.fb-dock-tooltip-kbd {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background-color: color-mix(in srgb, var(--fb-surface) 20%, transparent);
+    font: inherit;
+    font-size: 11px;
+}
+
+.fb-dock-flyout {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 72px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    width: 272px;
+    max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
+    overflow: hidden;
+    border-radius: 16px;
+    /* A panel, not a bar: denser glass than the chrome so the map does not show through the page list (C2_Nav). */
+    background-color: color-mix(in srgb, var(--fb-surface) 97%, transparent);
+}
+
+.fb-dock-flyout[hidden] {
+    display: none;
+}
+
+.fb-dock-flyout.is-pinned {
+    bottom: var(--fb-inset-bottom);
+    left: var(--fb-settings-rail-left);
+    transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Over the settings rail, or with a section below its pages, it fills the height. */
+.fb-settings-rail ~ .fb-dock-flyout,
+.fb-dock-flyout:has(> .fb-dock-flyout-section:not([hidden])) {
+    bottom: var(--fb-inset-bottom);
+}
+
+/* What is in it slides in from the dock (settings.css has the settings rail's). */
+.fb-dock-flyout:not([hidden]) > * {
+    --fb-menu-from: -22px;
+
+    animation: fb-menu-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Collapsed: a strip of the icons of the section it is on, as tall as they are; its last button shows the other sections'. */
+.fb-dock-flyout.is-collapsed {
+    bottom: auto;
+    width: 48px;
+}
+
+.fb-dock-flyout.is-collapsed .fb-dock-flyout-header {
+    justify-content: center;
+    padding: 0;
+}
+
+.fb-dock-flyout-strip {
+    flex: 1;
+    overflow: hidden auto;
+    padding: 0 6px 8px;
+    scrollbar-width: none;
+}
+
+.fb-dock-flyout-strip .fb-dock-flyout-list + .fb-dock-flyout-list {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-dock-flyout-strip .fb-dock-flyout-page {
+    justify-content: center;
+    padding: 0;
+}
+
+.fb-dock-flyout-strip .fb-dock-flyout-page:not(.is-current):hover {
+    background-color: color-mix(in srgb, var(--fb-text) 7%, transparent);
+}
+
+.fb-dock-flyout-strip-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 28px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: none;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-dock-flyout-strip-more:hover {
+    background-color: color-mix(in srgb, var(--fb-text) 7%, transparent);
+    color: var(--fb-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-dock-flyout.is-pinned {
+        transition: none;
+    }
+
+    .fb-dock-flyout:not([hidden]) > * {
+        animation: none;
+    }
+}
+
+.fb-dock-flyout-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 8px 0 16px;
+    flex: none;
+}
+
+.fb-dock-flyout-title {
+    flex: 1;
+    font-size: 14px;
+}
+
+.fb-dock-flyout-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-dock-flyout-action:hover,
+.fb-dock-flyout-pin[aria-pressed='true'] {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-dock-flyout-filter {
+    /* The flyout is a column: a long page list must not squeeze the field. */
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0 12px 10px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--fb-text) 4%, transparent);
+    color: var(--fb-muted);
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+/* The field is the box: its focus is the box's 2px accent border, not a ring around the text. */
+.fb-dock-flyout-filter:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+    color: var(--fb-text);
+}
+
+.fb-dock-flyout .fb-dock-flyout-filter-input,
+.fb-dock-flyout .fb-dock-flyout-filter-input:focus,
+.fb-dock-flyout .fb-dock-flyout-filter-input:focus-visible {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+}
+
+.fb-dock-flyout-filter-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.fb-dock-flyout-pages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 8px;
+}
+
+.fb-dock-flyout-group-title {
+    margin: 6px 0 2px;
+}
+
+.fb-dock-flyout-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.fb-dock-flyout-group-toggle:hover {
+    color: var(--fb-text);
+}
+
+.fb-dock-flyout-group-caret {
+    width: 10px;
+}
+
+.fb-dock-flyout-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-dock-flyout-row {
+    position: relative;
+}
+
+.fb-dock-flyout-page {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 32px;
+    padding: 0 8px 0 10px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-dock-flyout-page svg {
+    flex: none;
+    width: 15px;
+    color: var(--fb-muted);
+}
+
+.fb-dock-flyout-page-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-flyout-page-count {
+    flex: none;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+/* A page on another site (Storefront's Launch App) opens in a new window. */
+.fb-dock-flyout-page-external {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page,
+.fb-dock-flyout-page:focus-visible {
+    background-color: color-mix(in srgb, var(--fb-text) 7%, transparent);
+}
+
+.fb-dock-flyout-page.is-current {
+    background-color: color-mix(in srgb, var(--fb-accent) 20%, transparent);
+    color: var(--fb-info);
+    font-weight: 600;
+}
+
+.fb-dock-flyout-page.is-current svg {
+    color: currentcolor;
+}
+
+/* ↗ Tab and ⧉ Split take the count's place while the row is hovered (C2_Nav). */
+.fb-dock-flyout-page-actions {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    display: none;
+    gap: 4px;
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page-actions,
+.fb-dock-flyout-row:focus-within .fb-dock-flyout-page-actions {
+    display: inline-flex;
+}
+
+.fb-dock-flyout-row:hover .fb-dock-flyout-page-count,
+.fb-dock-flyout-row:focus-within .fb-dock-flyout-page-count {
+    visibility: hidden;
+}
+
+.fb-dock-flyout-page-action {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fb-dock-flyout-page-action:hover {
+    background-color: var(--fb-accent);
+    color: #ffffff;
+}
+
+.fb-dock-flyout-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 14px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-dock-flyout-footer kbd {
+    font: inherit;
+}
+
+.fb-dock-flyout-empty {
+    margin: 0;
+    padding: 8px 18px;
+    color: var(--fb-muted);
+}
+
+/* A module's section sits between the pages and the keyboard hints; it has its own scroll. */
+.fb-dock-flyout-section {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    order: 1;
+    min-height: 0;
+    max-height: 44%;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-dock-flyout-section[hidden] {
+    display: none;
+}
+
+.fb-dock-flyout-section > * {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fb-dock-flyout > .fb-dock-flyout-footer {
+    order: 2;
+}
+
+.fb-dock-flyout-adapter {
+    overflow-y: auto;
+    padding: 0 8px 8px;
+}
+
+.fb-dock-flyout-adapter[hidden] {
+    display: none;
+}
+
+/* A module's context control sits under the header, above the search and the
+   pages (it is last in the markup, always rendered, so it is ordered up). */
+.fb-dock-flyout > .fb-dock-flyout-header {
+    order: -2;
+}
+
+.fb-dock-flyout-context {
+    order: -1;
+    flex: none;
+    padding: 0 10px 8px;
+}
+
+.fb-dock-flyout-context[hidden] {
+    display: none;
+}
+
+/* ── Dock customizer ──────────────────────────────────────────────────── */
+
+/* A panel extending from "All apps" (dock 72px + All apps 300px + 8px), so the dock stays in sight as its live preview (K6). */
+.fb-dock-customizer {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 380px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    width: min(760px, calc(100% - 392px));
+    max-height: min(760px, calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom)));
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    container-type: inline-size;
+    /* The chrome's size for its rows, switches and fields, as All apps beside it. */
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.fb-dock-customizer.is-dock-right {
+    right: 380px;
+    left: auto;
+}
+
+/* No room beside All apps: it lies over it instead. */
+@media (width <= 900px) {
+    .fb-dock-customizer {
+        left: 72px;
+        width: calc(100% - 84px);
+    }
+
+    .fb-dock-customizer.is-dock-right {
+        right: 72px;
+    }
+}
+
+.fb-dock.is-customizing {
+    outline: 2px dashed var(--fb-accent);
+    outline-offset: 0;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--fb-accent) 12%, transparent);
+}
+
+.fb-dock-customizer-header,
+.fb-dock-customizer-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 18px;
+    flex: none;
+}
+
+.fb-dock-customizer-header {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-dock-customizer-footer {
+    padding: 0 16px;
+    border-top: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+}
+
+.fb-dock-customizer-title {
+    margin: 0;
+    font-size: 16px;
+}
+
+.fb-dock-customizer-subtitle,
+.fb-dock-customizer-note,
+.fb-dock-customizer-hint {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-dock-customizer-role {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 12px;
+}
+
+/* The forms plugin pads a select 8px top and bottom, more than a 30px control
+   holds: the label was clipped. One line, centred, room for the chevron. */
+.fb-dock-customizer-role-select {
+    height: 30px;
+    min-width: 132px;
+    padding: 0 30px 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+    background-position: right 6px center;
+    color: var(--fb-text);
+    font: inherit;
+    line-height: 28px;
+}
+
+.fb-dock-customizer-close,
+.fb-dock-customizer-move,
+.fb-dock-customizer-lock,
+.fb-dock-customizer-remove,
+.fb-dock-customizer-add {
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-dock-customizer-close {
+    width: 30px;
+    height: 30px;
+}
+
+.fb-dock-customizer-move,
+.fb-dock-customizer-lock,
+.fb-dock-customizer-remove {
+    width: 26px;
+    height: 26px;
+}
+
+.fb-dock-customizer-move:disabled,
+.fb-dock-customizer-remove:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.fb-dock-customizer-lock.is-locked,
+.fb-dock-customizer-locked {
+    color: var(--fb-warn);
+}
+
+.fb-dock-customizer-add {
+    padding: 0 8px;
+    height: 26px;
+    color: var(--fb-accent);
+    font-weight: 600;
+}
+
+.fb-dock-customizer-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fb-dock-customizer-body > * {
+    padding: 14px 16px;
+}
+
+.fb-dock-customizer-heading {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-dock-customizer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-dock-customizer-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+}
+
+/* The whole row is the handle; the one being dragged stays in the list, marked,
+   where it will land. */
+.fb-dock-customizer-row[draggable='true'] {
+    cursor: grab;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+.fb-dock-customizer-row[draggable='true']:hover {
+    border-color: color-mix(in srgb, var(--fb-focus) 45%, var(--fb-border));
+}
+
+.fb-dock-customizer-row.is-dragging {
+    border-color: var(--fb-focus);
+    background-color: color-mix(in srgb, var(--fb-focus) 14%, var(--fb-subtle));
+    box-shadow: 0 0 0 2px var(--fb-focus);
+    cursor: grabbing;
+}
+
+.fb-dock-customizer-grip {
+    color: var(--fb-muted);
+    cursor: grab;
+}
+
+/* A row ↑/↓ just moved: it slides to its place (FLIP, in the component) and flashes. */
+.fb-dock-customizer-row.is-moved {
+    position: relative;
+    animation: fb-dock-row-moved 600ms ease-out;
+}
+
+@keyframes fb-dock-row-moved {
+    from {
+        border-color: var(--fb-focus);
+        background-color: color-mix(in srgb, var(--fb-focus) 18%, var(--fb-subtle));
+        box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-dock-customizer-row.is-moved {
+        animation: none;
+    }
+}
+
+/* Extensions is pinned last: no handle, no arrows, a dashed edge and a "Pinned" mark. */
+.fb-dock-customizer-row.is-pinned {
+    border-style: dashed;
+    background-color: transparent;
+    cursor: default;
+}
+
+.fb-dock-customizer-grip.is-pinned {
+    cursor: default;
+}
+
+.fb-dock-customizer-pinned {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    /* The two arrows' width, so the rows' remove buttons stay in one column. */
+    width: 60px;
+    height: 22px;
+    border-radius: 6px;
+    background-color: var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fb-dock-customizer-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-module-color, var(--fb-accent));
+    color: var(--fb-accent-fg);
+    flex: none;
+}
+
+.fb-dock-customizer-name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* The row is one line tall: a name and its note each stay on one line. */
+.fb-dock-customizer-name > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-customizer-kbd,
+.fb-dock-apps-kbd,
+.fb-dock-customizer-hint kbd,
+.fb-top-bar-kbd,
+.fb-command-palette-kbd,
+.fb-account-link kbd {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11px;
+}
+
+.fb-dock-customizer-behaviour {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-left: 1px solid var(--fb-border);
+}
+
+.fb-dock-customizer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fb-dock-customizer-field-label {
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.fb-dock-customizer-name strong {
+    font-weight: 600;
+}
+
+.fb-segmented.is-fill {
+    padding: 3px;
+    border: 1px solid var(--fb-border);
+}
+
+.fb-segmented.is-fill button {
+    flex: 1;
+    height: 28px;
+}
+
+.fb-dock-customizer-behaviour .fb-dock-customizer-hint {
+    margin: auto 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+    line-height: 1.5;
+}
+
+@container (width < 640px) {
+    .fb-dock-customizer-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fb-dock-customizer-behaviour {
+        border-top: 1px solid var(--fb-border);
+        border-left: 0;
+    }
+}
+
+.fb-dock-customizer-unavailable {
+    margin: 0;
+    color: var(--fb-muted);
+}
+
+.fb-dock-customizer-spacer {
+    flex: 1;
+}
+
+.fb-dock-customizer-reset {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-dock-customizer-reset:hover {
+    text-decoration: underline;
+}
+
+.fb-dock-customizer-cancel,
+.fb-dock-customizer-done {
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-dock-customizer-done {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-switch-track {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    border-radius: 99px;
+    background-color: var(--fb-border);
+    flex: none;
+}
+
+.fb-switch-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--fb-surface);
+    transition: left 120ms ease;
+}
+
+.fb-switch[aria-checked='true'] .fb-switch-track {
+    background-color: var(--fb-accent);
+}
+
+.fb-switch[aria-checked='true'] .fb-switch-track::after {
+    left: 16px;
+}
+
+.fb-segmented {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+}
+
+.fb-segmented-label {
+    flex: 1;
+    padding: 0 6px;
+}
+
+.fb-segmented button {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-segmented button[aria-checked='true'] {
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-weight: 600;
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────── */
+
+.fb-top-bar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 6px;
+    border-radius: var(--fb-radius-chrome);
+}
+
+.fb-top-bar-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    min-width: 184px;
+    padding: 0 6px 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-top-bar-search-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Beside a centred view switch the pill gives way first, down to its icon. */
+.fb-canvas:has(.fb-canvas-center-slot:not(:empty)) .fb-top-bar-search {
+    flex: 0 1 184px;
+    min-width: 36px;
+    overflow: hidden;
+}
+
+.fb-top-bar-slot:empty {
+    display: none;
+}
+
+.fb-top-bar-tray {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* The tray hosts the classic tray triggers (AI, notifications, chat): size them as
+   the chrome's 34 × 32 icon buttons with 17px icons. */
+.fb-top-bar-tray button:not(.fb-chrome-popover *) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+}
+
+.fb-top-bar-tray button:not(.fb-chrome-popover *) svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* The canvas tray's own icon buttons (notifications, chat): muted at rest, the text
+   colour on hover, and open they take one state, the tray-on tint and its icon colour.
+   The id beats the classic tray's transparent trigger reset (next.css), which left the
+   open chat button white on nothing. */
+#view-header-tray-items .fb-top-bar-icon-button {
+    position: relative;
+    width: 34px;
+    color: var(--fb-muted);
+}
+
+#view-header-tray-items .fb-top-bar-icon-button:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* Chat while the console is locked. */
+#view-header-tray-items .fb-top-bar-icon-button:disabled {
+    background-color: transparent;
+    color: var(--fb-muted);
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#view-header-tray-items .fb-top-bar-icon-button[aria-expanded='true'] {
+    background-color: var(--fb-tray-on);
+    color: var(--fb-tray-on-fg);
+}
+
+.fb-top-bar-badge {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background-color: #dc2626;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.fb-top-bar-badge.is-info {
+    background-color: #2563eb;
+}
+
+/* G1 · Notifications: a card under the top bar, down to the taskbar. Its menu is static so
+   the card is placed against the whole top bar: 8px under its outer edge, flush right (the
+   offsets count from inside the bar's 1px border). */
+.fb-top-bar-tray,
+.fb-chrome-menu.fb-notification-panel {
+    position: static;
+}
+
+.fb-chrome-menu.fb-notification-panel .fb-chrome-popover {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    width: 432px;
+    height: calc(100vh - var(--fb-inset-top) - var(--fb-inset-bottom));
+    max-height: 760px;
+    padding: 0;
+    border-radius: 18px;
+}
+
+.fb-notif {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-size: 13px;
+}
+
+.fb-notif-arrow {
+    position: absolute;
+    top: -7px;
+    right: var(--fb-notif-arrow-right, 120px);
+    width: 12px;
+    height: 12px;
+    border-top: 1px solid var(--fb-border);
+    border-left: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    transform: rotate(45deg);
+}
+
+.fb-notif-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 54px;
+    padding: 0 10px 0 18px;
+}
+
+.fb-notif-title {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.fb-notif-text-button {
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-split-label);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-notif-text-button:disabled {
+    color: var(--fb-muted);
+    cursor: default;
+}
+
+.fb-notif-icon-button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-notif-text-button:not(:disabled):hover,
+.fb-notif-icon-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-notif-filters {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-notif-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fb-notif-filter[aria-selected='true'] {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-split-label);
+}
+
+.fb-notif-filter-count {
+    font-size: 11px;
+    color: var(--fb-muted);
+}
+
+.fb-notif-filter.is-alert .fb-notif-filter-count {
+    color: var(--fb-warn);
+}
+
+.fb-notif-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fb-notif-group-label {
+    margin: 0;
+    padding: 12px 18px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-notif-row {
+    display: flex;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-notif-row.is-unread {
+    background-color: var(--fb-unread-row);
+}
+
+.fb-notif-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fb-notif-tile.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-notif-tile.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-notif-tile.is-mention {
+    background-color: var(--fb-mention-subtle);
+    color: var(--fb-mention);
+}
+
+.fb-notif-tile.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-notif-tile.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-notif-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fb-notif-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-notif-row-title {
+    line-height: 1.35;
+}
+
+.fb-notif-row.is-unread .fb-notif-row-title {
+    font-weight: 600;
+}
+
+.fb-notif-open:hover .fb-notif-row-title {
+    text-decoration: underline;
+}
+
+.fb-notif-row-message {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    color: var(--fb-text);
+    opacity: 0.85;
+}
+
+.fb-notif-row-meta {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-notif-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.fb-notif-action {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-notif-action.is-primary {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-notif-unread-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 4px;
+    background-color: #3b82f6;
+}
+
+.fb-notif-empty {
+    padding: 36px 18px;
+}
+
+.fb-notif-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 8px 0 18px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 12.5px;
+    color: var(--fb-muted);
+}
+
+/* G2 · Chat: a two-column card under the top bar, like the notifications card. */
+.chat-tray.is-card {
+    position: static;
+}
+
+.fb-top-bar .fb-chrome-popover.fb-chat-card {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    display: flex;
+    width: 780px;
+    height: calc(100vh - var(--fb-inset-top) - var(--fb-inset-bottom));
+    max-height: 760px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    font-size: 13px;
+}
+
+.fb-chat-list {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 276px;
+    border-right: 1px solid var(--fb-border);
+}
+
+.fb-chat-list-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 54px;
+    padding: 0 10px 0 16px;
+}
+
+.fb-chat-list-title {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.fb-chat-icon-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* The composer's file input stays in the tab order, out of sight; its icon shows its focus. */
+.fb-chat-attach-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+}
+
+.fb-chat-attach-input:focus-visible + .fb-chat-icon-button {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 1px;
+}
+
+.fb-chat-icon-button.is-outlined {
+    border: 1px solid var(--fb-border);
+    color: var(--fb-text);
+}
+
+.fb-chat-icon-button:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0 12px 10px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fb-chat-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12.5px;
+}
+
+.fb-chat-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    padding: 0 8px 8px;
+    overflow-y: auto;
+}
+
+.fb-chat-list-note {
+    margin: 0;
+    padding: 16px 8px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-chat-row:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-row[aria-current='true'] {
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-chat-avatar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: #334155;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fb-chat-avatar.is-group {
+    border-radius: 9px;
+    background-color: #1d4ed8;
+}
+
+.fb-chat-avatar.is-large {
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    font-size: 13px;
+}
+
+.fb-chat-presence {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--fb-surface);
+    border-radius: 6px;
+    background-color: #22c55e;
+}
+
+.fb-chat-row-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fb-chat-row-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.fb-chat-row-title,
+.fb-chat-row-preview {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-chat-row-title {
+    font-weight: 500;
+}
+
+.fb-chat-row.has-unread .fb-chat-row-title,
+.fb-chat-row[aria-current='true'] .fb-chat-row-title {
+    font-weight: 700;
+}
+
+.fb-chat-row-time {
+    flex: none;
+    font-size: 11px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row-preview {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-row-unread {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background-color: #2563eb;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fb-chat-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fb-chat-conversation {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fb-chat-conversation-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 64px;
+    padding: 0 10px 0 16px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-chat-conversation-heading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fb-chat-conversation-title {
+    margin: 0;
+    overflow: hidden;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-chat-conversation-subtitle {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-log {
+    flex: 1;
+    min-height: 0;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.fb-chat-log .chat-window-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* The feed inside the card (G2): the classic window's panel, avatars and 0.7rem
+   type give way to a transparent log, centred events and bubbles: others' on
+   the left, mine on the right in the accent colour. Prefixed with `body` to
+   outrank the classic `body[data-theme='dark']` rules. */
+body .fb-chat-card .fb-chat-log .chat-window-messages {
+    height: auto;
+    min-height: 100%;
+    justify-content: flex-end;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container {
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-content-bubble-container {
+    flex-direction: row;
+    gap: 6px;
+    padding: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-content-bubble {
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font-size: inherit;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-container .chat-log-created-at {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+body .fb-chat-card .fb-chat-log .chat-log-created-at::before {
+    content: '· ';
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container {
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 3px;
+    max-width: 78%;
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container.is-mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble {
+    width: auto;
+    align-items: flex-start;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble > img,
+body .fb-chat-card .fb-chat-log .chat-message-container.is-mine .chat-message-sender-bubble {
+    display: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-sender-bubble > .chat-message-sender-name {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container {
+    display: flex;
+    flex-direction: column;
+    align-items: inherit;
+    gap: 3px;
+    width: auto;
+    padding: 0;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-content-bubble {
+    width: auto;
+    padding: 9px 12px;
+    border-radius: 14px 14px 14px 4px;
+    background: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-content-bubble.sender-bubble {
+    border-radius: 14px 14px 4px 14px;
+    background: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container .chat-message-attachments-container {
+    width: auto;
+    padding: 0;
+    gap: 4px;
+    background: transparent;
+    box-shadow: none;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-created-at,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts .chat-message-receipt,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts .chat-message-receipt-container,
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-receipts > div:not(:last-child)::after {
+    color: var(--fb-muted);
+    font-size: 11px;
+}
+
+body .fb-chat-card .fb-chat-log .chat-message-container .chat-message-content-bubble-container > .mt-1 {
+    gap: 6px;
+    margin: 0;
+}
+
+.fb-chat-composer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-chat-pending {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fb-chat-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+}
+
+.fb-chat-input:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: 0 0 0 3px var(--fb-focus-ring-soft);
+}
+
+.fb-chat-input-field {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+    line-height: 1.45;
+    resize: none;
+}
+
+/* The field's frame shows focus; the field itself carries no ring of its own. */
+body .fb-chat-input .fb-chat-input-field:focus,
+body .fb-chat-input .fb-chat-input-field:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.fb-chat-upload-progress {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-chat-send {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.fb-chat-send:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.fb-chat-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.fb-chat-empty p {
+    margin: 0;
+}
+
+/* G4: an assistant pinned in the chat card — its row above the conversations, its pane beside them. */
+.fb-chat-row.fb-assistant-row {
+    padding: 10px 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+.fb-chat-row.fb-assistant-row[aria-current='true'] {
+    border-color: color-mix(in srgb, var(--fb-accent) 45%, transparent);
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-assistant-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+}
+
+.fb-assistant-avatar.is-large {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+}
+
+.fb-assistant-row .fb-chat-row-title {
+    font-weight: 700;
+}
+
+.fb-assistant-row-shortcut {
+    flex: none;
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 11px;
+}
+
+.fb-assistant-row .fb-chat-row-preview.is-attention {
+    color: var(--fb-info);
+}
+
+.fb-assistant-text-button {
+    flex: none;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-assistant-text-button:hover,
+.fb-assistant-text-button[aria-pressed='true'] {
+    background-color: var(--fb-subtle);
+}
+
+.fb-assistant-log {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* The turns sit at the bottom of the log until they fill it. */
+.fb-assistant-log > :first-child {
+    margin-top: auto;
+}
+
+.fb-assistant-user {
+    align-self: flex-end;
+    max-width: 80%;
+    padding: 9px 12px;
+    border-radius: 14px 14px 4px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.fb-assistant-answer {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 8px;
+    max-width: 92%;
+    line-height: 1.5;
+}
+
+.fb-assistant-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-assistant-sources > span {
+    padding: 2px 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+}
+
+.fb-assistant-note {
+    align-self: center;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-assistant-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fb-assistant-suggestion {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-assistant-suggestion:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-assistant-suggestion:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.fb-assistant-input-mark {
+    flex: none;
+    color: var(--fb-info);
+}
+
+.fb-chat-primary {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-chat-compose {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.fb-env-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-env-chip.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-env-chip.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-env-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentcolor;
+}
+
+.fb-top-bar-org-trigger,
+.fb-top-bar-account-trigger {
+    height: 32px;
+    padding: 0 4px;
+    border-radius: var(--fb-radius-control);
+}
+
+.fb-top-bar-org-trigger:hover,
+.fb-top-bar-account-trigger:hover,
+.fb-top-bar-org-trigger[aria-expanded='true'],
+.fb-top-bar-account-trigger[aria-expanded='true'] {
+    background-color: var(--fb-subtle);
+}
+
+.fb-top-bar-org-trigger > svg {
+    color: var(--fb-muted);
+}
+
+.fb-org-badge,
+.fb-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background-color: var(--fb-accent);
+    color: var(--fb-accent-fg);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fb-avatar {
+    border-radius: 50%;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+}
+
+.fb-avatar.is-large {
+    width: 42px;
+    height: 42px;
+    font-size: 14px;
+}
+
+/* The account menu (G3): identity, organizations, preferences, links, sign out. Placed
+   against the whole top bar like the notifications and chat cards. */
+.fb-chrome-menu.fb-top-bar-account {
+    position: static;
+}
+
+.fb-chrome-menu.fb-top-bar-account .fb-chrome-popover {
+    top: calc(100% + 9px);
+    right: -1px;
+    left: auto;
+    width: 320px;
+    padding: 0;
+    border-radius: 16px;
+}
+
+.fb-account-menu {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    font-size: 13px;
+}
+
+.fb-account-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+}
+
+.fb-account-identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-account-identity-text strong {
+    font-size: 14px;
+    color: var(--fb-text);
+}
+
+.fb-account-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-account-identity + .fb-account-section {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.fb-account-section-label {
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-account-row-wrap {
+    position: relative;
+}
+
+.fb-account-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-account-row:hover,
+.fb-account-org[aria-checked='true'] {
+    background-color: var(--fb-subtle);
+}
+
+.fb-account-row[aria-expanded='true'] {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-accent);
+}
+
+.fb-account-row-icon {
+    width: 16px;
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fb-account-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-account-row[aria-expanded='true'] .fb-account-row-label,
+.fb-account-org[aria-checked='true'] .fb-account-row-label {
+    font-weight: 600;
+}
+
+.fb-account-row-value {
+    max-width: 128px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-account-row[aria-expanded='true'] .fb-account-row-value,
+.fb-account-row[aria-expanded='true'] .fb-account-row-caret {
+    color: inherit;
+}
+
+.fb-account-row-caret {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+/* An organization's initials, on one of four tints by its name. */
+.fb-org-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.fb-org-tile.is-tone-2 {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.fb-org-tile.is-tone-3 {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.fb-org-tile.is-tone-4 {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-org-tile.is-large {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+/* The organization menu: the account menu's rows. */
+.fb-chrome-menu.fb-top-bar-org .fb-chrome-popover {
+    width: 300px;
+    padding: 0;
+    border-radius: 16px;
+}
+
+.fb-org-menu > .fb-account-section:first-child {
+    border-top: 0;
+}
+
+/* The same 26px column as the tiles above it. */
+.fb-org-menu .fb-account-row-icon {
+    width: 26px;
+}
+
+/* An invitation waiting: in the menu, the dialog and on the Organizations page. */
+.fb-org-invitation {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 4px 8px;
+}
+
+.fb-org-invitation.is-boxed {
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.fb-org-invitation-decline {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-org-invitation-decline:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* "Add an organization" (AddOrg-A). */
+.flb--modal.flb--default-modal.fb-add-org > .flb--modal-dialog > .flb--modal-content {
+    width: 26.5rem;
+    max-width: calc(100vw - 24px);
+}
+
+.flb--modal.flb--default-modal.fb-add-org.is-wide > .flb--modal-dialog > .flb--modal-content {
+    width: 33rem;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 20px;
+    border-top: 0;
+    background-color: transparent;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer > * {
+    margin: 0;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 20px 0;
+    font-size: 13px;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-last {
+    gap: 8px;
+}
+
+/* No footer under it: its own room below. Written out in full to outweigh the shared dialog's own padding. */
+.flb--modal.flb--default-modal.fb-add-org > .flb--modal-dialog > .flb--modal-content > .flb--modal-body > .modal-body-container.is-last {
+    padding-bottom: 20px;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    align-items: start;
+}
+
+@media (max-width: 599px) {
+    .flb--modal.flb--default-modal.fb-add-org .fb-add-org-body.is-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.fb-add-org-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fb-add-org-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: -2px 0 -2px -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-add-org-back:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-add-org-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-add-org-option:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-add-org-option > svg {
+    flex: none;
+    color: var(--fb-muted);
+}
+
+.fb-add-org-option-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.fb-add-org-option-text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-add-org-option-text strong {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fb-add-org-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.fb-add-org-label {
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fb-add-org-label em {
+    margin-left: 4px;
+    color: var(--fb-muted);
+    font-style: normal;
+    font-weight: 400;
+}
+
+.fb-add-org-hint,
+.fb-add-org-note {
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.flb--modal.flb--default-modal.fb-add-org .flb--modal-footer > .fb-add-org-note {
+    margin-right: auto;
+}
+
+.fb-add-org-error {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--fb-critical);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-add-org input.form-input.is-invalid,
+body[data-theme] .fb-add-org input.form-input.is-invalid {
+    border-color: var(--fb-critical);
+}
+
+.fb-add-org-more {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fb-accent);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-add-org-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fb-add-org-points {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-add-org-points li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fb-add-org-points svg {
+    color: var(--fb-ok);
+}
+
+.fb-account-theme {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 8px;
+}
+
+.fb-account-theme .fb-segmented {
+    border: 1px solid var(--fb-border);
+}
+
+.fb-account-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-account-link:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-account-link-hint {
+    font-size: 12px;
+    color: var(--fb-muted);
+}
+
+.fb-account-link.is-danger {
+    color: var(--fb-critical);
+    font-weight: 500;
+}
+
+/* An extension's item the console lock keeps shut: listed, but out of reach. */
+.fb-account-row:disabled,
+.fb-account-link:disabled {
+    background-color: transparent;
+    color: var(--fb-muted);
+    cursor: default;
+}
+
+/* The language and time zone pickers open to the left of the account menu (specific enough to
+   beat the right-aligned menu's own popover offsets). */
+.fb-chrome-menu .fb-chrome-popover.fb-account-picker {
+    top: -38px;
+    right: calc(100% + 17px);
+    left: auto;
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.fb-account-picker-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 10px;
+    padding: 0 10px;
+    border: 2px solid var(--fb-accent);
+    border-radius: 9px;
+    color: var(--fb-muted);
+}
+
+/* The field's ring is the search box's own border: no second ring on the input inside it,
+   neither an outline nor the forms plugin's focus ring (a box-shadow). */
+.fb-account-picker-search input:focus,
+.fb-account-picker-search input:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.fb-account-picker-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+}
+
+.fb-account-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 372px;
+    padding: 0 6px 6px;
+    overflow-y: auto;
+}
+
+.fb-account-picker-option {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-account-picker-option:hover {
+    background-color: var(--fb-subtle);
+}
+
+.fb-account-picker-option[aria-checked='true'] {
+    background-color: var(--fb-info-subtle);
+}
+
+.fb-account-picker-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-account-picker-option[aria-checked='true'] .fb-account-picker-label {
+    font-weight: 600;
+}
+
+.fb-account-picker-hint {
+    font-size: 11.5px;
+    color: var(--fb-muted);
+    white-space: nowrap;
+}
+
+.fb-account-check,
+.fb-account-picker-check {
+    width: 12px;
+    flex: none;
+    color: var(--fb-accent);
+}
+
+.fb-account-picker-empty {
+    margin: 0;
+    padding: 10px;
+    color: var(--fb-muted);
+}
+
+.fb-account-picker-foot {
+    padding: 10px 14px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--fb-muted);
+}
+
+/* ── Command palette ──────────────────────────────────────────────────── */
+
+.fb-command-palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background-color: color-mix(in srgb, var(--fb-text) 40%, transparent);
+}
+
+.fb-command-palette {
+    position: fixed;
+    top: 12vh;
+    left: 50%;
+    z-index: 61;
+    display: flex;
+    flex-direction: column;
+    width: min(720px, calc(100% - 32px));
+    max-height: 70vh;
+    overflow: hidden;
+    border-color: var(--fb-focus);
+    border-radius: var(--fb-radius-dock);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    transform: translateX(-50%);
+}
+
+.fb-command-palette-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 58px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    flex: none;
+}
+
+.fb-command-palette-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 18px;
+}
+
+/* The palette's accent border is the field's focus ring (C2_Search): no frame on the input itself. */
+.fb-command-palette .fb-command-palette-input:focus,
+.fb-command-palette .fb-command-palette-input:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.fb-command-palette-hint {
+    font-size: 12px;
+}
+
+.fb-command-palette-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--fb-border);
+    flex: none;
+}
+
+.fb-command-palette-scope {
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid var(--fb-border);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-command-palette-scope.is-selected {
+    border-color: var(--fb-focus);
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-command-palette-results {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.fb-command-palette-group-title {
+    padding: 10px 10px 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-command-palette-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: var(--fb-radius-control);
+    cursor: pointer;
+}
+
+.fb-command-palette-option.is-active {
+    background-color: var(--fb-info-subtle);
+}
+
+/* The palette's mode, at the end of the scope row: where the chosen page opens. */
+.fb-command-palette-mode {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-accent);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* "⧉ Beside" (C2): over the end of the highlighted page row, opens it in a split
+   view — Shift+Enter for the pointer. It sits beside the option, not in it. */
+.fb-command-palette-row {
+    position: relative;
+}
+
+/* ↗ Tab and ⧉ Beside sit at the active row's end, left of its ⏎. */
+.fb-command-palette-row-actions {
+    position: absolute;
+    top: 50%;
+    right: 40px;
+    display: none;
+    gap: 4px;
+    transform: translateY(-50%);
+}
+
+.fb-command-palette-row.is-active .fb-command-palette-row-actions {
+    display: inline-flex;
+}
+
+.fb-command-palette-beside {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-command-palette-beside:hover {
+    border-color: var(--fb-accent);
+    color: var(--fb-accent);
+}
+
+.fb-command-palette-tile {
+    display: inline-flex;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fb-command-palette-tile.has-color {
+    background-color: var(--fb-tile-color);
+    color: var(--fb-module-on);
+}
+
+.fb-command-palette-option-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fb-command-palette-option-subtitle {
+    font-size: 11.5px;
+    color: var(--fb-muted);
+}
+
+.fb-command-palette-empty {
+    margin: 0;
+    padding: 16px 10px;
+    color: var(--fb-muted);
+}
+
+.fb-command-palette-footer {
+    display: flex;
+    gap: 16px;
+    height: 40px;
+    align-items: center;
+    padding: 0 16px;
+    border-top: 1px solid var(--fb-border);
+    font-size: 11.5px;
+    color: var(--fb-muted);
+    flex: none;
+}
+
+/* Opened from the top bar: anchored under its search pill (C2_Search). */
+.fb-command-palette.is-anchored {
+    top: var(--fb-palette-top);
+    right: var(--fb-palette-right);
+    left: auto;
+    width: min(640px, calc(100% - 24px));
+    transform: none;
+}
+
+/* Inside the dock flyout ⌘K opens the command palette, not the engine navigator's search. */
+.fb-dock-flyout-adapter .next-sidebar-navigator-search > .next-sidebar-navigator-kbd {
+    display: none;
+}
+
+/* ── Toasts (B4) ─────────────────────────────────────────────────────────
+   ember-cli-notifications, restyled: dark 12px chips, top centre. In the
+   shell they sit under the context bar, never over it. At most the three
+   newest show; older ones wait out their timers unseen. */
+body:has(.fb-canvas) .ember-cli-notifications-notification__container--top {
+    top: var(--fb-inset-top);
+}
+
+body .ember-cli-notifications-notification__container .c-notification {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-toast-border);
+    border-radius: 12px;
+    background-color: var(--fb-toast-bg);
+    color: var(--fb-toast-fg);
+    box-shadow: var(--fb-shadow-chrome);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+body .ember-cli-notifications-notification__container .c-notification:nth-last-child(n + 4) {
+    display: none;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__icon {
+    width: auto;
+    padding: 0;
+    background-color: transparent;
+    color: var(--fb-toast-action);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--success .c-notification__icon {
+    color: var(--fb-toast-ok);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--warning .c-notification__icon {
+    color: var(--fb-toast-warn);
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__content {
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    font-size: 13px;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__content .c-notification__close {
+    margin-left: 0;
+    padding-top: 0;
+    align-self: center;
+    color: var(--fb-toast-action);
+    opacity: 1;
+}
+
+body .ember-cli-notifications-notification__container .c-notification .c-notification__countdown {
+    height: 2px;
+    background-color: var(--fb-toast-action);
+    opacity: 0.35;
+}
+
+body .ember-cli-notifications-notification__container .c-notification--error {
+    border-color: transparent;
+    background-color: var(--fb-toast-critical-bg);
+    color: var(--fb-toast-critical-fg);
+}
+
+body .ember-cli-notifications-notification__container .c-notification--error .c-notification__icon,
+body .ember-cli-notifications-notification__container .c-notification--error .c-notification__content .c-notification__close {
+    color: var(--fb-toast-critical-fg);
+}
+
+/* ── Keyboard shortcut sheet (K7) ─────────────────────────────────────────
+   A 760px dialog over the scrim: a 60px header with the filter, groups in two
+   columns of 32px rows, and keys as small raised caps. */
+.fb-shortcuts-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--fb-z-modal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--fb-scrim);
+}
+
+.fb-shortcuts-sheet {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, calc(100% - 32px));
+    max-height: calc(100% - 64px);
+    overflow: hidden;
+    border-radius: var(--fb-radius-dock);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fb-shortcuts-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-shortcuts-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.fb-shortcuts-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 220px;
+    height: 32px;
+    margin: 0 0 0 auto;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.fb-shortcuts-search:focus-within {
+    border-color: var(--fb-accent);
+}
+
+.fb-shortcuts-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font: inherit;
+}
+
+.fb-shortcuts-close {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-shortcuts-close:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-shortcuts-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 28px;
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 18px;
+}
+
+.fb-shortcuts-group-title {
+    margin: 0;
+    padding-bottom: 4px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fb-shortcuts-list {
+    margin: 0;
+}
+
+.fb-shortcuts-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-shortcuts-row dt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-shortcuts-row dd {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+}
+
+.fb-shortcuts-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--fb-muted);
+}
+
+.fb-shortcuts-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 18px;
+    border-top: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-kbd {
+    display: inline-flex;
+    min-width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    box-shadow: 0 1px 0 var(--fb-border);
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 11.5px;
+}
+
+@media (max-width: 640px) {
+    .fb-shortcuts-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fb-shortcuts-search {
+        width: auto;
+        flex: 1;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * What's new (K7): a gradient header with the release's version, date and
+ * tagline, its highlights tagged New, Improved or Fixed, and a footer.
+ * ------------------------------------------------------------------------- */
+.fb-whats-new {
+    display: flex;
+    flex-direction: column;
+    width: min(568px, 100% - 32px);
+    max-height: min(760px, 100% - 64px);
+    overflow: hidden;
+    border-radius: var(--fb-radius-dock);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    box-shadow: var(--fb-shadow-sheet);
+    outline: none;
+}
+
+.fb-whats-new-hero {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    height: 150px;
+    padding: 18px;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb 55%, #38bdf8);
+    color: #fff;
+}
+
+.fb-whats-new-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    opacity: 0.8;
+    cursor: pointer;
+}
+
+.fb-whats-new-close:hover {
+    background-color: rgb(255 255 255 / 15%);
+    opacity: 1;
+}
+
+.fb-whats-new-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+
+.fb-whats-new-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: inherit;
+}
+
+.fb-whats-new-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 18px;
+    scrollbar-width: thin;
+}
+
+.fb-whats-new-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.fb-whats-new-item:last-child {
+    border-bottom: 0;
+}
+
+.fb-whats-new-tag {
+    flex: none;
+    min-width: 66px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.fb-whats-new-tag.is-new {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.fb-whats-new-tag.is-improved {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+body[data-theme='dark'] .fb-whats-new-tag.is-improved {
+    background-color: rgb(34 197 94 / 15%);
+    color: #4ade80;
+}
+
+.fb-whats-new-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.fb-whats-new-text strong {
+    font-weight: 600;
+}
+
+.fb-whats-new-text span {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fb-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.fb-whats-new-status {
+    padding: 24px 0;
+    font-size: 13px;
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.fb-whats-new-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-whats-new-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fb-accent);
+}
+
+.fb-whats-new-link svg {
+    width: 10px;
+    height: 10px;
+}
+
+.fb-whats-new-done {
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--fb-accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ----------------------------------------------------------------------------
+ * Offline notice (J5): a chip in the top bar, so it never covers a window.
+ * ------------------------------------------------------------------------- */
+.fb-connection-chip {
+    flex: none;
+    white-space: nowrap;
+}
+
+.fb-connection-chip .fb-env-chip-dot {
+    animation: fb-connection-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fb-connection-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-connection-chip .fb-env-chip-dot {
+        animation: none;
+    }
+}
+
+/* ── Focus mode (E4) ──────────────────────────────────────────────────────
+   The dock, tabs, top bar and chat step aside; the context bar stays (where
+   you are), a small bar at the top right offers the way out, and the content
+   takes the room they leave. */
+.fb-canvas.is-focus-mode {
+    --fb-inset-left: 12px;
+    --fb-inset-right: 12px;
+    --fb-inset-bottom: 12px;
+}
+
+.fb-canvas.is-focus-mode .fb-dock,
+.fb-canvas.is-focus-mode .fb-dock-flyout,
+.fb-canvas.is-focus-mode .fb-top-bar,
+.fb-canvas.is-focus-mode .fb-taskbar,
+body:has(.fb-canvas.is-focus-mode) .chat-container {
+    display: none;
+}
+
+.fb-focus-bar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 6px 0 12px;
+    border-radius: var(--fb-radius-chrome);
+    pointer-events: auto;
+}
+
+.fb-focus-bar-text {
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.fb-focus-bar-exit {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--fb-primary);
+    color: var(--fb-primary-fg);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fb-focus-bar-exit:focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Impersonation mode (J2): an amber frame and a banner at the top.   */
+/* ------------------------------------------------------------------ */
+
+.fb-impersonation-frame {
+    position: fixed;
+    inset: 0;
+    z-index: var(--fb-z-popover);
+    border: 3px solid #f59e0b;
+    box-shadow:
+        inset 0 0 0 1px rgb(0 0 0 / 40%),
+        inset 0 0 60px rgb(245 158 11 / 18%);
+    pointer-events: none;
+}
+
+.fb-impersonation-banner {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: var(--fb-z-popover);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    max-width: calc(100% - 32px);
+    padding: 0 6px 0 14px;
+    border-radius: 0 0 14px 14px;
+    background-color: #f59e0b;
+    color: #1f1300;
+    font-size: 13px;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+    transform: translateX(-50%);
+}
+
+.fb-impersonation-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #1f1300;
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.fb-impersonation-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fb-impersonation-end {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background-color: #1f1300;
+    color: #fde68a;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-impersonation-end:focus-visible {
+    outline: 2px solid #1f1300;
+    outline-offset: 2px;
+}
+
+.fb-impersonation-end:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+/* "All apps" (Layout::Dock::Apps): every module, the ones left out of the dock too, beside the dock. */
+.fb-dock-apps-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+}
+
+.fb-dock-apps {
+    position: absolute;
+    top: var(--fb-inset-top);
+    left: 72px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    width: 300px;
+    max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: color-mix(in srgb, var(--fb-surface) 97%, transparent);
+}
+
+.fb-dock-apps.is-dock-right {
+    right: 72px;
+    left: auto;
+}
+
+.fb-dock-apps-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 8px 0 16px;
+    flex: none;
+}
+
+.fb-dock-apps-title {
+    flex: 1;
+    font-size: 14px;
+}
+
+.fb-dock-apps-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0 12px 8px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+    flex: none;
+}
+
+.fb-dock-apps-search:focus-within {
+    border-color: var(--fb-accent);
+}
+
+.fb-dock-apps-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+/* The field's own border shows focus; the input inside takes no ring of its own. */
+.fb-dock-apps-search input:focus,
+.fb-dock-apps-search input:focus-visible {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+
+.fb-dock-apps-customize[aria-expanded='true'] {
+    background-color: var(--fb-subtle);
+    color: var(--fb-accent);
+}
+
+.fb-dock-apps-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 4px 8px 8px;
+}
+
+.fb-dock-apps-heading {
+    margin: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fb-muted);
+}
+
+.fb-dock-apps-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fb-dock-apps-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-dock-apps-row:hover,
+.fb-dock-apps-row:focus-visible,
+.fb-dock-apps-row.is-active {
+    background-color: var(--fb-subtle);
+}
+
+.fb-dock-apps-row.is-shut {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.fb-dock-apps-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-module-color, var(--fb-accent));
+    color: var(--fb-accent-fg);
+    flex: none;
+}
+
+.fb-dock-apps-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-apps-note {
+    overflow: hidden;
+    max-width: 45%;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-dock-apps-empty {
+    margin: 16px 8px;
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+.fb-dock-apps-footer {
+    padding: 8px;
+    border-top: 1px solid var(--fb-border);
+    flex: none;
+}
+
+.fb-dock-apps-customize {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fb-dock-apps-customize:hover {
+    background-color: var(--fb-subtle);
+}
+
+/* A dock taller than the window scrolls rather than running off it; All apps stays reachable with the modifier key and 0. */
+.fb-dock {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom));
+}
+
+.fb-dock-items {
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
+}

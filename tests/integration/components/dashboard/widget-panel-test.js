@@ -94,7 +94,7 @@ module('Integration | Component | dashboard/widget-panel', function (hooks) {
         // Tab labels are rendered through {{t}}, so pick the tab by its position in the
         // tab strip rather than by its translated text. Each tab shows a count badge, so
         // match on the count rather than on the label.
-        const tabStrip = this.element.querySelector('.flex.bg-gray-100.rounded-md, .flex.rounded-md');
+        const tabStrip = this.element.querySelector('.flex.bg-subtle.rounded-md, .flex.rounded-md');
         const tabButtons = Array.from(tabStrip.querySelectorAll('button'));
         assert.strictEqual(tabButtons.length, 3, 'all three tabs are offered');
         await click(tabButtons[1]);
@@ -177,7 +177,7 @@ module('Integration | Component | dashboard/widget-panel', function (hooks) {
             await render(hbs`<Dashboard::WidgetPanel @isOpen={{true}} @dashboard={{this.dashboard}} @defaultDashboardId="dashboard" />`);
             await waitFor('.dashboard-widget-card');
 
-            const tabButtons = Array.from(this.element.querySelector('.flex.bg-gray-100.rounded-md, .flex.rounded-md').querySelectorAll('button'));
+            const tabButtons = Array.from(this.element.querySelector('.flex.bg-subtle.rounded-md, .flex.rounded-md').querySelectorAll('button'));
             await click(tabButtons[2]);
 
             assert.dom('.dashboard-widget-card').exists({ count: 1 }, 'only the added widget remains');

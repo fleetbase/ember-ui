@@ -17,6 +17,13 @@ export default class DocsPanelService extends Service {
     @tracked iframeFailed = false;
     @tracked isIframeLoading = false;
     @tracked iframeTheme = 'light';
+    /** The canvas, while one is mounted: it shows the guide as a window beside the page's window. */
+    @tracked besideHost = null;
+
+    /** Whether the guide shows beside the window on the canvas, not as the classic side overlay. */
+    get isBeside() {
+        return this.isOpen && Boolean(this.besideHost) && !this.besideHost.isSplit;
+    }
 
     get canEmbed() {
         if (!this.url) {

@@ -2,7 +2,7 @@
     <input
         type="text"
         value={{this.displayValue}}
-        placeholder={{@placeholder}}
+        placeholder={{or @placeholder (t "common.select-field" field=(t "common.date"))}}
         autocomplete="off"
         class="fleetbase-date-picker form-input {{@class}}"
         ...attributes

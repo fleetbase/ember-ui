@@ -145,6 +145,11 @@ export default class DrawerComponent extends Component {
         }
     }
 
+    /** Its handle: a double click on the notch folds it away or opens it, and `@onToggle` hears of it. */
+    @action toggleByHandle() {
+        this.toggleMinimize({ onToggle: this.args.onToggle });
+    }
+
     /** Minimizes the drawer. */
     @action minimize(options = {}) {
         this.isMinimized = true;
@@ -178,7 +183,7 @@ export default class DrawerComponent extends Component {
 
         // if minimized undo
         if (this.isMinimized) {
-            return this.maximize();
+            return this.toggleByHandle();
         }
 
         const bounds = drawerPanelNode.getBoundingClientRect();

@@ -1,6 +1,6 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
-import interact from 'interactjs';
+import { interactLibrary } from '../../utils/lazy-libraries';
 
 /**
  * TemplateBuilderElementRendererComponent
@@ -57,7 +57,8 @@ export default class TemplateBuilderElementRendererComponent extends Component {
         this._applyTransform(el);
 
         // Set up interact.js on this element's DOM node.
-        this._setupInteract(el);
+        // It is downloaded on use: the element shows, and can be moved once it is there.
+        interactLibrary.whenReady(this, (interact) => this._setupInteract(el, interact));
     }
 
     @action
@@ -72,7 +73,7 @@ export default class TemplateBuilderElementRendererComponent extends Component {
 
     @action
     handleDestroy() {
-        /* istanbul ignore else -- handleInsert always assigns _interactable (interact() never returns a falsy value) and will-destroy runs once, so the null case cannot be reached */
+        // Null while interact.js downloads.
         if (this._interactable) {
             try {
                 this._interactable.unset();
@@ -87,7 +88,7 @@ export default class TemplateBuilderElementRendererComponent extends Component {
     // Interaction setup
     // -------------------------------------------------------------------------
 
-    _setupInteract(el) {
+    _setupInteract(el, interact) {
         // ── Helpers ────────────────────────────────────────────────────────────
 
         const getPos = () => ({

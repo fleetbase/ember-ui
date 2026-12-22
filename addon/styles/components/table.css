@@ -649,3 +649,11 @@ div.has-floating-pagination .floating-pagination .fleetbase-pagination-meta-info
 [data-theme='dark'] .next-table-wrapper {
     scrollbar-color: rgb(107 114 128) rgb(55 65 81); /* gray-500 gray-700 */
 }
+
+/* On the canvas a column's resize handle is its header cell's edge. Hung the table's
+   height down from the sticky header (Table::Cell::Resizer, measured once), it would
+   outlast a table that shrinks — to no rows, say — and make the table scroll. */
+.fb-canvas .next-table-wrapper table thead .resizer {
+    bottom: 0;
+    height: auto !important;
+}

@@ -78,6 +78,7 @@ export default class ResourceHoverCardComponent extends Component {
 
     @action teardown() {
         this.cancelTimer();
+        window.removeEventListener('keydown', this.onKeydown, true);
         this.unbind();
     }
 
@@ -156,6 +157,15 @@ export default class ResourceHoverCardComponent extends Component {
         // here on; ours would only double up.
         this.unbind();
         this.armed = true;
+        window.addEventListener('keydown', this.onKeydown, true);
+    }
+
+    /** Esc closes the card, and only the card, wherever the focus is. Inside it the summary decides. */
+    @action onKeydown(event) {
+        if (event.key === 'Escape' && !event.target.closest?.('.resource-hover-card-inner')) {
+            event.stopPropagation();
+            this.disarm();
+        }
     }
 
     /** Back to stage 0 once the popover has hidden. */
@@ -174,6 +184,7 @@ export default class ResourceHoverCardComponent extends Component {
         }
 
         this.armed = false;
+        window.removeEventListener('keydown', this.onKeydown, true);
         this.bind();
     }
 }

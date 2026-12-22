@@ -3,6 +3,26 @@
     width: fit-content;
 }
 
+/* Every status family below only sets three tone variables on the chip; this
+   rule turns them into a tinted chip: the tone's tint, its text colour and a
+   hairline mixed from the two, with the icon/dot in the tone's solid colour.
+   The tones are theme tokens (tokens.css), so a chip is a light tint in light
+   and a dark tint in dark, in the canvas and the classic layout alike. */
+.status-badge.default-status-badge > span,
+.status-badge > span {
+    --badge-fg: var(--fb-neutral);
+    --badge-bg: var(--fb-neutral-subtle);
+    --badge-dot: var(--fb-neutral-dot);
+    color: var(--badge-fg);
+    background-color: var(--badge-bg);
+    border: 1px solid color-mix(in srgb, var(--badge-fg) 22%, var(--badge-bg));
+}
+
+.status-badge > span svg {
+    color: var(--badge-dot);
+}
+
+/* The dot variant (@roundedFull): a solid dot in the tone */
 .status-badge.rounded-full > span,
 .status-badge > span.badge-rounded-full {
     width: 0.5rem;
@@ -12,17 +32,8 @@
     justify-content: center;
     text-align: center;
     border-radius: 100%;
-    border: 1px solid #4b5563;
-}
-
-.status-badge.default-status-badge > span,
-.status-badge > span {
-    @apply bg-gray-800 border-gray-600 text-gray-100 border border-solid;
-}
-
-.status-badge.default-status-badge > span svg,
-.status-badge > span svg {
-    @apply text-gray-300;
+    background-color: var(--badge-dot);
+    border-color: var(--badge-dot);
 }
 
 .status-badge.status-badge-lg > span {
@@ -75,45 +86,16 @@
 .status-badge.paid-status-badge > span,
 .status-badge.settled-status-badge > span,
 .status-badge.captured-status-badge > span {
-    @apply bg-green-800 border-green-700 text-green-100;
-}
-
-.status-badge[class*='2'] > span svg,
-.status-badge.confirmed-status-badge > span svg,
-.status-badge.confirm-status-badge > span svg,
-.status-badge.green-status-badge > span svg,
-.status-badge.resolved-status-badge > span svg,
-.status-badge.published-status-badge > span svg,
-.status-badge.live-status-badge > span svg,
-.status-badge.online-status-badge > span svg,
-.status-badge.connected-status-badge > span svg,
-.status-badge.created-status-badge > span svg,
-.status-badge.open-status-badge > span svg,
-.status-badge.enabled-status-badge > span svg,
-.status-badge.success-status-badge > span svg,
-.status-badge.succeeded-status-badge > span svg,
-.status-badge.reimbursed-status-badge > span svg,
-.status-badge.dispatched-status-badge > span svg,
-.status-badge.operational-status-badge > span svg,
-.status-badge.active-status-badge > span svg,
-.status-badge.available-status-badge > span svg,
-.status-badge.completed-status-badge > span svg,
-.status-badge.accepted-status-badge > span svg,
-.status-badge.posted-status-badge > span svg,
-.status-badge.paid-status-badge > span svg,
-.status-badge.settled-status-badge > span svg,
-.status-badge.captured-status-badge > span svg {
-    @apply text-green-300;
+    --badge-fg: var(--fb-ok);
+    --badge-bg: var(--fb-ok-subtle);
+    --badge-dot: var(--fb-ok-dot);
 }
 
 .status-badge.wont-fix-status-badge > span,
 .status-badge.sky-status-badge > span {
-    @apply bg-sky-800 border-sky-700 text-sky-100;
-}
-
-.status-badge.wont-fix-status-badge > span svg,
-.status-badge.sky-status-badge > span svg {
-    @apply text-sky-300;
+    --badge-fg: var(--fb-hue-sky);
+    --badge-bg: var(--fb-hue-sky-subtle);
+    --badge-dot: var(--fb-hue-sky-dot);
 }
 
 .status-badge.ready-status-badge > span,
@@ -121,43 +103,27 @@
 .status-badge.low-status-badge > span,
 .status-badge.allocated-status-badge > span,
 .status-badge.emerald-status-badge > span {
-    @apply bg-emerald-800 border-emerald-700 text-emerald-100;
-}
-
-.status-badge.ready-status-badge > span svg,
-.status-badge.verified-status-badge > span svg,
-.status-badge.low-status-badge > span svg,
-.status-badge.allocated-status-badge > span svg,
-.status-badge.emerald-status-badge > span svg {
-    @apply text-emerald-300;
+    --badge-fg: var(--fb-hue-emerald);
+    --badge-bg: var(--fb-hue-emerald-subtle);
+    --badge-dot: var(--fb-hue-emerald-dot);
 }
 
 .status-badge.in-review-status-badge > span,
 .status-badge.started-status-badge > span,
 .status-badge.normal-status-badge > span,
 .status-badge.cyan-status-badge > span {
-    @apply bg-cyan-800 border-cyan-700 text-cyan-100;
-}
-
-.status-badge.in-review-status-badge > span svg,
-.status-badge.started-status-badge > span svg,
-.status-badge.normal-status-badge > span svg,
-.status-badge.cyan-status-badge > span svg {
-    @apply text-cyan-300;
+    --badge-fg: var(--fb-hue-cyan);
+    --badge-bg: var(--fb-hue-cyan-subtle);
+    --badge-dot: var(--fb-hue-cyan-dot);
 }
 
 .status-badge.duplicate-status-badge > span,
 .status-badge.backlogged-status-badge > span,
 .status-badge.delivery-status-badge > span,
 .status-badge.violet-status-badge > span {
-    @apply bg-violet-800 border-violet-700 text-violet-100;
-}
-
-.status-badge.duplicate-status-badge > span svg,
-.status-badge.backlogged-status-badge > span svg,
-.status-badge.delivery-status-badge > span svg,
-.status-badge.violet-status-badge > span svg {
-    @apply text-violet-300;
+    --badge-fg: var(--fb-hue-violet);
+    --badge-bg: var(--fb-hue-violet-subtle);
+    --badge-dot: var(--fb-hue-violet-dot);
 }
 
 .status-badge.closed-status-badge > span,
@@ -165,25 +131,16 @@
 .status-badge.not-verified-status-badge > span,
 .status-badge.not-tested-status-badge > span,
 .status-badge.slate-status-badge > span {
-    @apply bg-slate-800 border-slate-700 text-slate-100;
-}
-
-.status-badge.closed-status-badge > span svg,
-.status-badge.not-configured-status-badge > span svg,
-.status-badge.not-verified-status-badge > span svg,
-.status-badge.not-tested-status-badge > span svg,
-.status-badge.slate-status-badge > span svg {
-    @apply text-slate-300;
+    --badge-fg: var(--fb-hue-slate);
+    --badge-bg: var(--fb-hue-slate-subtle);
+    --badge-dot: var(--fb-hue-slate-dot);
 }
 
 .status-badge.disabled-status-badge > span,
 .status-badge.gray-status-badge > span {
-    @apply bg-gray-800 border-gray-700 text-gray-100;
-}
-
-.status-badge.disabled-status-badge > span svg,
-.status-badge.gray-status-badge > span svg {
-    @apply text-gray-300;
+    --badge-fg: var(--fb-neutral);
+    --badge-bg: var(--fb-neutral-subtle);
+    --badge-dot: var(--fb-neutral-dot);
 }
 
 .status-badge[class*='5'] > span,
@@ -191,6 +148,7 @@
 .status-badge.faulty-status-badge > span,
 .status-badge.degraded-status-badge > span,
 .status-badge.error-status-badge > span,
+.status-badge.danger-status-badge > span,
 .status-badge.connection-failed-status-badge > span,
 .status-badge.sync-failed-status-badge > span,
 .status-badge.escalated-status-badge > span,
@@ -210,33 +168,9 @@
 .status-badge.voided-status-badge > span,
 .status-badge.reversed-status-badge > span,
 .status-badge.chargeback-status-badge > span {
-    @apply bg-red-800 border-red-700 text-red-100;
-}
-
-.status-badge[class*='5'] > span svg,
-.status-badge.red-status-badge > span svg,
-.status-badge.faulty-status-badge > span svg,
-.status-badge.degraded-status-badge > span svg,
-.status-badge.error-status-badge > span svg,
-.status-badge.connection-failed-status-badge > span svg,
-.status-badge.sync-failed-status-badge > span svg,
-.status-badge.escalated-status-badge > span svg,
-.status-badge.high-status-badge > span svg,
-.status-badge.rejected-status-badge > span svg,
-.status-badge.critical-status-badge > span svg,
-.status-badge.urgent-status-badge > span svg,
-.status-badge.high-status-badge > span svg,
-.status-badge.disabled-status-badge > span svg,
-.status-badge.disputed-status-badge > span svg,
-.status-badge.failed-status-badge > span svg,
-.status-badge.cancelled-status-badge > span svg,
-.status-badge.canceled-status-badge > span svg,
-.status-badge.overdue-status-badge > span svg,
-.status-badge.void-status-badge > span svg,
-.status-badge.voided-status-badge > span svg,
-.status-badge.reversed-status-badge > span svg,
-.status-badge.chargeback-status-badge > span svg {
-    @apply text-red-300;
+    --badge-fg: var(--fb-critical);
+    --badge-bg: var(--fb-critical-subtle);
+    --badge-dot: var(--fb-critical-dot);
 }
 
 .status-badge[class*='4'] > span,
@@ -271,41 +205,9 @@
 .status-badge.viewed-status-badge > span,
 .status-badge.never-connected-status-badge > span,
 .status-badge.expired-status-badge > span {
-    @apply bg-yellow-700 border-yellow-700 text-yellow-100;
-}
-
-.status-badge[class*='4'] > span svg,
-.status-badge.in-transit-status-badge > span svg,
-.status-badge.idle-status-badge > span svg,
-.status-badge.draft-status-badge > span svg,
-.status-badge.yellow-status-badge > span svg,
-.status-badge.re-opened-status-badge > span svg,
-.status-badge.enroute-status-badge > span svg,
-.status-badge.driver-enroute-status-badge > span svg,
-.status-badge.offline-status-badge > span svg,
-.status-badge.pending-review-status-badge > span svg,
-.status-badge.pending-activation-status-badge > span svg,
-.status-badge.awaiting-review-status-badge > span svg,
-.status-badge.scheduled-maintenance-status-badge > span svg,
-.status-badge.maintenance-status-badge > span svg,
-.status-badge.test-status-badge > span svg,
-.status-badge.warning-status-badge > span svg,
-.status-badge.synchronizing-status-badge > span svg,
-.status-badge.syncing-status-badge > span svg,
-.status-badge.sync-queued-status-badge > span svg,
-.status-badge.medium-status-badge > span svg,
-.status-badge.preparing-status-badge > span svg,
-.status-badge.trial-status-badge > span svg,
-.status-badge.trialing-status-badge > span svg,
-.status-badge.grace-period-status-badge > span svg,
-.status-badge.pending-status-badge > span svg,
-.status-badge.partial-status-badge > span svg,
-.status-badge.partially-paid-status-badge > span svg,
-.status-badge.sent-status-badge > span svg,
-.status-badge.viewed-status-badge > span svg,
-.status-badge.never-connected-status-badge > span svg,
-.status-badge.expired-status-badge > span svg {
-    @apply text-yellow-300;
+    --badge-fg: var(--fb-warn);
+    --badge-bg: var(--fb-warn-subtle);
+    --badge-dot: var(--fb-warn-dot);
 }
 
 .status-badge.indigo-status-badge > span,
@@ -319,20 +221,9 @@
 .status-badge.invoice-payment-status-badge > span,
 .status-badge.revenue-recognition-status-badge > span,
 .status-badge.journal-entry-status-badge > span {
-    @apply bg-indigo-800 border-indigo-700 text-indigo-100;
-}
-
-.status-badge.indigo-status-badge > span svg,
-.status-badge.initialized-status-badge > span svg,
-.status-badge.operational-suggestion-status-badge > span svg,
-.status-badge.dispatched-status-badge > span svg,
-.status-badge.matched-status-badge > span svg,
-.status-badge.assigned-status-badge > span svg,
-.status-badge.recently-offline-status-badge > span svg,
-.status-badge.invoice-payment-status-badge > span svg,
-.status-badge.revenue-recognition-status-badge > span svg,
-.status-badge.journal-entry-status-badge > span svg {
-    @apply text-indigo-300;
+    --badge-fg: var(--fb-hue-indigo);
+    --badge-bg: var(--fb-hue-indigo-subtle);
+    --badge-dot: var(--fb-hue-indigo-dot);
 }
 
 .status-badge.orange-status-badge > span,
@@ -350,24 +241,9 @@
 .status-badge.authorized-status-badge > span,
 .status-badge.requires-action-status-badge > span,
 .status-badge.requires-capture-status-badge > span {
-    @apply bg-orange-700 border-orange-700 text-orange-100;
-}
-
-.status-badge.orange-status-badge > span svg,
-.status-badge.decommissioned-status-badge > span svg,
-.status-badge.disconnected-status-badge > span svg,
-.status-badge.calibrating-status-badge > span svg,
-.status-badge.awaiting-parts-status-badge > span svg,
-.status-badge.monitoring-status-badge > span svg,
-.status-badge.triage-status-badge > span svg,
-.status-badge.alerted-status-badge > span svg,
-.status-badge.flagged-status-badge > span svg,
-.status-badge.medium-status-badge > span svg,
-.status-badge.processing-status-badge > span svg,
-.status-badge.authorized-status-badge > span svg,
-.status-badge.requires-action-status-badge > span svg,
-.status-badge.requires-capture-status-badge > span svg {
-    @apply text-orange-300;
+    --badge-fg: var(--fb-hue-orange);
+    --badge-bg: var(--fb-hue-orange-subtle);
+    --badge-dot: var(--fb-hue-orange-dot);
 }
 
 .status-badge.blue-status-badge > span,
@@ -382,21 +258,9 @@
 .status-badge.debit-status-badge > span,
 .status-badge.refunded-status-badge > span,
 .status-badge.refund-status-badge > span {
-    @apply bg-blue-800 border-blue-700 text-blue-100;
-}
-
-.status-badge.blue-status-badge > span svg,
-.status-badge.recorded-status-badge > span svg,
-.status-badge.created-status-badge > span svg,
-.status-badge.loq-status-badge > span svg,
-.status-badge.approved-status-badge > span svg,
-.status-badge.info-status-badge > span svg,
-.status-badge.in-progress-status-badge > span svg,
-.status-badge.credit-status-badge > span svg,
-.status-badge.debit-status-badge > span svg,
-.status-badge.refunded-status-badge > span svg,
-.status-badge.refund-status-badge > span svg {
-    @apply text-blue-300;
+    --badge-fg: var(--fb-info);
+    --badge-bg: var(--fb-info-subtle);
+    --badge-dot: var(--fb-info-dot);
 }
 
 /* ── Fleet-Ops statuses ──
@@ -416,20 +280,9 @@
 .status-badge.prequalified-status-badge > span,
 .status-badge.configured-status-badge > span,
 .status-badge.fuel-provider-status-badge > span {
-    @apply bg-green-800 border-green-700 text-green-100;
-}
-
-.status-badge.on-duty-status-badge > span svg,
-.status-badge.healthy-status-badge > span svg,
-.status-badge.in-stock-status-badge > span svg,
-.status-badge.processed-status-badge > span svg,
-.status-badge.passed-status-badge > span svg,
-.status-badge.primary-status-badge > span svg,
-.status-badge.preferred-status-badge > span svg,
-.status-badge.prequalified-status-badge > span svg,
-.status-badge.configured-status-badge > span svg,
-.status-badge.fuel-provider-status-badge > span svg {
-    @apply text-green-300;
+    --badge-fg: var(--fb-ok);
+    --badge-bg: var(--fb-ok-subtle);
+    --badge-dot: var(--fb-ok-dot);
 }
 
 .status-badge.on-route-status-badge > span,
@@ -439,17 +292,9 @@
 .status-badge.scheduled-status-badge > span,
 .status-badge.equipped-status-badge > span,
 .status-badge.provisioning-status-badge > span {
-    @apply bg-blue-800 border-blue-700 text-blue-100;
-}
-
-.status-badge.on-route-status-badge > span svg,
-.status-badge.in-use-status-badge > span svg,
-.status-badge.attached-status-badge > span svg,
-.status-badge.submitted-status-badge > span svg,
-.status-badge.scheduled-status-badge > span svg,
-.status-badge.equipped-status-badge > span svg,
-.status-badge.provisioning-status-badge > span svg {
-    @apply text-blue-300;
+    --badge-fg: var(--fb-info);
+    --badge-bg: var(--fb-info-subtle);
+    --badge-dot: var(--fb-info-dot);
 }
 
 .status-badge.on-break-status-badge > span,
@@ -487,45 +332,9 @@
 .status-badge.long-offline-status-badge > span,
 .status-badge.imported-status-badge > span,
 .status-badge.ignored-status-badge > span {
-    @apply bg-yellow-700 border-yellow-700 text-yellow-100;
-}
-
-.status-badge.on-break-status-badge > span svg,
-.status-badge.pre-shift-status-badge > span svg,
-.status-badge.training-status-badge > span svg,
-.status-badge.onboarding-status-badge > span svg,
-.status-badge.delayed-status-badge > span svg,
-.status-badge.pending-verification-status-badge > span svg,
-.status-badge.reserved-status-badge > span svg,
-.status-badge.staging-status-badge > span svg,
-.status-badge.cleaning-status-badge > span svg,
-.status-badge.inspection-due-status-badge > span svg,
-.status-badge.on-hold-status-badge > span svg,
-.status-badge.scaling-status-badge > span svg,
-.status-badge.downsizing-status-badge > span svg,
-.status-badge.seasonal-status-badge > span svg,
-.status-badge.pilot-status-badge > span svg,
-.status-badge.unmatched-status-badge > span svg,
-.status-badge.low-stock-status-badge > span svg,
-.status-badge.on-order-status-badge > span svg,
-.status-badge.needs-review-status-badge > span svg,
-.status-badge.awaiting-vendor-status-badge > span svg,
-.status-badge.quality-check-status-badge > span svg,
-.status-badge.requires-update-status-badge > span svg,
-.status-badge.new-status-badge > span svg,
-.status-badge.temp-closed-status-badge > span svg,
-.status-badge.under-construction-status-badge > span svg,
-.status-badge.permit-required-status-badge > span svg,
-.status-badge.approach-caution-status-badge > span svg,
-.status-badge.connecting-status-badge > span svg,
-.status-badge.paused-status-badge > span svg,
-.status-badge.under-review-status-badge > span svg,
-.status-badge.unverified-status-badge > span svg,
-.status-badge.sleeping-status-badge > span svg,
-.status-badge.long-offline-status-badge > span svg,
-.status-badge.imported-status-badge > span svg,
-.status-badge.ignored-status-badge > span svg {
-    @apply text-yellow-300;
+    --badge-fg: var(--fb-warn);
+    --badge-bg: var(--fb-warn-subtle);
+    --badge-dot: var(--fb-warn-dot);
 }
 
 .status-badge.terminated-status-badge > span,
@@ -547,29 +356,9 @@
 .status-badge.out-of-stock-status-badge > span,
 .status-badge.failed-inspection-status-badge > span,
 .status-badge.breakdown-status-badge > span {
-    @apply bg-red-800 border-red-700 text-red-100;
-}
-
-.status-badge.terminated-status-badge > span svg,
-.status-badge.suspended-status-badge > span svg,
-.status-badge.blacklisted-status-badge > span svg,
-.status-badge.blocked-status-badge > span svg,
-.status-badge.do-not-contact-status-badge > span svg,
-.status-badge.accident-hold-status-badge > span svg,
-.status-badge.no-show-status-badge > span svg,
-.status-badge.out-of-service-status-badge > span svg,
-.status-badge.inspection-failed-status-badge > span svg,
-.status-badge.accident-status-badge > span svg,
-.status-badge.compliance-hold-status-badge > span svg,
-.status-badge.stolen-status-badge > span svg,
-.status-badge.integration-error-status-badge > span svg,
-.status-badge.unsafe-status-badge > span svg,
-.status-badge.lost-status-badge > span svg,
-.status-badge.damaged-status-badge > span svg,
-.status-badge.out-of-stock-status-badge > span svg,
-.status-badge.failed-inspection-status-badge > span svg,
-.status-badge.breakdown-status-badge > span svg {
-    @apply text-red-300;
+    --badge-fg: var(--fb-critical);
+    --badge-bg: var(--fb-critical-subtle);
+    --badge-dot: var(--fb-critical-dot);
 }
 
 .status-badge.off-duty-status-badge > span,
@@ -582,20 +371,9 @@
 .status-badge.discontinued-status-badge > span,
 .status-badge.unattached-status-badge > span,
 .status-badge.reviewed-status-badge > span {
-    @apply bg-gray-800 border-gray-700 text-gray-100;
-}
-
-.status-badge.off-duty-status-badge > span svg,
-.status-badge.on-leave-status-badge > span svg,
-.status-badge.retired-status-badge > span svg,
-.status-badge.detached-status-badge > span svg,
-.status-badge.decommissioning-status-badge > span svg,
-.status-badge.archived-status-badge > span svg,
-.status-badge.not-equipped-status-badge > span svg,
-.status-badge.discontinued-status-badge > span svg,
-.status-badge.unattached-status-badge > span svg,
-.status-badge.reviewed-status-badge > span svg {
-    @apply text-gray-300;
+    --badge-fg: var(--fb-neutral);
+    --badge-bg: var(--fb-neutral-subtle);
+    --badge-dot: var(--fb-neutral-dot);
 }
 
 /* ── Configured order lifecycle statuses ──
@@ -604,39 +382,27 @@
    `active`, `completed` and `cancelled` are already styled above. */
 
 .status-badge.requested-status-badge > span {
-    @apply bg-slate-800 border-slate-700 text-slate-100;
-}
-
-.status-badge.requested-status-badge > span svg {
-    @apply text-slate-300;
+    --badge-fg: var(--fb-hue-slate);
+    --badge-bg: var(--fb-hue-slate-subtle);
+    --badge-dot: var(--fb-hue-slate-dot);
 }
 
 .status-badge.handed-over-status-badge > span {
-    @apply bg-violet-800 border-violet-700 text-violet-100;
-}
-
-.status-badge.handed-over-status-badge > span svg {
-    @apply text-violet-300;
+    --badge-fg: var(--fb-hue-violet);
+    --badge-bg: var(--fb-hue-violet-subtle);
+    --badge-dot: var(--fb-hue-violet-dot);
 }
 
 .status-badge.extended-status-badge > span {
-    @apply bg-orange-700 border-orange-700 text-orange-100;
-}
-
-.status-badge.extended-status-badge > span svg {
-    @apply text-orange-300;
+    --badge-fg: var(--fb-hue-orange);
+    --badge-bg: var(--fb-hue-orange-subtle);
+    --badge-dot: var(--fb-hue-orange-dot);
 }
 
 .status-badge.returned-status-badge > span {
-    @apply bg-cyan-800 border-cyan-700 text-cyan-100;
-}
-
-.status-badge.returned-status-badge > span svg {
-    @apply text-cyan-300;
-}
-
-body[data-theme='dark'] .status-badge:not(.shadow-none) {
-    @apply shadow;
+    --badge-fg: var(--fb-hue-cyan);
+    --badge-bg: var(--fb-hue-cyan-subtle);
+    --badge-dot: var(--fb-hue-cyan-dot);
 }
 
 .org-badge {

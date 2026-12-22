@@ -1,7 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { Draggable } from '@fullcalendar/interaction';
+import { fullCalendarLibrary } from '../../utils/lazy-libraries';
 
 export default class DraggableFullcalendarEventComponent extends Component {
     @tracked draggable;
@@ -25,8 +25,16 @@ export default class DraggableFullcalendarEventComponent extends Component {
             return;
         }
 
-        this.draggable = new Draggable(element);
-        this.dragReady(this.draggable);
+        // FullCalendar is downloaded on use. The calendar this is dragged to says so if that fails.
+        fullCalendarLibrary.whenReady(this, ({ Draggable }) => {
+            // Disabled, or made draggable by a later call, in the meantime.
+            if (this.disabled || this.draggable) {
+                return;
+            }
+
+            this.draggable = new Draggable(element);
+            this.dragReady(this.draggable);
+        });
     }
 
     @action argsChanged(element, [disabled = false]) {
@@ -50,5 +58,6 @@ export default class DraggableFullcalendarEventComponent extends Component {
         if (this.draggable && typeof this.draggable.destroy === 'function') {
             this.draggable.destroy();
         }
+        this.draggable = null;
     }
 }

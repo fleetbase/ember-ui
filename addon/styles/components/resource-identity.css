@@ -10,130 +10,329 @@
 }
 
 .resource-hover-card .resource-hover-card-inner {
-    @apply rounded-lg border border-gray-200 bg-white text-left text-gray-900 shadow-lg;
     padding: 0;
     margin: 0;
-    max-width: min(22rem, calc(100vw - 2rem));
-}
-
-body[data-theme='dark'] .resource-hover-card .resource-hover-card-inner {
-    @apply border-gray-700 bg-gray-900 text-gray-100;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    max-width: calc(100vw - 24px);
 }
 
 .resource-hover-card-anchor {
     display: none;
 }
 
-/* ── Summary card ── */
+/* ── Summary card: a table's hover card and a map marker's card ── */
 .resource-summary {
-    @apply flex flex-col gap-2 p-2.5 text-xs;
-    width: 17rem;
+    position: relative;
+    box-sizing: border-box;
+    width: 288px;
+    max-width: calc(100vw - 24px);
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 12.5px;
+    line-height: 18px;
+    text-align: left;
+    cursor: default;
+}
+
+.resource-summary button,
+.resource-summary a {
+    font: inherit;
+    cursor: pointer;
+}
+
+.resource-summary :is(button, a):focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 1px;
 }
 
 .resource-summary-header {
-    @apply flex items-center gap-2.5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 12px 10px;
 }
 
 .resource-summary-media {
-    @apply relative flex-shrink-0;
+    flex: none;
+    width: 38px;
+    height: 38px;
 }
 
 .resource-summary-image,
 .resource-summary-icon {
-    @apply h-9 w-9 border border-gray-200 object-cover dark:border-gray-700;
-    border-radius: 9999px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
 }
 
 .resource-summary-icon {
-    @apply flex items-center justify-center bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400;
+    display: grid;
+    place-items: center;
+    background: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 15px;
 }
 
-/* Same corner as the identity cell and the pill: top-left, just outside the image. */
-.resource-summary-online-dot {
-    @apply absolute left-0 top-0 -ml-1 -mt-1 rounded-full bg-white dark:bg-gray-900;
+.resource-summary-media.is-offline .resource-summary-icon {
+    background: var(--fb-subtle);
+    color: var(--fb-muted);
 }
 
 .resource-summary-heading {
-    @apply flex min-w-0 flex-1 flex-col;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.resource-summary-name {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
 }
 
 .resource-summary-title {
-    @apply truncate text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100;
+    overflow: hidden;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .resource-summary-identifier {
-    @apply truncate text-xs leading-4 text-gray-500 dark:text-gray-400;
+    flex: none;
+    overflow: hidden;
+    max-width: 110px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.resource-summary-badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 18px;
+    margin-top: 3px;
+    white-space: nowrap;
+}
+
+.resource-summary-badge,
+.resource-summary-status .status-badge-inner-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-sizing: border-box;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.resource-summary-badge {
+    background: var(--fb-neutral-subtle);
+    color: var(--fb-neutral);
+}
+
+.resource-summary-badge > i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fb-neutral-dot);
+}
+
+.resource-summary-badge.is-ok {
+    background: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.resource-summary-badge.is-ok > i {
+    background: var(--fb-ok-dot);
+}
+
+.resource-summary-badge.is-warn {
+    background: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.resource-summary-badge.is-warn > i {
+    background: var(--fb-warn-dot);
 }
 
 .resource-summary-status {
-    @apply ml-auto flex-shrink-0;
+    display: flex;
+    min-width: 0;
 }
 
-.resource-summary-facts {
-    @apply grid gap-x-3 gap-y-1 border-t border-gray-100 pt-2 dark:border-gray-800;
-    grid-template-columns: max-content minmax(0, 1fr);
+.resource-summary-note {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+}
+
+/* Live readings, above the facts. */
+.resource-summary-live {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     margin: 0;
+    border-top: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+}
+
+.resource-summary-live.is-stale {
+    opacity: 0.75;
+}
+
+.resource-summary-live > div {
+    min-width: 0;
+    padding: 6px 12px;
+}
+
+.resource-summary-live > div + div {
+    border-left: 1px solid var(--fb-border);
+}
+
+.resource-summary-live dt {
+    color: var(--fb-muted);
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.resource-summary-live dd {
+    overflow: hidden;
+    margin: 0;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Facts: one line each, so the card's height is known. */
+.resource-summary-facts {
+    margin: 0;
+    padding: 6px 12px;
+    border-top: 1px solid var(--fb-border);
 }
 
 .resource-summary-fact {
-    display: contents;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 25px;
 }
 
 .resource-summary-fact > dt {
-    @apply truncate text-xs leading-4 text-gray-500 dark:text-gray-400;
+    flex: none;
+    overflow: hidden;
+    width: 78px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .resource-summary-fact > dd {
-    @apply min-w-0 truncate text-xs leading-4 text-gray-900 dark:text-gray-100;
-
-    /* Room inside the clipping box for a pill's hover padding, ring and dot,
-       which otherwise lose their left and top edges to the truncation. */
-    padding: 0.25rem 0 0.25rem 0.5rem;
-    margin: -0.25rem 0 -0.25rem -0.5rem;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.resource-summary-fact > dd .fleetbase-pill {
-    @apply inline-block align-middle;
+/* A related record reads as a link: its name, without the pill's picture and second line. */
+.resource-summary .resource-summary-fact > dd :is(.fleetbase-pill, .fleetbase-pill-body, .fleetbase-pill-body > *) {
+    display: block;
+    overflow: hidden;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    text-overflow: ellipsis;
 }
 
-.resource-summary-fact > dd .fleetbase-pill img,
-.resource-summary-fact > dd .fleetbase-pill .resource-pill-icon {
-    @apply h-4 w-4;
-    width: 1rem;
-    height: 1rem;
-}
-
-.resource-summary-fact > dd .fleetbase-pill .resource-pill-subtitle {
+.resource-summary .resource-summary-fact > dd .fleetbase-pill :is(img, .resource-pill-icon, .resource-pill-online-dot, .resource-pill-subtitle) {
     display: none;
 }
 
-/* The compact pill's image is 1rem, so its dot shrinks and sits just outside
-   the corner, the way the identity cell draws it. */
-.resource-summary-fact > dd .fleetbase-pill .fleetbase-pill-body {
-    @apply items-center;
+.resource-summary-fact > dd .fleetbase-pill [data-test-resource-pill-title] {
+    font-size: 12.5px;
+    line-height: 18px;
 }
 
-.resource-summary-fact > dd .fleetbase-pill .resource-pill-online-dot {
-    @apply -ml-0.5 -mt-0.5 rounded-full bg-white dark:bg-gray-900;
-    width: 0.375rem;
-    height: 0.375rem;
+.resource-summary-link {
+    display: block;
+    overflow: hidden;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.resource-summary-fact > dd a.fleetbase-pill-body [data-test-resource-pill-title],
+.resource-summary .resource-summary-link {
+    color: var(--fb-info);
+    font-weight: 600;
+}
+
+.resource-summary-fact > dd a.fleetbase-pill-body:hover [data-test-resource-pill-title],
+.resource-summary .resource-summary-link:hover {
+    text-decoration: underline;
+}
+
+.resource-summary-failed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 25px;
+    color: var(--fb-muted);
 }
 
 .resource-summary-skeleton {
-    @apply flex flex-col gap-1.5 border-t border-gray-100 pt-2 dark:border-gray-800;
+    padding: 6px 12px;
+    border-top: 1px solid var(--fb-border);
 }
 
 .resource-summary-skeleton > span {
-    @apply block h-2.5 rounded bg-gray-200 dark:bg-gray-700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 25px;
     animation: resource-summary-pulse 1.2s ease-in-out infinite;
 }
 
-.resource-summary-skeleton > span:nth-child(2) {
-    width: 70%;
+.resource-summary-skeleton > span::before,
+.resource-summary-skeleton > span::after {
+    content: '';
+    width: 56px;
+    height: 9px;
+    margin-right: 22px;
+    border-radius: 5px;
+    background: var(--fb-border);
 }
 
-.resource-summary-skeleton > span:nth-child(3) {
-    width: 50%;
+.resource-summary-skeleton > span::after {
+    width: 130px;
+    margin: 0;
+}
+
+.resource-summary-skeleton > span:nth-child(even)::after {
+    width: 92px;
 }
 
 @keyframes resource-summary-pulse {
@@ -143,12 +342,151 @@ body[data-theme='dark'] .resource-hover-card .resource-hover-card-inner {
     }
 
     50% {
-        opacity: 0.4;
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .resource-summary-skeleton > span {
+        animation: none;
     }
 }
 
 .resource-summary-actions {
-    @apply flex justify-end border-t border-gray-100 pt-2 dark:border-gray-800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.resource-summary .resource-summary-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.resource-summary .resource-summary-button:hover {
+    background: var(--fb-subtle);
+}
+
+.resource-summary .resource-summary-button.is-primary {
+    border-color: transparent;
+    background: var(--fb-primary, #2563eb);
+    color: #ffffff;
+}
+
+.resource-summary .resource-summary-button.is-primary:hover {
+    filter: brightness(1.08);
+}
+
+.resource-summary .resource-summary-icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+.resource-summary .resource-summary-icon-button:hover,
+.resource-summary .resource-summary-icon-button[aria-expanded='true'] {
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.resource-summary .resource-summary-dismiss {
+    align-self: flex-start;
+    margin: -4px -4px 0 0;
+}
+
+.resource-summary-more {
+    margin-left: auto;
+}
+
+.resource-summary-menu {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% - 6px);
+    right: 6px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    min-width: 176px;
+    max-width: 260px;
+    max-height: 256px;
+    padding: 5px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+}
+
+.resource-summary-menu.is-above {
+    top: auto;
+    bottom: 42px;
+}
+
+.resource-summary-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--fb-text);
+    text-align: left;
+}
+
+.resource-summary-menu button:is(:hover, :focus-visible) {
+    background: var(--fb-subtle);
+}
+
+.resource-summary-menu button.is-danger {
+    color: var(--fb-critical);
+}
+
+.resource-summary-menu-icon {
+    flex: none;
+    width: 16px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.is-danger .resource-summary-menu-icon {
+    color: inherit;
+}
+
+.resource-summary-menu-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.resource-summary-menu-separator {
+    height: 1px;
+    margin: 5px 3px;
+    background: var(--fb-border);
 }
 
 /* ── Pill icon tile ── */

@@ -2,7 +2,13 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, settled, find, clearRender } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import Chart, { _adapters } from 'chart.js/auto';
+import { chartLibrary } from '@fleetbase/ember-ui/utils/lazy-libraries';
+import ChartComponent from '@fleetbase/ember-ui/components/chart';
+import LazyLibrary from '@fleetbase/ember-ui/utils/lazy-library';
+
+// The component's own chart.js: one imported here would be a second copy.
+let Chart;
+let _adapters;
 
 const LABELS = ['Jan', 'Feb', 'Mar'];
 const DATASETS = [{ label: 'Orders', data: [3, 7, 5] }];
@@ -13,6 +19,10 @@ const INSTANT = new Date(2024, 4, 15, 13, 45, 30, 123).getTime();
 
 module('Integration | Component | chart', function (hooks) {
     setupRenderingTest(hooks);
+
+    hooks.before(async function () {
+        ({ Chart, _adapters } = await chartLibrary.load());
+    });
 
     hooks.beforeEach(function () {
         this.set('type', 'bar');
@@ -288,5 +298,26 @@ module('Integration | Component | chart', function (hooks) {
         await settled();
 
         assert.dom('canvas').doesNotExist('nothing is left behind');
+    });
+    test('while chart.js downloads, its space is kept by the options’ ratio, or all of the container', async function (assert) {
+        // A chart whose library is still on its way.
+        this.owner.register(
+            'component:pending-chart',
+            class extends ChartComponent {
+                library = new LazyLibrary('The chart', () => new Promise(() => {}));
+            }
+        );
+        const space = () => find('.fb-library-space').getAttribute('style');
+
+        await render(hbs`<PendingChart @type="bar" />`);
+        assert.strictEqual(space(), 'aspect-ratio: 2');
+        await render(hbs`<PendingChart @type="doughnut" />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1', 'a round one is square');
+        this.set('options', { aspectRatio: 1.6 });
+        await render(hbs`<PendingChart @type="line" @options={{this.options}} />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1.6');
+        this.set('options', { maintainAspectRatio: false });
+        await render(hbs`<PendingChart @type="line" @options={{this.options}} />`);
+        assert.strictEqual(space(), 'height: 100%');
     });
 });

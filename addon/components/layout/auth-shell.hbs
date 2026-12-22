@@ -1,0 +1,23 @@
+<div class="fb-auth-shell" data-test-auth-shell ...attributes>
+    <div class="fb-auth-tools">
+        {{#if @status.text}}
+            <span class="fb-auth-status is-{{this.statusTone}}" role="status" data-test-auth-status><span aria-hidden="true">●</span> {{@status.text}}</span>
+        {{/if}}
+        <Layout::AuthShell::Locale />
+    </div>
+
+    <div class="fb-auth-column {{if @wide 'is-wide'}}">
+        <div class="fb-auth-brand" data-test-auth-brand>
+            <LogoIcon @brand={{@brand}} @size="12" class="fb-auth-brand-logo" />
+        </div>
+        <main class="fb-auth-card" aria-label={{@label}} data-test-auth-card>
+            {{yield}}
+        </main>
+    </div>
+
+    <footer class="fb-auth-footer" data-test-auth-footer>
+        <FleetbaseAttribution @placement="auth" />
+        <a href={{this.privacyUrl}} target="_blank" rel="noopener noreferrer">Privacy</a>
+        <a href={{this.termsUrl}} target="_blank" rel="noopener noreferrer">Terms</a>
+    </footer>
+</div>

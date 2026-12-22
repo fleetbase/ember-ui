@@ -1,0 +1,52 @@
+{{#if this.isOpen}}
+    {{! In the body, so a glass parent (a backdrop-filter) can't contain the fixed backdrop. }}
+    {{#in-element this.destination insertBefore=null}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <div class="fb-shortcuts-backdrop" data-test-shortcuts-backdrop {{on "click" this.onBackdropClick}}>
+            <section
+                class="fb-shortcuts-sheet fb-chrome-surface"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={{this.titleId}}
+                data-test-shortcuts-sheet
+                {{did-insert this.focusSearch}}
+                {{on "keydown" this.onKeydown}}
+                ...attributes
+            >
+                <header class="fb-shortcuts-header">
+                    <h2 id={{this.titleId}} class="fb-shortcuts-title">Keyboard shortcuts</h2>
+                    <kbd class="fb-kbd">?</kbd>
+                    <label class="fb-shortcuts-search">
+                        <FaIcon @icon="magnifying-glass" />
+                        <input type="text" value={{this.query}} placeholder="Filter shortcuts" aria-label="Filter shortcuts" {{on "input" this.search}} />
+                    </label>
+                    <button type="button" class="fb-shortcuts-close" aria-label="Close" data-test-shortcuts-close {{on "click" this.close}}>
+                        <FaIcon @icon="xmark" />
+                    </button>
+                </header>
+                <div class="fb-shortcuts-body">
+                    {{#each this.groups key="id" as |group|}}
+                        <section class="fb-shortcuts-group" aria-label={{group.label}} data-test-shortcuts-group={{group.id}}>
+                            <h3 class="fb-shortcuts-group-title">{{group.label}}</h3>
+                            <dl class="fb-shortcuts-list">
+                                {{#each group.shortcuts as |shortcut|}}
+                                    <div class="fb-shortcuts-row" data-test-shortcut>
+                                        <dt>{{shortcut.label}}</dt>
+                                        <dd>
+                                            {{#each shortcut.keys as |key|}}
+                                                <kbd class="fb-kbd">{{key}}</kbd>
+                                            {{/each}}
+                                        </dd>
+                                    </div>
+                                {{/each}}
+                            </dl>
+                        </section>
+                    {{else}}
+                        <p class="fb-shortcuts-empty" data-test-shortcuts-empty>No shortcuts match “{{this.query}}”.</p>
+                    {{/each}}
+                </div>
+                <footer class="fb-shortcuts-footer">Press <kbd class="fb-kbd">?</kbd> anywhere you aren’t typing to open this sheet.</footer>
+            </section>
+        </div>
+    {{/in-element}}
+{{/if}}

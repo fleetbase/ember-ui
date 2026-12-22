@@ -1,1 +1,7 @@
-<div id="fleetbase-full-calendar" class="fleetbase-full-calendar" {{did-insert this.setupCalendar}}></div>
+{{#if this.library.isReady}}
+    <div id="fleetbase-full-calendar" class="fleetbase-full-calendar" {{did-insert this.setupCalendar}}></div>
+{{else}}
+    <div class="fleetbase-full-calendar fb-library-space" style={{this.placeholderStyle}}>
+        <LibraryState @library={{this.library}} />
+    </div>
+{{/if}}

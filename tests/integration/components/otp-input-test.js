@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, fillIn, find } from '@ember/test-helpers';
+import { render, fillIn, find, findAll, focus, blur } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 const INPUT = '.otp-input';
@@ -122,5 +122,82 @@ module('Integration | Component | otp-input', function (hooks) {
 
         await fillIn(INPUT, '123456');
         assert.deepEqual(completions, ['123456'], 'six digits completes the code');
+    });
+});
+
+module('Integration | Component | otp-input | boxes', function (hooks) {
+    setupRenderingTest(hooks);
+
+    const FIELD = '.otp-boxes-input';
+
+    test('one box per digit over a single code field', async function (assert) {
+        const completions = [];
+        this.set('done', (value) => completions.push(value));
+        await render(hbs`<OtpInput @variant="boxes" @size={{6}} @onInputCompleted={{this.done}} data-test-code />`);
+
+        assert.dom('[data-test-otp-boxes] .otp-box').exists({ count: 6 });
+        assert.dom('.otp-input').doesNotExist('no wide field');
+        assert.dom(FIELD).hasAttribute('inputmode', 'numeric');
+        assert.dom(FIELD).hasAttribute('autocomplete', 'one-time-code');
+        assert.dom(FIELD).hasAttribute('maxlength', '6');
+        assert.dom(FIELD).hasAttribute('aria-label', 'Verification code');
+        assert.dom(FIELD).hasAttribute('data-test-code');
+        assert.strictEqual(find('[data-test-otp-boxes]').style.getPropertyValue('--otp-size'), '6');
+        assert.strictEqual(document.activeElement, find(FIELD), 'the field is focused on insert');
+
+        await fillIn(FIELD, '482');
+        const boxes = findAll('.otp-box');
+        assert.deepEqual(
+            boxes.map((box) => box.textContent.trim()),
+            ['4', '8', '2', '0', '0', '0'],
+            'the empty boxes show the placeholder'
+        );
+        assert.dom(boxes[0]).hasClass('is-filled');
+        assert.dom(boxes[0]).doesNotHaveClass('is-placeholder');
+        assert.dom(boxes[3]).hasClass('is-placeholder');
+        assert.dom(FIELD).hasAttribute('placeholder', '000000');
+        assert.dom(boxes[3]).hasClass('is-active', 'the next box is highlighted');
+        assert.dom(boxes[3]).doesNotHaveClass('is-filled');
+        assert.strictEqual(findAll('.otp-box.is-active').length, 1);
+
+        await fillIn(FIELD, '482913');
+        assert.dom(findAll('.otp-box')[5]).hasClass('is-active', 'a full code keeps the last box highlighted');
+        assert.deepEqual(completions, ['482913']);
+    });
+
+    test('a placeholder shorter than the code leaves the boxes past it blank', async function (assert) {
+        await render(hbs`<OtpInput @variant="boxes" @size={{4}} @placeholder="12" />`);
+
+        assert.deepEqual(
+            findAll('.otp-box').map((box) => box.textContent.trim()),
+            ['1', '2', '', '']
+        );
+    });
+
+    test('no box is highlighted while the field is not focused', async function (assert) {
+        await render(hbs`<OtpInput @variant="boxes" @size={{4}} @ariaLabel="Code" />`);
+
+        assert.dom(FIELD).hasAttribute('aria-label', 'Code');
+        assert.dom('.otp-box').exists({ count: 4 });
+        assert.dom('.otp-box.is-active').exists({ count: 1 });
+
+        await blur(FIELD);
+        assert.dom('.otp-box.is-active').doesNotExist();
+
+        await focus(FIELD);
+        assert.dom('.otp-box.is-active').exists({ count: 1 });
+    });
+
+    test('the boxes match the sign-in card (C)', async function (assert) {
+        await render(hbs`<OtpInput @variant="boxes" />`);
+
+        const box = getComputedStyle(find('.otp-box'));
+        assert.strictEqual(box.height, '52px');
+        assert.strictEqual(box.borderTopLeftRadius, '11px');
+        assert.strictEqual(box.fontSize, '22px');
+        const active = getComputedStyle(find('.otp-box.is-active'));
+        assert.strictEqual(active.borderTopWidth, '1px', 'the active box keeps its hairline');
+        assert.true(active.boxShadow.includes('0px 0px 0px 3px'), 'and takes a 3px focus ring');
+        assert.strictEqual(getComputedStyle(find('[data-test-otp-boxes]')).columnGap, '8px');
     });
 });

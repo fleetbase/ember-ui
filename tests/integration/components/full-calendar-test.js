@@ -1,7 +1,11 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, findAll, settled } from '@ember/test-helpers';
+import { render, find, findAll, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
+import FullCalendarComponent from '@fleetbase/ember-ui/components/full-calendar';
+import LazyLibrary from '@fleetbase/ember-ui/utils/lazy-library';
+import { fullCalendarLibrary } from '@fleetbase/ember-ui/utils/lazy-libraries';
 
 const CALENDAR = '#fleetbase-full-calendar';
 
@@ -30,6 +34,18 @@ module('Integration | Component | full-calendar', function (hooks) {
         calendar?.destroy();
     });
 
+    test('@timeZone: today is now on a clock in that zone', async function (assert) {
+        this.set('timeZone', 'Pacific/Kiritimati');
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @timeZone={{this.timeZone}} />`);
+
+        const now = calendar.getOption('now')();
+        const expected = toWallClock(new Date(), 'Pacific/Kiritimati');
+        assert.true(Math.abs(now - expected) < 5000, 'the zone, not the browser');
+
+        this.set('timeZone', 'Nowhere/Else');
+        assert.true(Math.abs(calendar.getOption('now')() - new Date()) < 5000, 'an unknown zone is the browser');
+    });
+
     test('it renders a month calendar', async function (assert) {
         await render(hbs`<FullCalendar @onInit={{this.onInit}} />`);
 
@@ -40,6 +56,27 @@ module('Integration | Component | full-calendar', function (hooks) {
         assert.dom(CALENDAR).hasClass('fc');
         assert.dom(CALENDAR).hasClass('fc-theme-standard');
         assert.strictEqual(calendar.view.type, 'dayGridMonth', 'the month grid is the initial view');
+    });
+
+    test('the view, the toolbar, the height and the first day can be set (H3)', async function (assert) {
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @initialView="dayGridWeek" @headerToolbar={{false}} @height="auto" @firstDay={{1}} @editable={{false}} />`);
+
+        assert.strictEqual(calendar.view.type, 'dayGridWeek');
+        assert.dom(`${CALENDAR} .fc-header-toolbar`).doesNotExist('no toolbar of its own');
+        assert.strictEqual(calendar.getOption('height'), 'auto');
+        assert.strictEqual(calendar.getOption('firstDay'), 1);
+        assert.false(calendar.getOption('editable'));
+    });
+
+    test('@onDatesSet hears the visible range change', async function (assert) {
+        const ranges = [];
+        this.set('onDatesSet', (info) => ranges.push(info.view.type));
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @onDatesSet={{this.onDatesSet}} />`);
+
+        calendar.changeView('dayGridWeek');
+        await settled();
+
+        assert.strictEqual(ranges.at(-1), 'dayGridWeek');
     });
 
     test('it renders the prev, next and today controls', async function (assert) {
@@ -224,5 +261,43 @@ module('Integration | Component | full-calendar', function (hooks) {
 
             assert.deepEqual(fired, [], 'no listener survives the teardown');
         });
+    });
+    test('while FullCalendar downloads, its space is kept: @height, else its own ratio', async function (assert) {
+        this.owner.register(
+            'component:pending-full-calendar',
+            class extends FullCalendarComponent {
+                library = new LazyLibrary('The calendar', () => new Promise(() => {}));
+            }
+        );
+        const space = () => find('.fb-library-space').getAttribute('style');
+
+        await render(hbs`<PendingFullCalendar />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1.35');
+        await render(hbs`<PendingFullCalendar @height="auto" />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1.35');
+        await render(hbs`<PendingFullCalendar @height={{600}} />`);
+        assert.strictEqual(space(), 'height: 600px');
+        await render(hbs`<PendingFullCalendar @height="calc(100vh - 80px);color:red" />`);
+        assert.strictEqual(space(), 'height: calc(100vh - 80px)colorred', 'nothing but a length gets through');
+    });
+
+    test('a draggable disabled while FullCalendar downloads is not made draggable', async function (assert) {
+        const saved = { library: fullCalendarLibrary.library, state: fullCalendarLibrary.state, importLibrary: fullCalendarLibrary.importLibrary };
+        let arrive;
+        fullCalendarLibrary.library = null;
+        fullCalendarLibrary.state = 'idle';
+        fullCalendarLibrary.importLibrary = () => new Promise((resolve) => (arrive = resolve));
+        this.set('disabled', false);
+        this.set('dragReady', () => assert.step('draggable'));
+        try {
+            const rendering = render(hbs`<FullCalendar::Draggable @disabled={{this.disabled}} @onDragReady={{this.dragReady}}>Job</FullCalendar::Draggable>`);
+            await waitUntil(() => arrive);
+            this.set('disabled', true);
+            arrive(saved.library);
+            await rendering;
+            assert.verifySteps([]);
+        } finally {
+            Object.assign(fullCalendarLibrary, saved, { loading: null, waiting: [] });
+        }
     });
 });

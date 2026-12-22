@@ -1,0 +1,90 @@
+<nav
+    class="fb-settings-rail fb-chrome-surface {{if this.isCollapsed 'is-collapsed'}} {{if @isCovered 'is-covered'}}"
+    aria-label={{this.title}}
+    {{set-css-var "--fb-module-color" @entry.color}}
+    {{on "keydown" this.onKeydown}}
+    {{this.showTooltips}}
+    data-test-settings-rail
+>
+    <span class="fb-settings-rail-stripe" aria-hidden="true"></span>
+    <header class="fb-settings-rail-header">
+        {{#unless this.isCollapsed}}
+            {{#if this.hasModule}}
+                <button
+                    type="button"
+                    class="fb-settings-rail-back"
+                    title="{{@entry.title}} menu"
+                    aria-label="Back to the {{@entry.title}} menu"
+                    data-test-settings-rail-module
+                    {{on "click" this.showModule}}
+                >
+                    <FaIcon @icon="chevron-left" @size="xs" aria-hidden="true" />
+                </button>
+            {{/if}}
+            <strong class="fb-settings-rail-title">{{this.title}}</strong>
+        {{/unless}}
+        <button
+            type="button"
+            class="fb-settings-rail-toggle"
+            title={{unless this.isCollapsed "Collapse settings menu"}}
+            data-tip={{if this.isCollapsed "Show settings menu"}}
+            aria-label={{if this.isCollapsed "Show settings menu" "Collapse settings menu"}}
+            aria-expanded={{if this.isCollapsed "false" "true"}}
+            data-test-settings-rail-toggle
+            {{on "click" this.toggleCollapsed}}
+        >
+            <FaIcon @icon={{if this.isCollapsed "angles-right" "angles-left"}} @size="xs" aria-hidden="true" />
+        </button>
+    </header>
+    {{#if this.isCollapsed}}
+        {{#if this.hasModule}}
+            <button type="button" class="fb-settings-rail-page is-module" data-tip="{{@entry.title}} menu" aria-label="Back to the {{@entry.title}} menu" {{on "click" this.showModule}}>
+                <FaIcon @icon="chevron-left" @fixedWidth={{true}} class="fb-settings-rail-page-icon" aria-hidden="true" />
+            </button>
+        {{/if}}
+    {{else}}
+        <label class="fb-settings-rail-search">
+            <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+            <input type="search" class="fb-settings-rail-search-input" placeholder="Find a setting" aria-label="Find a setting" value={{this.query}} {{on "input" this.updateQuery}} />
+        </label>
+    {{/if}}
+    <ul class="fb-settings-rail-pages">
+        {{#each this.groups as |group|}}
+            {{#if group.title}}
+                <li class="fb-settings-rail-group" role="presentation">{{unless this.isCollapsed group.title}}</li>
+            {{/if}}
+            {{#each group.pages as |page|}}
+                <li>
+                    <button
+                        type="button"
+                        class="fb-settings-rail-page {{if page.isCurrent 'is-current'}}"
+                        aria-current={{if page.isCurrent "page"}}
+                        aria-label={{if this.isCollapsed page.title}}
+                        data-tip={{if this.isCollapsed page.title}}
+                        data-tip-note={{if page.isEdited "Edited" page.item.badge.title}}
+                        data-settings-page={{page.item.route}}
+                        {{on "click" (fn this.open page)}}
+                    >
+                        {{#if page.item.icon}}
+                            <FaIcon @icon={{page.item.icon}} @fixedWidth={{true}} class="fb-settings-rail-page-icon" aria-hidden="true" />
+                        {{/if}}
+                        {{#unless this.isCollapsed}}
+                            <span class="fb-settings-rail-page-title">{{page.title}}</span>
+                            {{#if page.isEdited}}
+                                <span class="fb-settings-rail-tag">Edited</span>
+                            {{else if page.item.badge}}
+                                <span
+                                    class="fb-settings-rail-badge {{if page.item.badge.tone (concat 'is-' page.item.badge.tone)}}"
+                                    title={{page.item.badge.title}}
+                                    data-test-settings-rail-badge
+                                >{{page.item.badge.count}}</span>
+                            {{/if}}
+                        {{/unless}}
+                    </button>
+                </li>
+            {{/each}}
+        {{else}}
+            <li class="fb-settings-rail-empty">No setting matches “{{this.query}}”.</li>
+        {{/each}}
+    </ul>
+</nav>

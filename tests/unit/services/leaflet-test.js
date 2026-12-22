@@ -13,38 +13,36 @@ module('Unit | Service | leaflet', function (hooks) {
     hooks.beforeEach(function () {
         this.originalL = window.L;
         this.originalLeaflet = window.leaflet;
-        this.originalSetInterval = window.setInterval;
-        this.originalClearTimeout = window.clearTimeout;
+        this.originalAddEventListener = window.addEventListener;
 
         delete window.L;
         delete window.leaflet;
 
-        this.ticks = [];
-        this.cleared = [];
-
-        // Replace the timer boundary so the polling loop is driven by the test.
-        window.setInterval = (callback) => {
-            this.ticks.push(callback);
-            return 4242;
+        // `load` listeners the service registers are captured, not attached, so a
+        // test fires the page's load itself without dispatching a real `load`.
+        this.loadListeners = [];
+        const loadListeners = this.loadListeners;
+        const addEventListener = this.originalAddEventListener;
+        window.addEventListener = function (type, listener, options) {
+            if (type === 'load') {
+                loadListeners.push({ listener, options });
+                return;
+            }
+            return addEventListener.call(this, type, listener, options);
         };
-        window.clearTimeout = (id) => {
-            this.cleared.push(id);
+
+        /** Pretends the page is still loading until the returned function is called. */
+        this.pageLoading = () => {
+            Object.defineProperty(document, 'readyState', { value: 'loading', configurable: true });
+            return () => delete document.readyState;
         };
 
         this.service = this.owner.lookup('service:leaflet');
-
-        // Drives the most recently registered polling callback.
-        this.tick = (times = 1) => {
-            const callback = this.ticks[this.ticks.length - 1];
-            for (let i = 0; i < times; i++) {
-                callback();
-            }
-        };
     });
 
     hooks.afterEach(function () {
-        window.setInterval = this.originalSetInterval;
-        window.clearTimeout = this.originalClearTimeout;
+        window.addEventListener = this.originalAddEventListener;
+        delete document.readyState;
 
         if (this.originalL === undefined) {
             delete window.L;
@@ -63,7 +61,6 @@ module('Unit | Service | leaflet', function (hooks) {
         assert.deepEqual(this.service.instances, []);
         assert.false(this.service.initialized);
         assert.strictEqual(this.service.instance, undefined);
-        assert.strictEqual(this.service.initializationId, undefined);
     });
 
     test('setInstance publishes the instance on the service and both globals', function (assert) {
@@ -100,148 +97,162 @@ module('Unit | Service | leaflet', function (hooks) {
         assert.strictEqual(this.service.getInstance(), undefined);
     });
 
-    test('load starts a polling interval and records its id', function (assert) {
-        this.service.load();
+    module('load', function () {
+        test('with Leaflet already there, onReady runs at once with it (no polling, no delay)', async function (assert) {
+            const leaflet = fakeLeaflet('vendor');
+            window.L = leaflet;
+            const readyWith = [];
 
-        assert.strictEqual(this.ticks.length, 1, 'exactly one interval is started');
-        assert.strictEqual(this.service.initializationId, 4242, 'the timer id is retained for cleanup');
-        assert.false(this.service.initialized, 'nothing is initialized before the first tick');
-    });
+            const promise = this.service.load({ onReady: (instance) => readyWith.push(instance) });
 
-    test('polling stays uninitialized while no Leaflet global exists', function (assert) {
-        this.service.load();
-        this.tick(5);
+            assert.deepEqual(readyWith, [leaflet], 'called synchronously, before the promise settles');
+            assert.true(this.service.initialized);
+            assert.strictEqual(this.service.instance, leaflet);
+            assert.strictEqual(window.leaflet, leaflet, 'both globals are aliased to the instance');
+            assert.deepEqual(this.service.instances, [], 'the first load is not recorded as a re-initialization');
+            assert.strictEqual(await promise, leaflet, 'the promise resolves with the instance');
+            assert.deepEqual(this.loadListeners, [], 'the page load is not waited for');
+        });
 
-        assert.false(this.service.initialized);
-        assert.strictEqual(this.service.instance, undefined);
-        assert.deepEqual(this.service.instances, []);
-    });
+        test('window.leaflet is found as well as window.L', async function (assert) {
+            const leaflet = fakeLeaflet('vendor');
+            window.leaflet = leaflet;
 
-    test('the first tick that sees a Leaflet global initializes the service', function (assert) {
-        this.service.load();
-        window.L = fakeLeaflet('first');
+            assert.strictEqual(await this.service.load(), leaflet);
+            assert.strictEqual(window.L, leaflet);
+        });
 
-        this.tick();
+        test('without Leaflet on a loaded page, onReady runs at once with undefined', async function (assert) {
+            const readyWith = [];
 
-        assert.true(this.service.initialized);
-        assert.strictEqual(this.service.instance.name, 'first');
-        assert.strictEqual(window.leaflet, this.service.instance, 'both globals are aliased to the instance');
-        assert.deepEqual(this.service.instances, [], 'the first load is not recorded as a re-initialization');
-    });
+            const result = await this.service.load({ onReady: (instance) => readyWith.push(instance) });
 
-    test('a non-object Leaflet global is ignored', function (assert) {
-        this.service.load();
-        window.L = function LeafletFn() {};
+            assert.strictEqual(result, undefined);
+            assert.deepEqual(readyWith, [undefined], 'the callback still runs so callers can handle failure');
+            assert.false(this.service.initialized);
+            assert.deepEqual(this.loadListeners, []);
+        });
 
-        this.tick();
+        test('a non-object Leaflet global is ignored', async function (assert) {
+            window.L = function LeafletFn() {};
 
-        assert.false(this.service.initialized, 'only object globals count as Leaflet');
-    });
+            await this.service.load();
 
-    test('further ticks with the same global change nothing', function (assert) {
-        this.service.load();
-        const leaflet = fakeLeaflet('first');
-        window.L = leaflet;
+            assert.false(this.service.initialized, 'only object globals count as Leaflet');
+            assert.strictEqual(this.service.instance, undefined);
+        });
 
-        this.tick(4);
+        test('while the page is still loading without Leaflet, it waits for the page load', async function (assert) {
+            const restore = this.pageLoading();
+            const readyWith = [];
+            let promise;
+            try {
+                promise = this.service.load({ onReady: (instance) => readyWith.push(instance) });
+            } finally {
+                restore();
+            }
 
-        assert.true(this.service.initialized);
-        assert.strictEqual(this.service.instance, leaflet, 'the instance is stable');
-        assert.deepEqual(this.service.instances, [], 'no re-initializations are recorded');
-    });
+            assert.deepEqual(readyWith, [], 'nothing yet');
+            assert.strictEqual(this.loadListeners.length, 1, 'one load listener');
+            assert.deepEqual(this.loadListeners[0].options, { once: true }, 'that removes itself');
 
-    test('a replacement global is recorded and the original instance is re-pinned', function (assert) {
-        this.service.load();
-        const first = fakeLeaflet('first');
-        window.L = first;
-        this.tick();
+            const leaflet = fakeLeaflet('host-script');
+            window.L = leaflet;
+            this.loadListeners[0].listener();
 
-        window.L = fakeLeaflet('second');
-        this.tick();
+            assert.strictEqual(await promise, leaflet);
+            assert.deepEqual(readyWith, [leaflet]);
+            assert.true(this.service.initialized);
+        });
 
-        assert.strictEqual(this.service.instance, first, 'the service keeps the instance it initialized with');
-        assert.strictEqual(window.L, first, 'and restores window.L to it');
-        assert.strictEqual(this.service.instances.length, 1, 'the re-initialization is recorded once');
-    });
+        test('a page that loads without Leaflet still calls onReady, with undefined', async function (assert) {
+            const restore = this.pageLoading();
+            const readyWith = [];
+            let promise;
+            try {
+                promise = this.service.load({ onReady: (instance) => readyWith.push(instance) });
+            } finally {
+                restore();
+            }
 
-    test('onReady fires once after twenty ticks and clears the timer', function (assert) {
-        const readyWith = [];
-        this.service.load({ onReady: (instance) => readyWith.push(instance) });
+            this.loadListeners[0].listener();
 
-        const leaflet = fakeLeaflet('first');
-        window.L = leaflet;
+            assert.strictEqual(await promise, undefined);
+            assert.deepEqual(readyWith, [undefined]);
+        });
 
-        this.tick(19);
-        assert.deepEqual(readyWith, [], 'onReady has not fired yet at nineteen ticks');
-        assert.deepEqual(this.cleared, [], 'and the timer is still running');
+        test('Leaflet present while the page is loading is not waited for', async function (assert) {
+            const restore = this.pageLoading();
+            try {
+                window.L = fakeLeaflet('vendor');
+                assert.strictEqual((await this.service.load()).name, 'vendor');
+                assert.deepEqual(this.loadListeners, []);
+            } finally {
+                restore();
+            }
+        });
 
-        this.tick();
+        test('load tolerates a missing options object and a non-function onReady', async function (assert) {
+            window.L = fakeLeaflet('first');
 
-        assert.strictEqual(readyWith.length, 1, 'onReady fires exactly once');
-        assert.strictEqual(readyWith[0], leaflet, 'it receives the resolved Leaflet instance');
-        assert.deepEqual(this.cleared, [4242], 'the polling timer is cleared by its id');
-    });
+            assert.strictEqual((await this.service.load()).name, 'first');
+            assert.strictEqual((await this.service.load({ onReady: 'not a function' })).name, 'first', 'a non-callable onReady is skipped rather than invoked');
+        });
 
-    test('onReady receives undefined when Leaflet never appears', function (assert) {
-        const readyWith = [];
-        this.service.load({ onReady: (instance) => readyWith.push(instance) });
+        test('each load calls its own onReady once', async function (assert) {
+            window.L = fakeLeaflet('first');
+            const readyWith = [];
 
-        this.tick(20);
+            await this.service.load({ onReady: () => readyWith.push('first-load') });
+            await this.service.load({ onReady: () => readyWith.push('second-load') });
 
-        assert.strictEqual(readyWith.length, 1);
-        assert.strictEqual(readyWith[0], undefined, 'the callback still runs so callers can handle failure');
-        assert.deepEqual(this.cleared, [4242]);
-    });
+            assert.deepEqual(readyWith, ['first-load', 'second-load']);
+        });
 
-    test('load tolerates a missing options object and a non-function onReady', function (assert) {
-        this.service.load();
-        window.L = fakeLeaflet('first');
+        test('loading again with the same global changes nothing', async function (assert) {
+            const leaflet = fakeLeaflet('first');
+            window.L = leaflet;
 
-        this.tick(20);
-        assert.deepEqual(this.cleared, [4242], 'the timer is still cleared without an onReady callback');
+            await this.service.load();
+            await this.service.load();
+            await this.service.load();
 
-        this.cleared.length = 0;
-        this.service.load({ onReady: 'not a function' });
-        this.tick(20);
+            assert.strictEqual(this.service.instance, leaflet, 'the instance is stable');
+            assert.deepEqual(this.service.instances, [], 'no re-initializations are recorded');
+        });
 
-        assert.strictEqual(this.cleared.length, 1, 'a non-callable onReady is skipped rather than invoked');
-    });
+        test('a replacement global is recorded once and the original instance is re-pinned', async function (assert) {
+            const first = fakeLeaflet('first');
+            window.L = first;
+            await this.service.load();
 
-    test('the counter is per-load, so a second load gets its own countdown', function (assert) {
-        const readyWith = [];
-        this.service.load({ onReady: () => readyWith.push('first-load') });
-        this.tick(20);
+            const second = fakeLeaflet('second');
+            window.L = second;
+            await this.service.load();
 
-        assert.deepEqual(readyWith, ['first-load']);
+            assert.strictEqual(this.service.instance, first, 'the service keeps the instance it initialized with');
+            assert.strictEqual(window.L, first, 'and restores window.L to it');
+            assert.strictEqual(window.leaflet, first);
+            assert.deepEqual(this.service.instances, [second], 'the re-initialization is recorded');
 
-        this.service.load({ onReady: () => readyWith.push('second-load') });
+            window.L = second;
+            await this.service.load();
+            assert.strictEqual(this.service.instances.length, 1, 'once, however often it is seen');
+        });
 
-        this.tick(19);
-        assert.deepEqual(readyWith, ['first-load'], 'the second load restarts the count');
+        test('an instance already set is kept, and a later global is noticed as a re-initialization', async function (assert) {
+            const existing = fakeLeaflet('preset');
+            this.service.instance = existing;
+            window.L = fakeLeaflet('later');
 
-        this.tick();
-        assert.deepEqual(readyWith, ['first-load', 'second-load']);
-    });
+            await this.service.load();
+            assert.strictEqual(this.service.instance, existing, 'the preset instance is kept');
+            assert.true(this.service.initialized);
 
-    test('ticks past the twentieth do not re-fire onReady', function (assert) {
-        let readyCount = 0;
-        this.service.load({ onReady: () => readyCount++ });
-
-        this.tick(25);
-
-        assert.strictEqual(readyCount, 1, 'the callback is guarded by an exact tick count');
-    });
-    test('an instance already set is kept, and the service still finishes initializing', function (assert) {
-        const existing = fakeLeaflet('preset');
-        this.service.instance = existing;
-        this.service.load();
-        window.L = fakeLeaflet('later');
-
-        this.tick();
-        this.tick();
-
-        assert.strictEqual(this.service.instance, existing, 'the preset instance is kept');
-        assert.true(this.service.initialized, 'and the poll is marked done rather than running forever');
-        assert.strictEqual(this.service.instances.length, 1, 'a later global is now noticed as a re-initialization instead of being ignored forever');
+            window.L = fakeLeaflet('later still');
+            await this.service.load();
+            assert.strictEqual(this.service.instance, existing);
+            assert.strictEqual(this.service.instances.length, 1);
+        });
     });
 });

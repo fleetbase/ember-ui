@@ -2,22 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
-import { Editor } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
-import Youtube from '@tiptap/extension-youtube';
-import Underline from '@tiptap/extension-underline';
-import Superscript from '@tiptap/extension-superscript';
-import Subscript from '@tiptap/extension-subscript';
-import FontFamily from '@tiptap/extension-font-family';
-import TextStyle from '@tiptap/extension-text-style';
-import Placeholder from '@tiptap/extension-placeholder';
-import TextAlign from '@tiptap/extension-text-align';
-import Table from '@tiptap/extension-table';
-import TableCell from '@tiptap/extension-table-cell';
-import TableHeader from '@tiptap/extension-table-header';
-import TableRow from '@tiptap/extension-table-row';
-import { Color } from '@tiptap/extension-color';
+import { editorLibrary } from '../utils/lazy-libraries';
 
 const DEFAULT_TEXT_COLOR = '#000000';
 const FALLBACK_YOUTUBE_VID_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
@@ -83,7 +68,23 @@ export default class TipTapEditorComponent extends Component {
         this.editable = editable;
     }
 
-    @action createTipTapEditor(el) {
+    /** Tiptap, downloaded when the first editor appears. */
+    library = editorLibrary;
+
+    /** The text as it can be read before the editor is there: a plain line for each block of `@value`. */
+    get preview() {
+        const { body } = new DOMParser().parseFromString(String(this.args.value ?? ''), 'text/html');
+        const blocks = [...body.children].map((block) => block.textContent);
+        return blocks.length > 0 ? blocks : [body.textContent];
+    }
+
+    @action setupEditor(el) {
+        this.library.whenReady(this, (library) => this.createTipTapEditor(el, library));
+    }
+
+    createTipTapEditor(el, library) {
+        const { Editor, StarterKit, Placeholder, TextAlign, Table, TableRow, TableHeader, TableCell, TextStyle, FontFamily, Color, Underline, Superscript, Subscript, Image, Youtube } =
+            library;
         this.editor = new Editor({
             element: el,
             extensions: [

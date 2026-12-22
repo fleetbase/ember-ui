@@ -1,0 +1,62 @@
+{{! A scheduler as a window draws it: the list of what is still to plan, then the lanes on an hourly timeline. }}
+<div class="ui-skeleton-window-timeline {{@class}}" role="status" aria-busy="true" aria-live="polite" data-skeleton-view="window-timeline" ...attributes>
+    <span class="ui-skeleton-sr-only">
+        {{#if @label}}
+            {{@label}}
+        {{else}}
+            {{t "common.loading"}}
+        {{/if}}
+    </span>
+    <aside class="ui-skeleton-window-timeline-list" aria-hidden="true">
+        <div class="ui-skeleton-window-timeline-list-head">
+            <Skeleton @variant="button" @width="100%" class="is-control" />
+            <div class="ui-skeleton-window-timeline-count">
+                <Skeleton @variant="rect" @width="16px" @height="16px" class="is-check" />
+                <Skeleton @width="5.5rem" />
+            </div>
+        </div>
+        {{#each this.cards as |card|}}
+            <div class="ui-skeleton-window-timeline-card">
+                <Skeleton @variant="rect" @width="16px" @height="16px" class="is-check" />
+                <div class="ui-skeleton-window-timeline-card-lines">
+                    <div class="ui-skeleton-window-timeline-card-top">
+                        <Skeleton @width={{card.id}} />
+                        <Skeleton @variant="badge" @width="3.25rem" />
+                    </div>
+                    <Skeleton @width="3rem" />
+                    <Skeleton @width={{card.place}} />
+                </div>
+            </div>
+        {{/each}}
+    </aside>
+    <span class="ui-skeleton-window-timeline-gutter" aria-hidden="true"></span>
+    <div class="ui-skeleton-window-timeline-board" aria-hidden="true">
+        <div class="ui-skeleton-window-timeline-head">
+            <div class="ui-skeleton-window-timeline-corner"></div>
+            <div class="ui-skeleton-window-timeline-scale">
+                <div class="ui-skeleton-window-timeline-day"><Skeleton @width="4rem" /></div>
+                <div class="ui-skeleton-window-timeline-hours">
+                    {{#each this.hours}}
+                        <span><Skeleton @width="2.25rem" /></span>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+        {{#each this.lanes as |lane|}}
+            <div class="ui-skeleton-window-timeline-lane">
+                <div class="ui-skeleton-window-timeline-lane-head">
+                    <Skeleton @variant="circle" @width="24px" @height="24px" />
+                    <div class="ui-skeleton-window-timeline-lane-text">
+                        <Skeleton @width={{lane.name}} />
+                        <Skeleton @variant="rect" @width="4.5rem" @height="4px" />
+                    </div>
+                </div>
+                <div class="ui-skeleton-window-timeline-track">
+                    {{#if lane.event}}
+                        <Skeleton @variant="rect" class="is-event" style={{lane.event}} />
+                    {{/if}}
+                </div>
+            </div>
+        {{/each}}
+    </div>
+</div>

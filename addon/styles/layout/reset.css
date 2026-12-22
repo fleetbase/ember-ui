@@ -20,6 +20,7 @@ body[data-theme="dark"] {
 
 ::-webkit-scrollbar {
     width: var(--sb-size);
+    height: var(--sb-size);
 }
 
 ::-webkit-scrollbar-track {
