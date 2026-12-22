@@ -1264,18 +1264,52 @@ body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic:hover:not(:disabl
 }
 
 /* ── Info blocks (InfoBlock) ───────────────────────────────────────────
-   A notice in a page: the status token's tint, a hairline of its colour and
-   its text, in both themes, in place of the saturated blue/yellow/red/green
-   fills (a dark-brown warning in a light window). A button in one is filled
-   with the tone's colour. */
+   A notice in a page, in both themes: the tone shows in its icon, a hairline
+   and a faint tint of the surface; the explanation reads in muted 12.5px and
+   any bold lead-in ("Monthly contract.") in the text colour, as its title.
+   It replaces the saturated blue/yellow/red/green fills (a dark-brown warning
+   in a light window). A button in one is filled with the tone's colour. */
 
 body[data-theme]:has(.fb-canvas) .ui-input-info-block {
     --fb-info-block-fg: var(--fb-info);
     --fb-info-block-bg: var(--fb-info-subtle);
-    border: 1px solid color-mix(in srgb, var(--fb-info-block-fg) 28%, transparent);
-    border-radius: 9px;
-    background-color: var(--fb-info-block-bg);
-    color: var(--fb-info-block-fg);
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--fb-info-block-fg) 24%, var(--fb-border));
+    border-radius: var(--fb-radius-control, 8px);
+    background-color: color-mix(in srgb, var(--fb-info-block-fg) 6%, var(--fb-surface));
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block > .ui-input-info-block-inner {
+    align-items: flex-start;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.lg {
+    padding: 11px 14px;
+    font-size: 13.5px;
+    line-height: 20px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.xs {
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-icon-container {
+    display: flex;
+    height: 18px;
+    align-items: center;
+    font-size: 14px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-yield-container {
+    min-width: 0;
+    margin-left: 10px;
 }
 
 body[data-theme]:has(.fb-canvas) .ui-input-info-block.warning {
@@ -1293,7 +1327,26 @@ body[data-theme]:has(.fb-canvas) .ui-input-info-block.success {
     --fb-info-block-bg: var(--fb-ok-subtle);
 }
 
-body[data-theme]:has(.fb-canvas) .ui-input-info-block :is(.ui-input-info-block-text, .ui-input-info-block-text span, .ui-input-info-block-text p, svg):not(.btn, .btn *) {
+body[data-theme]:has(.fb-canvas) .ui-input-info-block :is(.ui-input-info-block-text, .ui-input-info-block-text span, .ui-input-info-block-text p, .ui-input-info-block-text li):not(.btn, .btn *) {
+    color: var(--fb-muted);
+    font-size: inherit;
+    line-height: inherit;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text :is(strong, b, .font-semibold, .font-bold, .font-medium):not(.btn, .btn *) {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text p + p {
+    margin-top: 4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text a:not(.btn) {
+    color: var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-icon-container svg {
     color: var(--fb-info-block-fg);
 }
 
