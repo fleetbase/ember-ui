@@ -42,6 +42,8 @@
 
 - **MoneyInput** no longer writes its formatted text (e.g. "$30.00") into the bound value: the amount leaves only through `@onChange`, as an integer in minor units.
 - Marking a notification read marks only the signed-in user's own (`notifications/mark-as-read`).
+- **MetadataTable** no longer crashes on a key that isn't snake_case, and keeps its rows when the caller re-renders with the value it just sent.
+- **MoneyInput** shows no "0.00" placeholder for currencies without decimals (XOF, TZS, UGX).
 - A dashboard widget that draws its own card no longer shows a second frame inside the grid's card, nor a light border in dark mode.
 - Toggles show their on colour; sideways scrollbars are thin; pagination of an empty result reads "No results".
 - Custom fields: Add option shows the new option, column counts update at once, and edit buttons take the permission they ask for (`@permission`).
