@@ -10,10 +10,10 @@ export const BACK_ONLINE_MS = 4000;
 export const RETRY_MS = 5000;
 export const PROBE_TIMEOUT_MS = 8000;
 
-/** Whether the API's host answers at all; any answer counts, errors included. */
-export async function canReach(url) {
+/** Whether the API's host answers at all, within `timeout` ms; any answer counts, errors included. */
+export async function canReach(url, timeout = PROBE_TIMEOUT_MS) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
         await fetch(url, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: controller.signal });
         return true;
