@@ -636,6 +636,45 @@ body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select
     display: none;
 }
 
+/* A clearable select: its × is a small icon button left of the arrow, centred
+   in the field, and the value stops short of it instead of running under it. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger):has(> .ember-power-select-clear-btn) {
+    padding-right: 54px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn {
+    top: 50%;
+    right: 28px;
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1;
+    transform: translateY(-50%);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn:hover,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn:active {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger .ember-power-select-clear-btn {
+    top: 50%;
+    right: 28px;
+    margin: 0;
+    transform: translateY(-50%);
+}
+
 /* The same placeholder as an input's: colour, size and weight. */
 body[data-theme]:has(.fb-canvas) .ember-power-select-placeholder,
 body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input::placeholder {
