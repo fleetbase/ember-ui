@@ -5,6 +5,7 @@ import { hbs } from 'ember-cli-htmlbars';
 import { set } from '@ember/object';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
+import { tracked } from '@glimmer/tracking';
 
 function participant(id, userId, name, extra = {}) {
     return { id, user_uuid: userId, name, avatar_url: null, ...extra };
@@ -62,6 +63,15 @@ function channels() {
 }
 
 const TRIGGER = '.chat-tray-panel-trigger';
+
+/** A channel whose unread count is tracked, as on a chat-channel record. */
+class TrackedChannel {
+    @tracked unread_count;
+
+    constructor(attributes) {
+        Object.assign(this, attributes);
+    }
+}
 
 module('Integration | Component | chat-tray (card)', function (hooks) {
     setupRenderingTest(hooks);
@@ -287,6 +297,7 @@ module('Integration | Component | chat-tray (card)', function (hooks) {
         };
         this.chat.setUnreadCount = (channel, count) => set(channel, 'unread_count', count);
         this.list[1].unread_count = 1;
+        this.list = this.list.map((channel) => new TrackedChannel(channel));
         // A server that names the conversations with their counts, so they need not be loaded again.
         this.fetch.responses['chat-channels/unread-count'] = {
             unreadCount: 1,
