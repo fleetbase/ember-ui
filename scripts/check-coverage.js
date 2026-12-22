@@ -145,7 +145,9 @@ function checkCoverage({ summaryPath, sourceRoot, projectRoot }) {
         // is instrumented by the same build and lands in the report as `../ember-core/...`; holding
         // a sibling package to this package's threshold buries the real signal in hundreds of
         // foreign failures.
-        if (relative.startsWith('../')) {
+        // The same for an installed package (ember-core from npm, under node_modules/.pnpm/…):
+        // it is compiled by this build, but it is tested and gated in its own repository.
+        if (relative.startsWith('../') || relative.startsWith('node_modules/') || relative.includes('/node_modules/')) {
             continue;
         }
 

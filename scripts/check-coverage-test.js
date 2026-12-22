@@ -156,6 +156,18 @@ withFixture((root) => {
     assert.strictEqual(result.failures.filter((f) => f.includes('ember-core')).length, 0, 'and it is never named in the failures');
 });
 
+// 11. An installed package (ember-core from npm, under node_modules/.pnpm/…) is instrumented
+//     by the same build too. It is gated in its own repository, not here.
+withFixture((root) => {
+    const result = runCase(root, {
+        total: partialEntry(),
+        'addon/utils/covered.js': fullEntry(),
+        'node_modules/.pnpm/@fleetbase+ember-core@0.5.0/node_modules/@fleetbase/ember-core/addon/abilities/dynamic.js': partialEntry(),
+    });
+    assert.strictEqual(result.ok, true, 'a partial installed package neither fails the gate nor drags the global total down');
+    assert.strictEqual(result.failures.filter((f) => f.includes('node_modules')).length, 0, 'and it is never named in the failures');
+});
+
 // ---------------------------------------------------------------------------
 // Artifact freshness
 // ---------------------------------------------------------------------------
