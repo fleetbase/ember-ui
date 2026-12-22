@@ -408,6 +408,17 @@ body .fb-canvas .fb-canvas-content .fb-window:not(.is-framed) .fb-dashboard-canv
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
+/* The grid item is the widget's card. A widget whose root draws a card of its own
+   (Ledger's, Al-Rashed's: a border, a smaller radius, a surface of their own) would
+   show a second frame inside it, its corners cut off by the item's rounding; its root
+   lends the item its frame instead. Outranks the engines' themed root rules. */
+.fb-dashboard-canvas .grid-stack-item-content > :not(.fb-widget-bare, .fb-dashboard-grip, .fb-dashboard-remove) {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+
 /* A widget that draws its own cards (a KPI strip) marks its root `fb-widget-bare`:
    its grid item is then no card of its own. */
 .fb-dashboard-canvas .grid-stack-item-content:has(.fb-widget-bare) {
