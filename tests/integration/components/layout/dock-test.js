@@ -600,6 +600,23 @@ module('Integration | Component | layout/dock', function (hooks) {
                 assert.dom('.fb-dock-apps').doesNotExist();
             });
 
+            test('a module left out of the dock still has its menu: opened from All apps, and pinned as the rail', async function (assert) {
+                await render(hbs`<Layout::Dock />`);
+                await click(ITEM('__all-apps'));
+                await click(APP('pallet'));
+
+                assert.dom('#fb-dock-flyout').doesNotHaveAttribute('hidden', 'its menu opens with it');
+                assert.dom('.fb-dock-flyout-title').hasText('Pallet');
+                assert.dom(ITEM('pallet')).doesNotExist('though it is still not in the dock');
+
+                await click('.fb-dock-flyout-close');
+                assert.dom(ITEM('__all-apps')).isFocused('closing it returns focus to All apps, its way back');
+                this.preferences.update('pinRail', true);
+                this.router.land('console.pallet');
+                await settled();
+                assert.dom('.fb-dock-flyout-title').hasText('Pallet', 'pinned, the rail shows it once there');
+            });
+
             test('a module in the dock opens as if chosen there', async function (assert) {
                 await render(hbs`<Layout::Dock />`);
                 await click(ITEM('__all-apps'));

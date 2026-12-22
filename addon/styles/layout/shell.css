@@ -1189,7 +1189,7 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     z-index: 4;
     display: flex;
     flex-direction: column;
-    width: min(680px, calc(100% - 392px));
+    width: min(760px, calc(100% - 392px));
     max-height: min(760px, calc(100% - var(--fb-inset-top) - var(--fb-inset-bottom)));
     overflow: hidden;
     border-radius: 16px;
@@ -1454,6 +1454,13 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     min-width: 0;
 }
 
+/* The row is one line tall: a name and its note each stay on one line. */
+.fb-dock-customizer-name > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .fb-dock-customizer-kbd,
 .fb-dock-apps-kbd,
 .fb-dock-customizer-hint kbd,
@@ -1510,7 +1517,7 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     line-height: 1.5;
 }
 
-@container (width <= 600px) {
+@container (width < 640px) {
     .fb-dock-customizer-body {
         grid-template-columns: minmax(0, 1fr);
     }

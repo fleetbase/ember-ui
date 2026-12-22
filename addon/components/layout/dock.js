@@ -166,8 +166,14 @@ export default class LayoutDockComponent extends Component {
             });
     }
 
+    /** Every module the person can open: the dock's, then those left out of it. */
+    get allEntries() {
+        return [...this.entries, ...this.moreEntries];
+    }
+
+    /** The current module, in the dock or not: its menu shows either way (pinned as the rail, or opened). */
     get activeEntry() {
-        return this.entries.find((entry) => entry.isActive) || null;
+        return this.allEntries.find((entry) => entry.isActive) || null;
     }
 
     get isPinned() {
@@ -198,7 +204,7 @@ export default class LayoutDockComponent extends Component {
      * open) the current one, unless the settings rail takes the rail's place.
      */
     get flyoutEntry() {
-        const entry = this.flyoutId ? this.entries.find(({ id }) => id === this.flyoutId) : this.showsRail ? this.activeEntry : null;
+        const entry = this.flyoutId ? this.allEntries.find(({ id }) => id === this.flyoutId) : this.showsRail ? this.activeEntry : null;
         return entry && !entry.isShut ? entry : null;
     }
 
@@ -441,7 +447,8 @@ export default class LayoutDockComponent extends Component {
         } else {
             this.dockPreferences.update('railOpen', false);
         }
-        document.querySelector(`[data-dock-item="${entry.id}"]`).focus();
+        // Back to its dock button; a module left out of the dock has none, so to "All apps".
+        (document.querySelector(`[data-dock-item="${entry.id}"]`) ?? document.querySelector('[data-dock-item="__all-apps"]')).focus();
     }
 
     /** Pinning the current module's flyout makes it the rail itself, not a module opened over it. Unpinned, it stays open over the page. */
@@ -583,15 +590,11 @@ export default class LayoutDockComponent extends Component {
         this.scheduleHide();
     }
 
-    /** From All apps: a module in the dock opens as if chosen there; any other goes to its page. */
+    /** From All apps: any module opens as if chosen in the dock, its menu with it; the current one toggles its menu. */
     @action openApp(entry) {
         this.isAppsOpen = false;
         this.isCustomizerOpen = false;
-        if (this.entries.some((candidate) => candidate.id === entry.id)) {
-            this.activate(entry);
-        } else {
-            activateItem(this.router, entry.item);
-        }
+        this.activate(entry);
         this.scheduleHide();
     }
 
