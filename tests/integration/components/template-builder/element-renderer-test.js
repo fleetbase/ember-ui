@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, settled, findAll, find } from '@ember/test-helpers';
+import { render, settled, findAll, find, waitUntil } from '@ember/test-helpers';
+import { interactLibrary } from '@fleetbase/ember-ui/utils/lazy-libraries';
 import { hbs } from 'ember-cli-htmlbars';
 
 function element(overrides = {}) {
@@ -523,6 +524,30 @@ module('Integration | Component | template-builder/element-renderer', function (
 
         assert.dom('.tb-element').doesNotExist('the interact.js instance is torn down without error');
     });
+    test('an element removed while interact.js downloads is never made interactive', async function (assert) {
+        const saved = { library: interactLibrary.library, state: interactLibrary.state, importLibrary: interactLibrary.importLibrary };
+        let arrive;
+        interactLibrary.library = null;
+        interactLibrary.state = 'idle';
+        interactLibrary.importLibrary = () => new Promise((resolve) => (arrive = resolve));
+        const interact = (...args) => {
+            assert.step('interact');
+            return saved.library(...args);
+        };
+        this.set('show', true);
+        try {
+            const rendering = render(hbs`{{#if this.show}}<TemplateBuilder::ElementRenderer @element={{this.templateElement}} />{{/if}}`);
+            await waitUntil(() => arrive);
+            this.set('show', false);
+            arrive(interact);
+            await rendering;
+            assert.dom('.tb-element').doesNotExist();
+            assert.verifySteps([]);
+        } finally {
+            Object.assign(interactLibrary, saved, { loading: null, waiting: [] });
+        }
+    });
+
     // interact.js listens for real pointer events on the document, so the drag, resize and tap
     // handlers can be driven the same way a browser would drive them. Nothing here is simulated
     // at the component level — these dispatch PointerEvents and let interact.js do its own

@@ -354,4 +354,140 @@ module('Integration | Component | resource/summary', function (hooks) {
         assert.dom('[data-test-resource-summary-online]').doesNotExist();
         assert.dom('[data-test-resource-summary-live]').hasClass('is-stale');
     });
+    module('labels, permissions and the keyboard', function (hooks) {
+        hooks.beforeEach(function () {
+            this.ran = [];
+            this.set('onClose', () => this.ran.push('closed'));
+        });
+
+        function withoutLabels(owner) {
+            owner.unregister('service:intl');
+            owner.register(
+                'service:intl',
+                class extends Service {
+                    exists() {
+                        return false;
+                    }
+
+                    t(key) {
+                        return key;
+                    }
+                }
+            );
+        }
+
+        test('without intl labels the card speaks plain English', async function (assert) {
+            withoutLabels(this.owner);
+            registerWidget(this.owner, {
+                online: (record) => record.connected,
+                hydrate: async () => {
+                    throw new Error('offline');
+                },
+                menu: () => [{ text: 'Edit', fn: () => {} }],
+            });
+            this.set('record', { resourceType: 'widget', name: 'Widget One', connected: true });
+            this.set('dismiss', () => this.ran.push('dismissed'));
+
+            await render(hbs`<Resource::Summary @resource={{this.record}} @onDismiss={{this.dismiss}} />`);
+            assert.dom('[data-test-resource-summary-online]').hasText('Online');
+            assert.dom('[data-test-resource-summary-dismiss]').hasAttribute('aria-label', 'Close');
+            assert.dom('[data-test-resource-summary-more]').hasAttribute('aria-label', 'More actions');
+            assert.dom('[data-test-resource-summary-failed]').hasText('Could not load the rest');
+
+            await click('[data-test-resource-summary-dismiss]');
+            assert.deepEqual(this.ran, ['dismissed']);
+
+            this.set('record', { resourceType: 'widget', name: 'Widget One', connected: false });
+            await render(hbs`<Resource::Summary @resource={{this.record}} @hydrate={{false}} />`);
+            assert.dom('[data-test-resource-summary-online]').hasText('Offline');
+            assert.dom('[data-test-resource-summary-failed]').doesNotExist('with @hydrate={{false}} nothing is loaded, so nothing fails');
+        });
+
+        test('an item needs its permission, and may name its label by key', async function (assert) {
+            this.owner.register(
+                'service:abilities',
+                class extends Service {
+                    can(permission) {
+                        return permission === 'fleet-ops view widget';
+                    }
+                },
+                { instantiate: true }
+            );
+            registerWidget(this.owner, {
+                actions: () => [
+                    { key: 'allowed', label: 'Track', permission: 'fleet-ops view widget' },
+                    { key: 'denied', label: 'Delete', permission: 'fleet-ops delete widget' },
+                    { key: 'keyed', labelKey: 'resource-summary.track' },
+                ],
+            });
+
+            await render(hbs`<Resource::Summary @resource={{this.record}} />`);
+            assert.deepEqual(
+                findAll('[data-test-resource-summary-action]').map((node) => node.dataset.testResourceSummaryAction),
+                ['allowed', 'keyed']
+            );
+            assert.dom('[data-test-resource-summary-action="keyed"]').hasText('resource-summary.track', 'through intl, which echoes the key here');
+        });
+
+        test('following a link among the facts lets the card go, after the link has its turn', async function (assert) {
+            registerWidget(this.owner, {
+                facts: () => [
+                    { label: 'Depot', value: 'Depot 4' },
+                    { label: 'Driver', value: 'Ana Lim', open: () => this.ran.push('opened driver') },
+                ],
+            });
+
+            await render(hbs`<Resource::Summary @resource={{this.record}} @onClose={{this.onClose}} />`);
+            await click('.resource-summary-fact span[title="Depot 4"]');
+            assert.deepEqual(this.ran, [], 'plain text is not a link');
+
+            await click('.resource-summary-link');
+            assert.deepEqual(this.ran, ['opened driver', 'closed']);
+
+            await render(hbs`<Resource::Summary @resource={{this.record}} />`);
+            await click('.resource-summary-link');
+            assert.deepEqual(this.ran, ['opened driver', 'closed', 'opened driver'], 'with nothing to close, it only follows');
+        });
+
+        test('the menu opens upwards near the bottom, toggles shut, and the arrows move through it', async function (assert) {
+            registerWidget(this.owner, {
+                menu: () => [
+                    { text: 'Edit', fn: () => {} },
+                    { text: 'Copy', fn: () => {} },
+                    { text: 'Remove', fn: () => {} },
+                ],
+            });
+
+            await render(hbs`<div style="padding-top: 4000px"><Resource::Summary @resource={{this.record}} /></div>`);
+            await click('[data-test-resource-summary-more]');
+            assert.dom('[data-test-resource-summary-menu]').hasClass('is-above', 'no room below');
+
+            const items = findAll('[data-test-resource-summary-menu] [role="menuitem"]');
+            assert.dom(items[0]).isFocused('the first item takes focus');
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'ArrowDown');
+            assert.dom(items[1]).isFocused();
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'ArrowUp');
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'ArrowUp');
+            assert.dom(items[2]).isFocused('up from the first is the last');
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'Tab');
+            assert.dom(items[2]).isFocused('other keys are left alone');
+
+            await click('[data-test-resource-summary-more]');
+            assert.dom('[data-test-resource-summary-menu]').doesNotExist('a second click shuts it');
+
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'ArrowDown');
+            assert.dom('[data-test-resource-summary-menu]').doesNotExist('arrows do nothing with it shut');
+        });
+
+        test('Esc with neither a menu nor a card to close is left to the page', async function (assert) {
+            registerWidget(this.owner);
+            this.set('outer', () => this.ran.push('page heard Escape'));
+            await render(hbs`
+                {{! template-lint-disable no-invalid-interactive }}
+                <div {{on "keydown" this.outer}}><Resource::Summary @resource={{this.record}} /></div>
+            `);
+            await triggerKeyEvent('[data-test-resource-summary]', 'keydown', 'Escape');
+            assert.deepEqual(this.ran, ['page heard Escape']);
+        });
+    });
 });

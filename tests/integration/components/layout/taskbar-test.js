@@ -505,10 +505,7 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                         return {
                             ...tab,
                             color: undefined,
-                            parked: [
-                                { id: 'w3', url: '/fleet-ops/order_x1?tab=a' },
-                                { id: 'p9', title: 'Auto-parked on leaving', auto: true },
-                            ],
+                            parked: [{ id: 'w3', url: '/fleet-ops/order_x1?tab=a' }, { id: 'w4', url: '/' }, { id: 'w5' }, { id: 'p9', title: 'Auto-parked on leaving', auto: true }],
                         };
                     }
                     return tab;
@@ -534,12 +531,14 @@ module('Integration | Component | layout/taskbar', function (hooks) {
                         'Restore panel Route plan R-12',
                         'Restore panel driver_8f2k',
                         'Restore panel order_x1',
+                        'Restore panel Panel',
+                        'Restore panel Panel',
                         'Restore panel CEN-01',
                         'Restore panel driver_8f2k',
                         'Restore panel Kenji Tan',
                         'Restore panel Panel',
                     ],
-                    'the workspace’s panels first, auto-parked ones and repeats from the stack left out'
+                    'the workspace’s panels first (one with nothing to name it by is a Panel), auto-parked ones and repeats from the stack left out'
                 );
 
                 await click('[aria-label="Restore panel Route plan R-12"]');

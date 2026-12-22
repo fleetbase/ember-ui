@@ -3,6 +3,7 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { click, fillIn, find, render, settled, triggerEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Component from '@glimmer/component';
+import Service from '@ember/service';
 import { setComponentTemplate } from '@ember/component';
 import { setupShellTheme, eachShellTheme, renderShell, shellToken } from '@fleetbase/ember-ui/test-support';
 import { setupShellStubs } from '../../../helpers/shell-stubs';
@@ -117,6 +118,23 @@ module('Integration | Component | chat-tray (G4 assistant)', function (hooks) {
         assert.deepEqual(hosted, [true, false], 'and that it no longer does');
         this.universe.trigger('chat.assistant.toggle');
         assert.ok(true, 'nothing listens once it is gone');
+    });
+
+    test('while the console is locked the toggle does not open the card', async function (assert) {
+        this.owner.unregister('service:console-lock');
+        this.owner.register(
+            'service:console-lock',
+            class extends Service {
+                isLocked = true;
+            }
+        );
+        this.registry.renderableComponents['chat-assistant'] = [TestAssistant];
+        await render(hbs`<ChatTray @variant="card" />`);
+
+        this.universe.trigger('chat.assistant.toggle');
+        await settled();
+        assert.dom('.fb-chat-card').doesNotExist();
+        assert.dom(TRIGGER).hasAttribute('aria-expanded', 'false');
     });
 
     test('without an assistant the toggle does nothing, and the list has no pinned row', async function (assert) {

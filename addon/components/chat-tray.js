@@ -567,7 +567,8 @@ export default class ChatTrayComponent extends Component {
         return this.loadConversations(options);
     }
 
-    loadConversations(options = {}) {
+    /** `options` comes from reloadChannels or loadUnread, which always pass it. */
+    loadConversations(options) {
         return this.chat.loadChannels.perform({
             withChannels: (channels) => {
                 channels.forEach((channel) => this.#unreadRank.set(channel.id, this.unreadRankOf(channel)));

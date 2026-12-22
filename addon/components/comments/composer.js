@@ -73,10 +73,8 @@ export default class CommentsComposerComponent extends Component {
         }
     }
 
+    /** Not while saving: the field and its Cancel are disabled then, so neither Escape nor a click reaches it. */
     @action close() {
-        if (this.submit.isRunning) {
-            return;
-        }
         if (this.args.onCancel) {
             this.args.onCancel();
             return;
@@ -99,9 +97,7 @@ export default class CommentsComposerComponent extends Component {
             this.hasFailed = true;
             return;
         }
-        if (this.isDestroying) {
-            return;
-        }
+        // A composer torn down meanwhile cancels the task, so it never gets here.
         this.text = '';
         if (!this.args.isOpen) {
             this.isOpened = false;

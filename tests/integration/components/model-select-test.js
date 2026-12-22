@@ -609,4 +609,76 @@ module('Integration | Component | model-select', function (hooks) {
             assert.deepEqual(changedIds, [null], 'the cleared selection reports null rather than undefined');
         });
     });
+    module('a last row that makes a new one', function (hooks) {
+        const CREATING = hbs`
+            <ModelSelect
+                @modelName="driver"
+                @optionLabel="name"
+                @selectedModel={{null}}
+                @createLabel={{this.createLabel}}
+                @onCreateNew={{this.onCreateNew}}
+                @onKeydown={{this.onKeydown}}
+                @onChange={{this.onChange}}
+                @placeholder="Pick a driver"
+            />
+        `;
+
+        hooks.beforeEach(function () {
+            this.created = [];
+            this.createLabel = 'driver';
+            this.onCreateNew = (term) => this.created.push(term);
+            this.onKeydown = () => this.created.push('passed on');
+            this.onChange = () => {};
+        });
+
+        test('it offers a new one, named after what was typed once there is something', async function (assert) {
+            await render(CREATING);
+            await click(TRIGGER);
+
+            assert.dom('[data-test-model-select-create]').hasText('New driver');
+            await click('[data-test-model-select-create]');
+            assert.deepEqual(this.created, [''], 'with nothing typed it is a blank one');
+            assert.dom('.ember-power-select-dropdown').doesNotExist('the list closes');
+
+            respondWith = () => A([]);
+            await clickTrigger('.fleetbase-model-select');
+            await selectSearch('.fleetbase-model-select', '  Harbour Grill ');
+            assert.dom('.ember-power-select-option--no-matches-message').hasText('No driver with this name');
+            assert.dom('[data-test-model-select-create]').hasText('Create “Harbour Grill”');
+            await click('[data-test-model-select-create]');
+            assert.deepEqual(this.created, ['', 'Harbour Grill']);
+        });
+
+        test('Enter makes it when nothing in the list matches, else does what it always did', async function (assert) {
+            await render(CREATING);
+            const enter = async () => {
+                const input = find('.ember-power-select-search-input');
+                input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
+                await settled();
+            };
+
+            await clickTrigger('.fleetbase-model-select');
+            await selectSearch('.fleetbase-model-select', 'Alex');
+            await enter();
+            assert.deepEqual(this.created, ['passed on'], 'a highlighted match is chosen as before');
+
+            respondWith = () => A([]);
+            await clickTrigger('.fleetbase-model-select');
+            await selectSearch('.fleetbase-model-select', 'Casey');
+            await enter();
+            assert.deepEqual(this.created, ['passed on', 'Casey']);
+            assert.dom('.ember-power-select-dropdown').doesNotExist();
+        });
+
+        test('without a label there is no such row, and the usual message', async function (assert) {
+            this.createLabel = null;
+            respondWith = () => A([]);
+            await render(CREATING);
+            await clickTrigger('.fleetbase-model-select');
+            await selectSearch('.fleetbase-model-select', 'Casey');
+
+            assert.dom('[data-test-model-select-create]').doesNotExist();
+            assert.dom('.ember-power-select-option--no-matches-message').doesNotIncludeText('with this name');
+        });
+    });
 });

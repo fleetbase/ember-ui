@@ -21,17 +21,25 @@ export default class MetadataTableComponent extends MetadataEditorComponent {
     validateAllRows() {
         super.validateAllRows();
         const known = this.args.value ?? {};
+        // Decided from the keys alone: reading `row.error` before writing it fails the first
+        // render, which this runs in, with Ember's "updated after it was used" assertion.
         this.rows.forEach((row) => {
             const isTwice = this.rows.some((other) => other !== row && other.key === row.key);
-            if (row.error && row.key && !isTwice && Object.hasOwn(known, row.key)) {
+            if (row.key && !isTwice && Object.hasOwn(known, row.key)) {
                 row.setError(null);
             }
         });
     }
 
+    /**
+     * Notes what is sent before `@onChange` hears of it: a caller that renders at once with the new
+     * `@value` must find it already known, not taken for a change from elsewhere.
+     */
     emitChange() {
-        this.sent = super.emitChange();
-        return this.sent;
+        const output = this.getOutput();
+        this.sent = output;
+        this.args.onChange?.(output);
+        return output;
     }
 
     /** Starts again when the metadata was changed by something else. */

@@ -39,7 +39,8 @@ export default class DockPreferencesService extends Service {
     @tracked openOnHover = DOCK_PREFERENCE_DEFAULTS.openOnHover;
     @tracked pinRail = DOCK_PREFERENCE_DEFAULTS.pinRail;
     @tracked railOpen = DOCK_PREFERENCE_DEFAULTS.railOpen;
-    @tracked isWide = false;
+    // Set by onWideChange, which the constructor runs.
+    @tracked isWide;
     @tracked position = DOCK_PREFERENCE_DEFAULTS.position;
     @tracked autoHide = DOCK_PREFERENCE_DEFAULTS.autoHide;
     @tracked size = DOCK_PREFERENCE_DEFAULTS.size;

@@ -1,8 +1,11 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, findAll, settled } from '@ember/test-helpers';
+import { render, find, findAll, settled, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
+import FullCalendarComponent from '@fleetbase/ember-ui/components/full-calendar';
+import LazyLibrary from '@fleetbase/ember-ui/utils/lazy-library';
+import { fullCalendarLibrary } from '@fleetbase/ember-ui/utils/lazy-libraries';
 
 const CALENDAR = '#fleetbase-full-calendar';
 
@@ -258,5 +261,43 @@ module('Integration | Component | full-calendar', function (hooks) {
 
             assert.deepEqual(fired, [], 'no listener survives the teardown');
         });
+    });
+    test('while FullCalendar downloads, its space is kept: @height, else its own ratio', async function (assert) {
+        this.owner.register(
+            'component:pending-full-calendar',
+            class extends FullCalendarComponent {
+                library = new LazyLibrary('The calendar', () => new Promise(() => {}));
+            }
+        );
+        const space = () => find('.fb-library-space').getAttribute('style');
+
+        await render(hbs`<PendingFullCalendar />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1.35');
+        await render(hbs`<PendingFullCalendar @height="auto" />`);
+        assert.strictEqual(space(), 'aspect-ratio: 1.35');
+        await render(hbs`<PendingFullCalendar @height={{600}} />`);
+        assert.strictEqual(space(), 'height: 600px');
+        await render(hbs`<PendingFullCalendar @height="calc(100vh - 80px);color:red" />`);
+        assert.strictEqual(space(), 'height: calc(100vh - 80px)colorred', 'nothing but a length gets through');
+    });
+
+    test('a draggable disabled while FullCalendar downloads is not made draggable', async function (assert) {
+        const saved = { library: fullCalendarLibrary.library, state: fullCalendarLibrary.state, importLibrary: fullCalendarLibrary.importLibrary };
+        let arrive;
+        fullCalendarLibrary.library = null;
+        fullCalendarLibrary.state = 'idle';
+        fullCalendarLibrary.importLibrary = () => new Promise((resolve) => (arrive = resolve));
+        this.set('disabled', false);
+        this.set('dragReady', () => assert.step('draggable'));
+        try {
+            const rendering = render(hbs`<FullCalendar::Draggable @disabled={{this.disabled}} @onDragReady={{this.dragReady}}>Job</FullCalendar::Draggable>`);
+            await waitUntil(() => arrive);
+            this.set('disabled', true);
+            arrive(saved.library);
+            await rendering;
+            assert.verifySteps([]);
+        } finally {
+            Object.assign(fullCalendarLibrary, saved, { loading: null, waiting: [] });
+        }
     });
 });

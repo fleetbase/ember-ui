@@ -57,6 +57,25 @@ module('Unit | Service | dock-preferences', function (hooks) {
         });
     });
 
+    test('a saved rail state that is not a boolean is ignored', function (assert) {
+        const { service } = setup(this.owner, { pinRail: true, railOpen: 'yes' });
+        assert.strictEqual(service.railOpen, DOCK_PREFERENCE_DEFAULTS.railOpen);
+        assert.true(service.pinRail);
+    });
+
+    test('a browser without matchMedia is never wide', function (assert) {
+        const matchMedia = window.matchMedia;
+        window.matchMedia = undefined;
+        try {
+            const { service } = setup(this.owner, null);
+            assert.false(service.isWide);
+            assert.strictEqual(service.wideMedia, null);
+            service.destroy();
+        } finally {
+            window.matchMedia = matchMedia;
+        }
+    });
+
     test('an invalid settings rail choice is ignored', function (assert) {
         const { service } = setup(this.owner, { settingsRail: 'half' });
         assert.strictEqual(service.settingsRail, 'open');

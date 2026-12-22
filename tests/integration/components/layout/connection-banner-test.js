@@ -65,4 +65,53 @@ module('Integration | Component | layout/connection-banner', function (hooks) {
         assert.true(await canReach(`${window.location.origin}/no-such-page`), 'a 404 is an answer');
         assert.false(await canReach('http://127.0.0.1:1'), 'nothing listens there');
     });
+    test('canReach gives up on a server that never answers', async function (assert) {
+        const realFetch = window.fetch;
+        window.fetch = (url, { signal }) => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+        try {
+            assert.false(await canReach('https://api.example.test', 5));
+        } finally {
+            window.fetch = realFetch;
+        }
+    });
+
+    test('without a probe of its own it tries the API’s host, else this page’s', async function (assert) {
+        const config = this.owner.resolveRegistration('config:environment');
+        const api = config.API;
+        const asked = [];
+        const realFetch = window.fetch;
+        window.fetch = async (url) => {
+            asked.push(url);
+            return new Response(null);
+        };
+        try {
+            config.API = { ...config.API, host: 'https://api.example.test' };
+            await render(hbs`<Layout::ConnectionBanner @online={{false}} />`);
+            config.API = { ...config.API, host: '' };
+            await render(hbs`<Layout::ConnectionBanner @online={{false}} />`);
+        } finally {
+            config.API = api;
+            window.fetch = realFetch;
+        }
+        assert.deepEqual(asked, ['https://api.example.test', window.location.origin]);
+        assert.dom(BANNER).doesNotExist('both answered');
+    });
+
+    test('a check overtaken by the "online" event, or by its going away, changes nothing', async function (assert) {
+        const answers = [];
+        this.probe = () => new Promise((resolve) => answers.push(resolve));
+        this.set('shown', true);
+        await render(hbs`{{#if this.shown}}<Layout::ConnectionBanner @online={{false}} @probe={{this.probe}} />{{/if}}`);
+
+        window.dispatchEvent(new Event('online'));
+        answers[0](false);
+        await settled();
+        assert.dom(BANNER).doesNotExist('the late "unreachable" is ignored');
+
+        window.dispatchEvent(new Event('offline'));
+        this.set('shown', false);
+        answers[1](false);
+        await settled();
+        assert.dom(BANNER).doesNotExist();
+    });
 });

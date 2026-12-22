@@ -27,8 +27,9 @@ export default class MoneyInputComponent extends Component {
 
     /** What an empty field shows: a zero amount as the currency writes it. */
     get placeholder() {
-        const { decimalSeparator, precision } = this.currencyData ?? {};
-        return decimalSeparator ? `0${decimalSeparator}${'0'.repeat(precision || 2)}` : '0';
+        const { decimalSeparator, precision } = this.currencyData;
+        // XOF, TZS and UGX name a separator but show no decimals: their field reads "0" too.
+        return decimalSeparator && precision ? `0${decimalSeparator}${'0'.repeat(precision)}` : '0';
     }
 
     @action autoNumerize(element) {
@@ -83,9 +84,7 @@ export default class MoneyInputComponent extends Component {
      * @action
      */
     @action handleValueChange(el, [value]) {
-        if (!this.autonumeric) {
-            return;
-        }
+        // {{did-update}} sits on the field {{did-insert}} made the AutoNumeric for, so it is there.
         const incoming = this.#toStored(this.#toAmount(value, this.currencyData), this.currencyData);
         if (incoming !== this.#toStored(this.autonumeric.getNumber(), this.currencyData)) {
             this.autonumeric.set(this.#toAmount(value, this.currencyData));

@@ -951,6 +951,20 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         }
     });
 
+    test('with a router that cannot say when the page arrives, the split closes after a while anyway', async function (assert) {
+        this.workspace.setSplit({ url: '/iam', title: null, ratio: 0.6, focus: 'main' });
+        await renderPage(this);
+        this.router.on = undefined;
+        const restore = preferReducedMotion();
+        try {
+            await click('[data-test-window-close]');
+        } finally {
+            restore();
+        }
+        assert.deepEqual(this.router.transitions, [['/iam']]);
+        assert.deepEqual(this.workspace.calls, [['closeSplit']], 'closed once the wait for the page ran out');
+    });
+
     test('× does nothing while a window of the split is already closing', async function (assert) {
         this.workspace.setSplit({ url: '/iam', title: 'IAM', ratio: 0.6, focus: 'main' });
         await renderPage(this);

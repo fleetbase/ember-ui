@@ -49,7 +49,8 @@ export default class ResourceSummaryComponent extends Component {
     @tracked hydrated = null;
     @tracked hydrateFailed = false;
     @tracked menuOpen = false;
-    @tracked menuAbove = false;
+    /** Set as the menu opens, which is before anything reads it. */
+    @tracked menuAbove;
     element = null;
 
     translate = makeTranslator(getOwner(this));

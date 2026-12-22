@@ -117,6 +117,15 @@ module('Integration | Component | money-input', function (hooks) {
             assert.true(input().value.includes('1,500'), 'yen is not divided by one hundred');
         });
 
+        test('an empty field shows a zero as the currency writes it', async function (assert) {
+            await render(hbs`<MoneyInput @currency="USD" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0.00');
+            await render(hbs`<MoneyInput @currency="JPY" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0', 'no decimals');
+            await render(hbs`<MoneyInput @currency="XOF" />`);
+            assert.dom(input()).hasAttribute('placeholder', '0', 'a separator, but no decimals shown');
+        });
+
         test('a missing value renders zero', async function (assert) {
             this.set('currency', 'USD');
 
@@ -260,6 +269,30 @@ module('Integration | Component | money-input', function (hooks) {
             await settled();
 
             assert.strictEqual(input().value, '$42.50');
+        });
+
+        test('a @value that is the amount already shown leaves the field alone', async function (assert) {
+            this.set('currency', 'USD');
+            this.set('value', 1234);
+
+            await render(TEMPLATE);
+            // The echo of an edit: the consumer stores what was reported and hands it back.
+            this.set('value', '1234');
+            await settled();
+
+            assert.strictEqual(input().value, '$12.34');
+        });
+
+        test('a raw value that is not a number is stored as zero', async function (assert) {
+            const changes = [];
+            this.set('currency', 'USD');
+            this.set('value', 100);
+            this.set('onChange', (stored) => changes.push(stored));
+
+            await render(TEMPLATE);
+            await editTo(undefined);
+
+            assert.deepEqual(changes, [0]);
         });
 
         test('an edit is safe with no onChange handler', async function (assert) {

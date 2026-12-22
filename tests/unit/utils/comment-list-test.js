@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { commentTime, countComments, isEdited, latestComments, repliesOf, threadDays } from '@fleetbase/ember-ui/utils/comment-list';
+import { commentAuthor, commentDay, commentTime, countComments, isEdited, latestComments, repliesOf, threadDays } from '@fleetbase/ember-ui/utils/comment-list';
 
 const now = new Date(2026, 11, 21, 10, 19);
 const at = (day, hour, minute) => new Date(2026, 11, day, hour, minute).toISOString();
@@ -16,6 +16,18 @@ module('Unit | Utility | comment-list', function () {
             [at(21, 10, 19), at(21, 10, 14), at(21, 8, 44), at(20, 16, 40), null].map((value) => commentTime(value, now)),
             ['just now', '5 min ago', '08:44', '20 Dec, 16:40', '']
         );
+    });
+
+    test('a time or day further back names the date, and the year once it is another', function (assert) {
+        assert.strictEqual(commentTime(new Date(2025, 5, 3, 7, 5).toISOString(), now), '3 Jun 2025, 07:05');
+        assert.strictEqual(commentDay(at(17, 9, 0), now), 'Thursday 17 December');
+        assert.strictEqual(commentDay(new Date(2025, 5, 3, 7, 5).toISOString(), now), '3 June 2025');
+        assert.strictEqual(commentDay(new Date().toISOString()), 'Today', 'today is the default');
+    });
+
+    test('a comment without its author was written by someone', function (assert) {
+        assert.strictEqual(commentAuthor({ author: null }), 'Someone');
+        assert.strictEqual(commentAuthor({ author: { name: 'Ana' } }), 'Ana');
     });
 
     test('replies sit on one level, oldest first', function (assert) {
@@ -45,6 +57,11 @@ module('Unit | Utility | comment-list', function () {
             ]
         );
         assert.deepEqual(threadDays([], now), []);
+        assert.deepEqual(
+            threadDays([comment('morning', at(21, 8, 0)), comment('noon', at(21, 12, 0))], now).map(({ label, threads }) => [label, threads.length]),
+            [['Today', 2]],
+            'threads begun the same day share it'
+        );
     });
 
     test('the latest count replies, and say what they answer', function (assert) {

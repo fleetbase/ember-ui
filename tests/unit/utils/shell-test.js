@@ -146,6 +146,7 @@ module('Unit | Utility | shell', function () {
         assert.false(isItemActive({ currentRouteName: 'console.settings.virtual', currentRoute: null }, billing), 'no route info yet');
         assert.true(isItemActive(router('console.settings.index.two'), { route: 'console.settings.index' }), 'other items: their route or beneath');
         assert.false(isItemActive(router('console.settings.index'), null));
+        assert.false(isItemActive({ currentRouteName: 'console.settings.virtual', currentRoute: { queryParams: {} } }, billing), 'route info without params names no page');
     });
 
     test('isRouteActive matches the route and its children', function (assert) {
@@ -455,6 +456,29 @@ module('Unit | Utility | shell', function () {
                     },
                 })
             );
+        });
+
+        test('a section is also found by a panel page that names it, and a page of an unknown module opens under the console', function (assert) {
+            const universe = {
+                menuService: {
+                    getMenuPanels: () => [{ title: 'Tools', slug: 'tools', items: [{ title: 'Inspect', _isPanelItem: true, section: 'diagnostics' }] }],
+                    getMenuItems: () => [
+                        { title: 'Logs', slug: 'logs', section: 'diagnostics', component: {} },
+                        { title: 'Loose', slug: 'loose', component: {} },
+                    ],
+                },
+            };
+            const groups = modulePages(universe, 'mystery');
+            assert.deepEqual(
+                groups.map((group) => [group.title, group.items.map((item) => item.title)]),
+                [
+                    ['Tools', ['Inspect', 'Logs']],
+                    [null, ['Loose']],
+                ]
+            );
+            assert.deepEqual(groups[0].items[1].routeParams, ['diagnostics', 'logs']);
+            assert.strictEqual(groups[1].items[0].route, 'console.mystery.virtual', 'no header item to take a route from');
+            assert.deepEqual(groups[1].items[0].routeParams, ['loose'], 'without a section, only its slug');
         });
 
         test('modulePages leaves out a hidden panel, and an untitled panel has no title', function (assert) {

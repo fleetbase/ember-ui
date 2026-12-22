@@ -73,6 +73,29 @@ module('Integration | Component | locale-selector-tray', function (hooks) {
         );
     });
 
+    test('a language that could not be downloaded leaves the tick where it was', async function (assert) {
+        const setLocale = intl.setLocale;
+        let answer = false;
+        intl.setLocale = (locale) => Promise.resolve(answer).then((switched) => (switched === false ? false : setLocale.call(intl, locale)));
+        await render(hbs`<LocaleSelectorTray />`);
+        await click(TRIGGER);
+        await click(localeLinks()[1]);
+
+        const open = async () => {
+            if (!localeLinks().length) {
+                await click(TRIGGER);
+            }
+        };
+        assert.strictEqual(intl.primaryLocale, 'en-us');
+        await open();
+        assert.dom(localeLinks()[0].querySelector('svg')).hasClass('fa-check', 'still English');
+
+        answer = true;
+        await click(localeLinks()[1]);
+        await open();
+        assert.dom(localeLinks()[1].querySelector('svg')).hasClass('fa-check', 'one that switched is ticked');
+    });
+
     test('a locale changed elsewhere re-ticks the list', async function (assert) {
         await render(hbs`<LocaleSelectorTray />`);
 

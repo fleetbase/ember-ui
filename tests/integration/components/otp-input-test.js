@@ -165,6 +165,15 @@ module('Integration | Component | otp-input | boxes', function (hooks) {
         assert.deepEqual(completions, ['482913']);
     });
 
+    test('a placeholder shorter than the code leaves the boxes past it blank', async function (assert) {
+        await render(hbs`<OtpInput @variant="boxes" @size={{4}} @placeholder="12" />`);
+
+        assert.deepEqual(
+            findAll('.otp-box').map((box) => box.textContent.trim()),
+            ['1', '2', '', '']
+        );
+    });
+
     test('no box is highlighted while the field is not focused', async function (assert) {
         await render(hbs`<OtpInput @variant="boxes" @size={{4}} @ariaLabel="Code" />`);
 

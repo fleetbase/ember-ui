@@ -818,6 +818,46 @@ module('Integration | Component | chat-tray socket handling', function (hooks) {
         }
     });
 
+    test('with the inbox open a read receipt re-counts; a count the server leaves out, or a failed one, changes nothing', async function (assert) {
+        let answer = { unreadCount: null, channels: [{ uuid: 'a', public_id: 'chan_a', participant_uuid: 'me-in-a', unread_count: 2 }] };
+        this.owner.register(
+            'service:fetch',
+            class extends Service {
+                async get() {
+                    if (answer instanceof Error) {
+                        throw answer;
+                    }
+                    return answer;
+                }
+            }
+        );
+        loadedChannels = [channelFixture('a', { unread_count: 2 })];
+        const warn = console.warn;
+        const warnings = [];
+        console.warn = (...args) => warnings.push(args[0]);
+
+        try {
+            await render(hbs`<ChatTray />`);
+            assert.dom('.chat-tray-unread-notifications-badge').doesNotExist('no total from the server, and nothing loaded to sum');
+
+            await click('.chat-tray-panel-trigger');
+            assert.dom('.chat-tray-unread-notifications-badge').hasText('2', 'the loaded conversations are counted');
+
+            answer = { unreadCount: null };
+            handlerFor('chat.chan_a')({ event: 'chat_receipt.created', data: {} });
+            await settled();
+            assert.dom('.chat-tray-unread-notifications-badge').hasText('2', 'a reply with neither a total nor channels leaves it');
+
+            answer = new Error('down');
+            handlerFor('chat.chan_a')({ event: 'chat_receipt.created', data: {} });
+            await settled();
+            assert.dom('.chat-tray-unread-notifications-badge').hasText('2');
+            assert.true(warnings.includes('Error loading unread chat count:'), 'the failure is logged');
+        } finally {
+            console.warn = warn;
+        }
+    });
+
     // The badge has two sources: countUnread() sums the channels currently loaded, and
     // getUnreadCount() asks the server for the real total across every channel, including any
     // paginated away. The server is authoritative when it answers.

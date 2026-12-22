@@ -769,6 +769,7 @@ module('Integration | Component | layout/top-bar', function (hooks) {
         test('a named action goes to @onAction and a bare link opens in a new tab', async function (assert) {
             this.menuService.registerOrganizationMenuItem({ text: 'Do a thing', slug: 'do-thing', action: 'doThing', params: ['now'] });
             this.menuService.registerUserMenuItem({ text: 'Community', slug: 'community', href: 'https://example.com/community', target: '_community' });
+            this.menuService.registerUserMenuItem({ text: 'Docs', slug: 'docs', href: 'https://example.com/docs' });
             const opened = [];
             const open = window.open;
             window.open = (...args) => opened.push(args);
@@ -781,6 +782,10 @@ module('Integration | Component | layout/top-bar', function (hooks) {
                 await click(ACCOUNT);
                 await click('[data-registered-item="community"]');
                 assert.deepEqual(opened, [['https://example.com/community', '_community', 'noopener']]);
+
+                await click(ACCOUNT);
+                await click('[data-registered-item="docs"]');
+                assert.deepEqual(opened[1], ['https://example.com/docs', '_blank', 'noopener'], 'without a target, a new tab');
             } finally {
                 window.open = open;
             }

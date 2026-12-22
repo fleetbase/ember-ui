@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, findAll, find, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import Service from '@ember/service';
 import { setupShellStubs, setupWithoutServices } from '../../../helpers/shell-stubs';
 import { setupWorkspaceStub } from '../../../helpers/workspace-stub';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
@@ -242,6 +243,24 @@ module('Integration | Component | layout/context-bar', function (hooks) {
             assert.true(palette.isOpen);
             assert.true(palette.isSplitMode);
             palette.close();
+        });
+
+        test('while the console is locked the split is neither shown nor offered', async function (assert) {
+            this.owner.unregister('service:console-lock');
+            this.owner.register(
+                'service:console-lock',
+                class extends Service {
+                    isLocked = true;
+                    allows() {
+                        return false;
+                    }
+                }
+            );
+            await render(hbs`<Layout::ContextBar />`);
+
+            assert.deepEqual(crumbTexts(), ['Fleet-Ops', '› Map'], 'no ⧉ crumb');
+            assert.dom('.fb-chip.is-menu').doesNotExist();
+            assert.dom('[data-test-context-bar-split]').doesNotExist();
         });
 
         test('crumbs and chips passed in are left as they are', async function (assert) {
