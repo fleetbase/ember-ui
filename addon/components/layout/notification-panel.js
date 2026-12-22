@@ -169,7 +169,7 @@ export default class LayoutNotificationPanelComponent extends NotificationTrayCo
 
         notification.set('read_at', new Date());
         this.refresh();
-        await notification.save();
+        await this.persistRead([notification]);
         this.universe.trigger('notifications.read', [notification]);
     }
 

@@ -57,6 +57,7 @@ module('Integration | Component | notification-tray', function (hooks) {
 
     let channels;
     let stored;
+    let puts;
     let universeEvents;
     let universeTriggers;
     let findRecordResponses;
@@ -117,6 +118,17 @@ module('Integration | Component | notification-tray', function (hooks) {
             }
         );
 
+        puts = [];
+        this.owner.unregister('service:fetch');
+        this.owner.register(
+            'service:fetch',
+            class extends Service {
+                put(path, body) {
+                    puts.push([path, body]);
+                    return Promise.resolve({ status: 'ok' });
+                }
+            }
+        );
         this.owner.unregister('service:universe');
         this.owner.register(
             'service:universe',
@@ -396,7 +408,8 @@ module('Integration | Component | notification-tray', function (hooks) {
             await click('.notification-item');
 
             assert.ok(notification.read_at instanceof Date, 'it is stamped as read');
-            assert.true(notification.saved, 'and persisted');
+            assert.deepEqual(puts, [['notifications/mark-as-read', { notifications: ['n1'] }]], 'and persisted through mark-as-read');
+            assert.notOk(notification.saved, 'not through the generic update route');
             assert.notOk(badge(), 'and removed from the tray');
         });
 

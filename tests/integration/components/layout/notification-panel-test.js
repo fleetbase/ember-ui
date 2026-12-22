@@ -108,8 +108,8 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         this.owner.register(
             'service:fetch',
             class extends Service {
-                put(path) {
-                    context.puts.push(path);
+                put(path, body) {
+                    context.puts.push(body ? [path, body] : path);
                     return Promise.resolve({ status: 'ok' });
                 }
             }
@@ -273,7 +273,8 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         assert.dom('.fb-notif').doesNotExist('the card closes');
         assert.deepEqual(this.clicked, ['n-stale']);
         assert.ok(this.stale.read_at, 'marked read');
-        assert.strictEqual(this.stale.saved, 1);
+        assert.deepEqual(this.puts, [['notifications/mark-as-read', { notifications: ['n-stale'] }]], 'through the mark-as-read endpoint');
+        assert.strictEqual(this.stale.saved, 0, 'not the generic update route');
         assert.deepEqual(this.triggers, [['notifications.read', [this.stale]]]);
         assert.dom(`${TRIGGER} .fb-top-bar-badge`).hasText('3');
 
@@ -282,7 +283,7 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         assert.dom('[data-notif-group="action"] [data-notif-row="n-stale"]').doesNotExist('and leaves Needs action');
 
         await click('[data-notif-row="n-mention"] .fb-notif-open');
-        assert.strictEqual(this.mention.saved, 0, 'an already-read one is not saved again');
+        assert.strictEqual(this.puts.length, 1, 'an already-read one is not marked again');
         assert.strictEqual(this.router.transitions.length, 1, 'no route, nowhere to go');
 
         this.router.transitionTo = () => {
@@ -319,9 +320,10 @@ module('Integration | Component | layout/notification-panel', function (hooks) {
         assert.ok(this.short.read_at);
         assert.dom('.fb-notif').exists('Mark read keeps the card open');
         assert.dom(`${TRIGGER} .fb-top-bar-badge`).hasText('3');
+        assert.deepEqual(this.puts, [['notifications/mark-as-read', { notifications: ['n-short'] }]]);
 
         await click('[data-test-notif-mark-all]');
-        assert.deepEqual(this.puts, ['notifications/mark-all-read']);
+        assert.deepEqual(this.puts.slice(1), ['notifications/mark-all-read']);
         assert.deepEqual(
             [this.stale, this.invoice, this.order].map((n) => Boolean(n.read_at)),
             [true, true, true],

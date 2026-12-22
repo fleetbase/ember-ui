@@ -117,9 +117,20 @@ export default class NotificationTrayComponent extends Component {
             _isRemoving: true,
         });
 
-        return notification.save().then(() => {
+        return this.persistRead([notification]).then(() => {
             this.removeNotifications([notification]);
         });
+    }
+
+    /**
+     * Records notifications as read on the server, through the endpoint that marks only
+     * the signed-in user's own notifications (the generic update route cannot save one).
+     *
+     * @param {Array<NotificationModel>} notifications
+     * @returns {Promise}
+     */
+    persistRead(notifications) {
+        return this.fetch.put('notifications/mark-as-read', { notifications: notifications.map(({ id }) => id) });
     }
 
     /**
