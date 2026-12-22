@@ -5,6 +5,8 @@ import { hbs } from 'ember-cli-htmlbars';
 import { DayGrid } from '@event-calendar/core';
 import { floatingString, offsetString, toWallClock, zoneOffsetMinutes } from '@fleetbase/ember-ui/utils/zoned-time';
 import { clockFormats } from '@fleetbase/ember-ui/components/event-calendar';
+import EventCalendarComponent from '@fleetbase/ember-ui/components/event-calendar';
+import LazyLibrary from '@fleetbase/ember-ui/utils/lazy-library';
 
 const RESOURCES = [
     { id: 'drv_1', title: 'Alex Driver' },
@@ -431,5 +433,18 @@ module('Integration | Component | event-calendar', function (hooks) {
         await clearRender();
 
         assert.strictEqual(find('.fleetbase-event-calendar'), null, 'the container is gone');
+    });
+    test('while it downloads its space is kept: @height, else all of the container', async function (assert) {
+        this.owner.register(
+            'component:pending-event-calendar',
+            class extends EventCalendarComponent {
+                library = new LazyLibrary('The calendar', () => new Promise(() => {}));
+            }
+        );
+
+        await render(hbs`<PendingEventCalendar />`);
+        assert.strictEqual(find('.fb-library-space').getAttribute('style'), 'height: 100%');
+        await render(hbs`<PendingEventCalendar @height="420px" />`);
+        assert.strictEqual(find('.fb-library-space').getAttribute('style'), 'height: 420px');
     });
 });

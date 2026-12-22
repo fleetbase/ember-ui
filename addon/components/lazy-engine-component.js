@@ -40,11 +40,10 @@ export default class LazyEngineComponent extends Component {
     @tracked resolvedComponent = null;
     @tracked component = this.args.component;
     @tracked params = this.args.params ?? {};
-    /* istanbul ignore next -- @tracked initializer: the value is assigned before it is ever
-       read, so this lazy initializer is never invoked. */
-    @tracked error = null;
+    // Both set by loadComponent, which the constructor runs, before anything reads them.
+    @tracked error;
     /** The engine's files failed to download, even after the automatic retries: show Retry. */
-    @tracked loadFailed = false;
+    @tracked loadFailed;
 
     constructor() {
         super(...arguments);

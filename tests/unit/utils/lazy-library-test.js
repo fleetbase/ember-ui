@@ -104,4 +104,55 @@ module('Unit | Utility | lazy-library', function () {
 
         delete window.requirejs.entries['_eai_dyn_lazy-library-test'];
     });
+    test('a second load joins the one under way', async function (assert) {
+        const { library, tries } = controlled();
+        const first = library.load();
+        const second = library.load();
+
+        assert.strictEqual(first, second);
+        assert.strictEqual(tries.length, 1);
+        tries[0].resolve('lib');
+        assert.strictEqual(await second, 'lib');
+    });
+
+    test('a timed-out try that answers after a later one did changes nothing', async function (assert) {
+        const { library, tries } = controlled({ timeout: 10 });
+
+        assert.strictEqual(await library.load(), null, 'the first try runs out of time');
+        const retry = library.load();
+        tries[1].resolve('second');
+        assert.strictEqual(await retry, 'second');
+        await settled();
+
+        tries[0].resolve('first');
+        await Promise.resolve();
+        await settled();
+        assert.strictEqual(library.library, 'second', 'the late first answer is ignored');
+        assert.strictEqual(library.failures, 1);
+    });
+
+    test('a try that fails after it already ran out of time is counted once', async function (assert) {
+        const { library, tries } = controlled({ timeout: 10 });
+
+        assert.strictEqual(await library.load(), null);
+        tries[0].reject('refused');
+        await Promise.resolve();
+        await settled();
+
+        assert.true(library.isFailed);
+        assert.strictEqual(library.failures, 1);
+    });
+
+    test('a failure that is not an Error is told as it is', async function (assert) {
+        const { library, tries } = controlled();
+        const loading = library.load();
+        tries[0].reject('refused');
+
+        assert.strictEqual(await loading, null);
+        assert.true(library.isFailed);
+    });
+
+    test('importModules passes on a failure loader.js holds nothing for', async function (assert) {
+        await assert.rejects(importModules({ 'never-registered': () => Promise.reject(new Error('gone')) }), /gone/);
+    });
 });

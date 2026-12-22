@@ -137,6 +137,36 @@ module('Integration | Helper | lazy-engine-component', function (hooks) {
         assert.dom('[data-test-resolved]').exists('the helper recomputed and resolved the component');
     });
 
+    test('recomputing while its engine loads does not load it again', async function (assert) {
+        this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+        await render(TEMPLATE);
+
+        this.set('def', { engine: 'engine-a', path: 'demo-component' });
+        await settled();
+        assert.deepEqual(ensureCalls, ['engine-a'], 'one load for both');
+
+        engines['engine-a'] = fakeEngineInstance({ 'component:demo-component': DemoComponent });
+        resolveEnsure();
+        await settled();
+        assert.dom('[data-test-resolved]').exists();
+    });
+
+    test('an engine that loads after the helper is gone recomputes nothing', async function (assert) {
+        this.set('show', true);
+        this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+        await render(hbs`{{#if this.show}}{{#let (lazy-engine-component this.def) as |R|}}{{if R "yes" "no"}}{{/let}}{{/if}}`);
+        assert.dom(this.element).hasText('no');
+
+        this.set('show', false);
+        await settled();
+        engines['engine-a'] = fakeEngineInstance({ 'component:demo-component': DemoComponent });
+        resolveEnsure();
+        await settled();
+
+        assert.dom(this.element).hasText('');
+        assert.deepEqual(consoleErrors, []);
+    });
+
     module('engines that fail to download', function (hooks) {
         let delays;
         let script;
