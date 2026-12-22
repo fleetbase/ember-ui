@@ -436,6 +436,20 @@ module('Integration | Component | layout/window (D)', function (hooks) {
         assert.dom('.fb-window').doesNotHaveClass('is-framed');
     });
 
+    test('a settings page no module owns names no module, even when its tab came from one', async function (assert) {
+        stubHeaderMenuItems(this.owner, [{ title: 'System admin', route: 'console.admin' }]);
+        Object.assign(this.workspace.tabs[0], { title: 'Billing', route: 'console.settings.virtual', module: 'System admin' });
+        await renderPage(this);
+
+        assert.dom('[data-test-window-title]').hasText('Billing');
+        assert.dom('[data-test-window-module]').doesNotExist('Settings › Billing is not part of System admin');
+
+        const [first, ...rest] = this.workspace.tabs;
+        this.workspace.tabs = [{ ...first, title: 'Plans', route: 'console.admin.virtual' }, ...rest];
+        await settled();
+        assert.dom('[data-test-window-module]').hasText('System admin', 'a page of the module keeps its name');
+    });
+
     test('while the next tab loads the bar names it at once and says it is loading', async function (assert) {
         this.workspace.shownTab = this.workspace.tabs.find((tab) => tab.id === 'scheduler');
         this.workspace.isSwitching = true;

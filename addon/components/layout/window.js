@@ -6,7 +6,8 @@ import { getOwner } from '@ember/application';
 import { later, next, schedule } from '@ember/runloop';
 import { shellState } from '../../services/shell';
 import { SPLIT_CLOSE_MS, isSplitPane, prefersReducedMotion, rootInstanceOf, warmSplitPane } from '../../utils/split-pane';
-import { activeLock, hasMethod, optionalService } from '../../utils/shell';
+import { activeLock, hasMethod, moduleForPage, optionalService } from '../../utils/shell';
+import { isSettingsRoute } from '../../utils/settings-page';
 import { clearWindowControlsSlot, setWindowControlsSlot } from '../../utils/window-controls';
 import { windowSkeletonView } from '../../utils/window-loading';
 import { toggleSplitMaximized } from './canvas';
@@ -286,8 +287,21 @@ export default class LayoutWindowComponent extends Component {
         return (activeLock(owner) && optionalService(owner, 'context-bar')?.crumbs?.at?.(-1)?.label) || '';
     }
 
+    /**
+     * The module the window's page belongs to. A tab keeps its module on a page no
+     * module owns (see the workspace), but a settings page that no module owns
+     * (Organization settings, Account) belongs to none: a tab that came from
+     * System admin to Settings › Billing must not still say "System admin".
+     */
     get module() {
-        return this.shownTab?.module ?? null;
+        const tab = this.shownTab;
+        if (!tab?.module) {
+            return null;
+        }
+        if (isSettingsRoute(tab.route) && !moduleForPage(this.universe, this.router, { route: tab.route })) {
+            return null;
+        }
+        return tab.module;
     }
 
     get color() {
