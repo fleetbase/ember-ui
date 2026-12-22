@@ -780,8 +780,9 @@ module('Integration | Component | chat-tray socket handling', function (hooks) {
             },
         };
         let sounds = 0;
-        const play = window.Audio.prototype.play;
-        window.Audio.prototype.play = () => {
+        // Stubbed where the other tests stub it: an own `play` left on Audio.prototype would hide their stubs on HTMLMediaElement.
+        const play = window.HTMLMediaElement.prototype.play;
+        window.HTMLMediaElement.prototype.play = () => {
             sounds++;
             return Promise.resolve();
         };
@@ -813,7 +814,7 @@ module('Integration | Component | chat-tray socket handling', function (hooks) {
             assert.strictEqual(loads, 1, 'opening loads them');
             assert.strictEqual(listened.length, 3);
         } finally {
-            window.Audio.prototype.play = play;
+            window.HTMLMediaElement.prototype.play = play;
         }
     });
 
