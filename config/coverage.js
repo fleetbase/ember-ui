@@ -11,5 +11,10 @@ module.exports = {
         // resolves OUTSIDE the gitignored coverage folder and into the package root.
         '../**/*',
         '*/ember-core/**/*',
+
+        // Installed packages, e.g. ember-core under node_modules/.pnpm/…: they are compiled by
+        // this build too, but they are tested (and gated) in their own repositories.
+        'node_modules/**/*',
+        '**/node_modules/**/*',
     ],
 };
