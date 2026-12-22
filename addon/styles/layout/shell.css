@@ -289,6 +289,9 @@
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-sheet);
     color: var(--fb-text);
+    /* The chrome's own size wherever the menu sits (the dashboard picker's sits in a bar that has none). */
+    font-size: 13px;
+    line-height: 1.4;
 }
 
 .fb-chrome-menu.is-align-right .fb-chrome-popover {
@@ -1193,6 +1196,9 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     background-color: var(--fb-surface);
     box-shadow: var(--fb-shadow-sheet);
     container-type: inline-size;
+    /* The chrome's size for its rows, switches and fields, as All apps beside it. */
+    font-size: 13px;
+    line-height: 1.4;
 }
 
 .fb-dock-customizer.is-dock-right {
@@ -1473,6 +1479,16 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.fb-dock-customizer-field-label {
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.fb-dock-customizer-name strong {
+    font-weight: 600;
 }
 
 .fb-segmented.is-fill {
