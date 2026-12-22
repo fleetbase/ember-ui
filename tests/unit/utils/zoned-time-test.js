@@ -77,6 +77,22 @@ module('Unit | Utility | zoned-time', function () {
         assert.strictEqual(userTimezone({ timezone: 'Asia/Singapore' }), 'Asia/Singapore', 'a user with no options');
     });
 
+    test('a UTC clock under an Intl that names another zone is Etc/UTC, wherever the tests run', function (assert) {
+        const realResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+        const realOffset = Date.prototype.getTimezoneOffset;
+        // Intl says Singapore (+08:00); the clock runs on UTC.
+        Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+            return { ...realResolved.call(this), timeZone: 'Asia/Singapore' };
+        };
+        Date.prototype.getTimezoneOffset = () => 0;
+        try {
+            assert.strictEqual(browserTimezone(new Date('2026-12-23T00:00:00Z')), 'Etc/UTC');
+        } finally {
+            Intl.DateTimeFormat.prototype.resolvedOptions = realResolved;
+            Date.prototype.getTimezoneOffset = realOffset;
+        }
+    });
+
     test("the browser's zone is the one its clock runs in, even where Intl names another", function (assert) {
         const named = Intl.DateTimeFormat().resolvedOptions().timeZone;
         assert.strictEqual(browserTimezone(), named, 'they agree here');
