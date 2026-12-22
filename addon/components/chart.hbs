@@ -12,5 +12,11 @@
         </div>
     {{/if}}
 
-    <canvas ...attributes {{did-insert this.renderChart}}></canvas>
+    {{#if this.library.isReady}}
+        <canvas ...attributes {{did-insert this.renderChart}}></canvas>
+    {{else}}
+        <div class="fb-library-space" style={{this.placeholderStyle}}>
+            <LibraryState @library={{this.library}} />
+        </div>
+    {{/if}}
 </div>

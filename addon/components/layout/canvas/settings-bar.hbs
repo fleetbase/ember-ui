@@ -1,0 +1,28 @@
+{{! Always rendered on a settings page (it listens to the form); visible while there are changes. }}
+<div
+    class="fb-settings-bar"
+    role="region"
+    aria-label="Unsaved changes"
+    hidden={{not this.count}}
+    data-manages-save={{if this.pageActions.save "true"}}
+    data-test-settings-bar
+    {{did-insert this.attach}}
+    {{did-update this.updateChip this.routeName this.count}}
+    {{will-destroy this.detach}}
+>
+    <span class="fb-settings-bar-dot" aria-hidden="true"></span>
+    <span class="fb-settings-bar-label" aria-live="polite" title={{this.fieldNames}} data-test-settings-bar-count>{{this.label}}</span>
+    {{#if this.canSave}}
+        <span class="fb-settings-bar-hint">{{this.saveHint}}</span>
+    {{/if}}
+    {{#if this.canDiscard}}
+        <button type="button" class="fb-settings-bar-button" disabled={{this.isBusy}} data-test-settings-discard {{on "click" this.discard}}>
+            {{if this.isDiscarding "Discarding…" "Discard"}}
+        </button>
+    {{/if}}
+    {{#if this.canSave}}
+        <button type="button" class="fb-settings-bar-button is-primary" disabled={{this.isBusy}} data-test-settings-save {{on "click" this.save}}>
+            {{if this.isSaving "Saving…" "Save changes"}}
+        </button>
+    {{/if}}
+</div>

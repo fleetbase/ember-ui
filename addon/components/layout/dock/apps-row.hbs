@@ -1,0 +1,23 @@
+<button
+    type="button"
+    class="fb-dock-apps-row {{if @entry.isActive 'is-active'}} {{if @entry.isShut 'is-shut'}}"
+    data-app={{@entry.id}}
+    aria-current={{if @entry.isActive "page"}}
+    aria-disabled={{if @entry.isShut "true"}}
+    {{set-css-var "--fb-module-color" @entry.color}}
+    {{on "click" (fn (or @onOpen (noop)) @entry)}}
+>
+    <span class="fb-dock-apps-icon" aria-hidden="true">
+        {{#if @entry.iconComponent}}
+            {{component (lazy-engine-component @entry.iconComponent) options=@entry.iconComponentOptions}}
+        {{else}}
+            <FaIcon @icon={{@entry.icon}} @prefix={{@entry.iconPrefix}} @size="sm" />
+        {{/if}}
+    </span>
+    <span class="fb-dock-apps-name">{{@entry.title}}</span>
+    {{#if @entry.status}}
+        <span class="fb-dock-apps-note">{{@entry.status.text}}</span>
+    {{else if @entry.shortcut}}
+        <kbd class="fb-dock-apps-kbd">{{@entry.shortcut}}</kbd>
+    {{/if}}
+</button>

@@ -1,0 +1,1393 @@
+/* ── Controls on the canvas (C2): buttons, fields and menus ─────────────
+   As the mockups draw them (B2_Detail, F5_Filters):
+   - Buttons are 32px with a 9px radius. A secondary button is a hairline on
+     no fill, a primary one the accent, an icon-only one a 32px square.
+   - Fields are 34px with the same radius. The focus is a 2px accent border on
+     the field itself, never a ring around it.
+   - Menus are a surface card with a 12px radius; their items are 32px rows
+     with an 8px radius that take a soft accent fill when hovered.
+   Scoped to a page that renders the canvas, which includes the popovers and
+   modals it opens at the end of <body>, so the classic layout keeps its own.
+   `[data-theme]` lifts these over the theme files' `body[data-theme=…]` rules. */
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+
+body[data-theme]:has(.fb-canvas) .btn-wrapper {
+    border-radius: 9px;
+    box-shadow: none;
+}
+
+body[data-theme]:has(.fb-canvas) .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .btn:focus {
+    box-shadow: none;
+}
+
+body[data-theme]:has(.fb-canvas) .btn:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 1px;
+}
+
+body[data-theme]:has(.fb-canvas) .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* The icon spaces itself from the label with the gap. */
+body[data-theme]:has(.fb-canvas) .btn .btn-icon-wrapper svg {
+    margin-right: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .btn:has(> .btn-icon-wrapper:only-child),
+body[data-theme]:has(.fb-canvas) .btn:has(> svg:only-child) {
+    width: 32px;
+    padding: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-xs {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-xs:has(> .btn-icon-wrapper:only-child),
+body[data-theme]:has(.fb-canvas) .btn.btn-xs:has(> svg:only-child) {
+    width: 26px;
+    padding: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-lg,
+body[data-theme]:has(.fb-canvas) .btn.btn-xl {
+    height: 36px;
+    padding: 0 14px;
+}
+
+/* Filled buttons: no hairline, white labels. */
+body[data-theme]:has(.fb-canvas) .btn.btn-primary,
+body[data-theme]:has(.fb-canvas) .btn.btn-danger,
+body[data-theme]:has(.fb-canvas) .btn.btn-success,
+body[data-theme]:has(.fb-canvas) .btn.btn-warning,
+body[data-theme]:has(.fb-canvas) .btn.btn-magic {
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-primary {
+    background-color: #2563eb;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-danger {
+    background-color: #dc2626;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-success {
+    background-color: #16a34a;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-warning {
+    background-color: #d97706;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-magic {
+    background-color: #7c3aed;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-primary:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-danger:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: #b91c1c;
+    color: #ffffff;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-success:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: #15803d;
+    color: #ffffff;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-warning:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: #b45309;
+    color: #ffffff;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-magic:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: #6d28d9;
+    color: #ffffff;
+}
+
+/* A link button is text in the accent. */
+body[data-theme]:has(.fb-canvas) .btn.btn-link {
+    border-color: transparent;
+    color: var(--fb-info, var(--fb-accent));
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .btn.btn-link:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--fb-accent) 12%, transparent);
+}
+
+/* ── Fields ───────────────────────────────────────────────────────────── */
+
+body[data-theme]:has(.fb-canvas) input.form-input:not([type='checkbox'], [type='radio']),
+body[data-theme]:has(.fb-canvas) select.form-input,
+body[data-theme]:has(.fb-canvas) .form-select,
+body[data-theme]:has(.fb-canvas) textarea.form-input {
+    min-height: 34px;
+    padding-right: 10px;
+    padding-left: 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) input.form-input:not([type='checkbox'], [type='radio']),
+body[data-theme]:has(.fb-canvas) select.form-input,
+body[data-theme]:has(.fb-canvas) .form-select {
+    height: 34px;
+}
+
+/* A select keeps room for its arrow. */
+body[data-theme]:has(.fb-canvas) select.form-input,
+body[data-theme]:has(.fb-canvas) select.form-select {
+    padding-right: 30px;
+}
+
+body[data-theme]:has(.fb-canvas) input.form-input.form-input-sm,
+body[data-theme]:has(.fb-canvas) select.form-input-sm {
+    min-height: 30px;
+    height: 30px;
+    font-size: 12.5px;
+}
+
+/* A native select draws its text from the top padding, not the centre: one line the height of the box inside its border, so the text sits on its middle. */
+body[data-theme]:has(.fb-canvas) select:is(.form-input, .form-select):not([multiple], [size]) {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 32px;
+}
+
+body[data-theme]:has(.fb-canvas) select.form-input-sm:not([multiple], [size]) {
+    line-height: 28px;
+}
+
+body[data-theme]:has(.fb-canvas) .form-input::placeholder {
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .form-input:hover:not(:disabled, :focus),
+body[data-theme]:has(.fb-canvas) .form-select:hover:not(:disabled, :focus) {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+}
+
+/* The 2px focus border: the 1px border plus a 1px inset, so nothing moves.
+   input.form-input is named so this matches the field rule above, which outranks a bare
+   .form-input:focus and kept a focused text input on its hairline. */
+body[data-theme]:has(.fb-canvas) .form-input:focus,
+body[data-theme]:has(.fb-canvas) input.form-input:focus,
+body[data-theme]:has(.fb-canvas) .form-select:focus,
+body[data-theme]:has(.fb-canvas) .form-select.ember-power-select-trigger--active {
+    border-color: var(--fb-accent);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .form-input:disabled,
+body[data-theme]:has(.fb-canvas) input.form-input:disabled,
+body[data-theme]:has(.fb-canvas) .form-select:disabled {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+/* ── Checkboxes ───────────────────────────────────────────────────────────
+ * The one checkbox for the canvas and the sign-in pages: the `Checkbox`
+ * component's box, and any `<input type="checkbox">` that carries
+ * `form-checkbox` or `fleetbase-checkbox`. A surface box with a hairline at
+ * rest, the accent fill with a white tick (or dash, when indeterminate)
+ * when on, the focus ring on keyboard focus only. The legacy rules
+ * (components/input.css) paint a gray-200 / gray-800 slab and a blue-400
+ * `[data-checked]` fill; these win on specificity, and the shadow and ring
+ * variables are zeroed because the legacy focus rule sets box-shadow with
+ * !important from them. */
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox) {
+    --tw-shadow: 0 0 #0000;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--fb-text) 40%, var(--fb-border));
+    border-radius: 4px;
+    background-color: var(--fb-surface);
+    background-image: none;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-shadow: none;
+    color: var(--fb-accent);
+    vertical-align: middle;
+    cursor: pointer;
+    appearance: none;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):hover:not(:disabled) {
+    border-color: var(--fb-accent);
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):checked {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):indeterminate {
+    border-color: var(--fb-accent);
+    background-color: var(--fb-accent);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 16'%3e%3cpath stroke='white' stroke-linecap='round' stroke-width='2' d='M4.5 8h7'/%3e%3c/svg%3e");
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):focus {
+    outline: none;
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+:is(body[data-theme]:has(.fb-canvas), body[data-theme]:has(.fb-auth-shell)) input[type='checkbox']:is(.form-checkbox, .fleetbase-checkbox):disabled:not(:checked, :indeterminate) {
+    background-color: var(--fb-subtle);
+}
+
+/* ── Dates and times ──────────────────────────────────────────────────── */
+
+/* The browser's own date and time controls take the theme: their calendar and clock
+   icons, and the picker they open, are drawn light on dark and dark on light. */
+body[data-theme='dark']:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
+    color-scheme: dark;
+}
+
+body[data-theme='light']:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
+    color-scheme: light;
+}
+
+/* Their icon is a quiet control at the end of the field, full strength under the pointer.
+   The theme draws it, so the dark theme's inverting filter would turn it dark again. */
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-calendar-picker-indicator {
+    margin-left: 6px;
+    filter: none;
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+}
+
+/* A date and a time (DateTimeInput) are one field: its box is the field's, and it rings
+   when either half has the focus. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input.is-disabled {
+    background-color: var(--fb-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.is-disabled > input {
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:hover:not(:focus-within, .is-disabled) {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input > input {
+    height: 100%;
+    min-width: 0;
+    padding: 0 10px;
+    color: inherit;
+    font-size: 13px;
+    line-height: 32px;
+}
+
+/* A rule between the date and the time. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input.form-input > input + input {
+    border-left: 1px solid var(--fb-border);
+}
+
+/* An empty half shows its format the way a placeholder shows: muted. */
+body[data-theme]:has(.fb-canvas) .ui-date-time-input > input.is-empty:not(:focus)::-webkit-datetime-edit,
+body[data-theme]:has(.fb-canvas) input:is([type='date'], [type='time'], [type='datetime-local']).form-input:not(:focus):invalid::-webkit-datetime-edit {
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-date-time-input > input::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+}
+
+/* The fields of a date or time, one at a time under the keyboard: the accent's tint. */
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-day-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-month-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-year-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-hour-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-minute-field:focus,
+body[data-theme]:has(.fb-canvas) :is(input[type='date'], input[type='time'], input[type='datetime-local'])::-webkit-datetime-edit-ampm-field:focus {
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--fb-accent) 32%, transparent);
+    color: var(--fb-text);
+}
+
+/* The calendar a date picker opens: a popover in the window's surface, its days on a
+   7px-rounded grid, today in the accent's text, the chosen day filled with it. */
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker {
+    --adp-width: 252px;
+    --adp-padding: 6px;
+    --adp-font-size: 13px;
+    --adp-border-radius: 12px;
+    --adp-cell-border-radius: 7px;
+    --adp-day-cell-height: 30px;
+    --adp-month-cell-height: 40px;
+    --adp-year-cell-height: 52px;
+    --adp-nav-height: 34px;
+    --adp-background-color: var(--fb-surface);
+    --adp-font-family: inherit;
+    --adp-background-color-hover: color-mix(in srgb, var(--fb-text) 8%, transparent);
+    --adp-cell-background-color-hover: color-mix(in srgb, var(--fb-text) 8%, transparent);
+    --adp-btn-color: var(--fb-accent);
+    --adp-btn-color-hover: var(--fb-accent);
+    --adp-btn-background-color-hover: color-mix(in srgb, var(--fb-accent) 12%, transparent);
+    --adp-btn-border-radius: 7px;
+    --adp-background-color-active: color-mix(in srgb, var(--fb-text) 12%, transparent);
+    --adp-border-color: var(--fb-border);
+    --adp-border-color-inner: var(--fb-border);
+    --adp-border-color-inline: var(--fb-border);
+    --adp-color: var(--fb-text);
+    --adp-color-secondary: var(--fb-muted);
+    --adp-accent-color: var(--fb-accent);
+    --adp-color-current-date: var(--fb-accent);
+    --adp-color-other-month: color-mix(in srgb, var(--fb-muted) 55%, transparent);
+    --adp-color-other-month-hover: var(--fb-muted);
+    --adp-color-disabled: color-mix(in srgb, var(--fb-muted) 45%, transparent);
+    --adp-day-name-color: var(--fb-muted);
+    --adp-nav-arrow-color: var(--fb-muted);
+    --adp-nav-color-secondary: var(--fb-muted);
+    --adp-cell-background-color-selected: var(--fb-accent);
+    --adp-cell-background-color-selected-hover: color-mix(in srgb, var(--fb-accent) 86%, #ffffff);
+    --adp-cell-background-color-in-range: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    --adp-cell-background-color-in-range-hover: color-mix(in srgb, var(--fb-accent) 24%, transparent);
+    --adp-background-color-in-range-focused: color-mix(in srgb, var(--fb-accent) 24%, transparent);
+    --adp-background-color-selected-other-month: color-mix(in srgb, var(--fb-accent) 60%, transparent);
+    --adp-background-color-selected-other-month-focused: var(--fb-accent);
+
+    border: 1px solid var(--fb-border);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker--pointer {
+    display: none;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker--navigation {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--title {
+    border-radius: 7px;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--title i {
+    margin-left: 4px;
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-nav--action {
+    border-radius: 7px;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-body--day-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-cell.-current- {
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .air-datepicker.air-datepicker .air-datepicker-cell.-selected- {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* ── Menus ────────────────────────────────────────────────────────────── */
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu {
+    padding: 4px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+/* Item groups add no inset of their own: every menu has the same rhythm. */
+body[data-theme]:has(.fb-canvas) .next-dd-menu > [class~='px-1'],
+body[data-theme]:has(.fb-canvas) .next-dd-menu [role='group'],
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-menu-label-container {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: var(--fb-radius-control);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+/* One icon column, whichever wrapper the menu uses. */
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-5']:has(> svg:only-child),
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-7']:has(> svg:only-child),
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-8']:has(> svg:only-child),
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > [class~='w-6'],
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > div > [class~='w-6'] {
+    display: inline-flex;
+    flex: none;
+    justify-content: flex-start;
+    width: 16px;
+    margin-right: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item > div > [class~='w-6'] {
+    margin-right: 8px;
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item svg {
+    margin-right: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item:hover,
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item:focus-visible,
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item.active {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item:hover > [class~='w-6'],
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item:hover > div > [class~='w-6'] {
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item.text-danger,
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item.text-red-500,
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item.text-danger > [class~='w-6'],
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-item.text-red-500 > [class~='w-6'] {
+    color: #f87171;
+}
+
+/* Rules run edge to edge: the menu's 4px inset is taken back. */
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-menu-seperator,
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-menu-separator {
+    height: 0;
+    margin: 4px -4px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--fb-border);
+}
+
+/* A note under the items (the dashboard menu's hint) sits below an edge-to-edge rule. */
+body[data-theme]:has(.fb-canvas) .next-dd-menu [class~='border-t'] {
+    margin: 4px -4px -4px;
+    padding: 8px 12px;
+    border-color: var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+body[data-theme]:has(.fb-canvas) .next-dd-menu .next-dd-menu-label {
+    margin: 0;
+    padding: 6px 8px 4px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+/* ── Selects (ember-power-select, model-select) ─────────────────────────
+   The trigger is a field (above); its dropdown is a menu card with 32px
+   option rows, and a multiple select holds its choices as small chips. */
+
+/* No scrollbar of its own: a single select is one line, a multiple one grows. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger {
+    overflow: hidden;
+    color: var(--fb-text);
+    line-height: 1.3;
+}
+
+/* A single select is one line, centred in the field like an input's text, with
+   room on the right for the field's arrow (or the loading spinner). */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger) {
+    display: flex;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-right: 30px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger) > :is(.ember-power-select-placeholder, .ember-power-select-selected-item) {
+    min-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The field draws its own arrow. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-status-icon {
+    display: none;
+}
+
+/* A clearable select: its × is a small icon button left of the arrow, centred
+   in the field, and the value stops short of it instead of running under it. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger:not(.ember-power-select-multiple-trigger):has(> .ember-power-select-clear-btn) {
+    padding-right: 54px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn {
+    top: 50%;
+    right: 28px;
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1;
+    transform: translateY(-50%);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn:hover,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger .ember-power-select-clear-btn:active {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger .ember-power-select-clear-btn {
+    top: 50%;
+    right: 28px;
+    margin: 0;
+    transform: translateY(-50%);
+}
+
+/* The same placeholder as an input's: colour, size and weight. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-placeholder,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input::placeholder {
+    color: var(--fb-muted);
+    font-size: 13px;
+    font-weight: 400;
+    opacity: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-selected-item {
+    color: var(--fb-text);
+}
+
+/* A multiple select grows with its chips. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-input,
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-select {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: 34px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger.form-input-sm {
+    min-height: 30px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-options {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-trigger > .ember-power-select-multiple-options > .ember-power-select-multiple-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-remove-btn {
+    order: 2;
+    color: var(--fb-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-multiple-remove-btn:hover {
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input-container {
+    flex: 1 1 80px;
+    min-width: 80px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input,
+body[data-theme]:has(.fb-canvas) .ember-power-select-trigger-multiple-input[type='search'] {
+    width: 100%;
+    height: 24px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    outline: none;
+}
+
+/* A tag field (TagInput: emails, tags) is a field that grows with its chips, the chips
+   as a multiple select draws them; it rings while its input has the focus. */
+body[data-theme]:has(.fb-canvas) .emberTagInput.form-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    height: auto;
+    min-height: 34px;
+    margin: 0;
+    padding: 3px 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1;
+    transition:
+        border-color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput.form-input.form-input-sm {
+    min-height: 30px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput.form-input:hover:not(:focus-within) {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput.form-input:focus-within {
+    border-color: var(--fb-accent);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput .emberTagInput-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    margin: 0;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput .emberTagInput-tag > .emberTagInput-remove {
+    display: inline-flex;
+    align-items: center;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput .emberTagInput-tag > .emberTagInput-remove::before {
+    margin: 0;
+    color: inherit;
+    content: '×';
+    font-size: 14px;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput .emberTagInput-tag > .emberTagInput-remove:hover {
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput li.emberTagInput-new {
+    flex: 1 1 80px;
+    min-width: 80px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput li input.emberTagInput-input {
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 24px;
+    outline: none;
+}
+
+body[data-theme]:has(.fb-canvas) .emberTagInput li input.emberTagInput-input::placeholder {
+    color: var(--fb-muted);
+}
+
+/* The dropdown: a menu card a little off the field. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown {
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-card);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+}
+
+/* A model select's list: the legacy rule names the wormhole by its id, so the canvas card does too. */
+body[data-theme]:has(.fb-canvas) #ember-basic-dropdown-wormhole .ember-power-select-dropdown.ember-model-select__dropdown {
+    border-color: var(--fb-border);
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown.ember-basic-dropdown-content--below {
+    margin-top: 4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown.ember-basic-dropdown-content--above {
+    margin-top: -4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search {
+    padding: 6px 6px 0;
+    border: 0;
+    background: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search-input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: var(--fb-radius-control);
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-search-input:focus {
+    border-color: var(--fb-accent);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown > .ember-power-select-options,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-options[role='listbox'] {
+    max-height: 264px;
+    padding: 6px;
+    background-color: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--fb-radius-control);
+    background-color: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+/* An option with a title and a description under it (`.hide-from-trigger`, which the
+   trigger hides): the two stack, the description smaller and muted. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option:has(> .hide-from-trigger) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option > .hide-from-trigger {
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-current='true'] .hide-from-trigger {
+    color: inherit;
+    opacity: 0.8;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-current='true'] {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-selected='true'] {
+    background-color: transparent;
+    color: var(--fb-info, var(--fb-accent));
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-selected='true'][aria-current='true'] {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option[aria-disabled='true'] {
+    color: var(--fb-muted);
+    cursor: not-allowed;
+}
+
+/* Loading, no matches, type to search: a quiet line, not an option. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--loading-message,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--no-matches-message,
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-option--search-message {
+    min-height: 32px;
+    background-color: transparent;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    cursor: default;
+}
+
+/* The last row makes what is not in the list. */
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .model-select-create {
+    padding: 5px 6px;
+    border-top: 1px solid var(--fb-border);
+}
+
+body[data-theme]:has(.fb-canvas) .model-select-create > button {
+    display: flex;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+}
+
+body[data-theme]:has(.fb-canvas) .model-select-create > button:hover,
+body[data-theme]:has(.fb-canvas) .model-select-create > button:focus-visible {
+    background-color: color-mix(in srgb, var(--fb-accent) 16%, transparent);
+    outline: none;
+}
+
+body[data-theme]:has(.fb-canvas) .model-select-create svg {
+    color: var(--fb-muted);
+}
+
+body[data-theme]:has(.fb-canvas) .model-select-create span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body[data-theme]:has(.fb-canvas) .model-select-create b {
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .ember-power-select-dropdown .ember-power-select-group-name {
+    padding: 8px 10px 4px;
+    color: var(--fb-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+/* model-select: the spinner sits in the field's arrow corner, on its fill,
+   inside the 2px focus border (1px border, 1px inset ring) so the ring stays whole. */
+body[data-theme]:has(.fb-canvas) .fleetbase-power-select .ember-model-select__loading,
+body[data-theme]:has(.fb-canvas) .filter-multi-option .ember-model-select__loading,
+body[data-theme]:has(.fb-canvas) .ember-model-select > .ember-model-select__loading {
+    top: 2px;
+    right: 2px;
+    height: calc(100% - 4px);
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0 7px 7px 0;
+    background: var(--fb-surface);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-model-select__spinner {
+    width: 14px;
+    height: 14px;
+    stroke: var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ember-model-select__dropdown.infinity-loader,
+body[data-theme]:has(.fb-canvas) .ember-model-select__loading-more {
+    padding: 8px 0;
+    background: transparent;
+}
+
+/* ── Selection bar (S1) ───────────────────────────────────────────────
+   When rows are selected the toolbar's actions sit in an accent-tinted bar:
+   the count, then small buttons drawn like the canvas's own. */
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar {
+    height: 32px;
+    gap: 4px;
+    padding: 0 3px 0 10px;
+    border: 1px solid color-mix(in srgb, var(--fb-accent) 40%, transparent);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--fb-accent) 12%, var(--fb-surface));
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-count {
+    margin-right: 6px;
+    color: var(--fb-info, var(--fb-accent));
+    font-variant-numeric: tabular-nums;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action {
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action:hover:not(:disabled),
+body[data-theme]:has(.fb-canvas) .fb-selection-bar .fb-selection-action[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--fb-text) 24%, var(--fb-border));
+    background-color: var(--fb-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-clear {
+    width: 24px;
+    height: 24px;
+    color: var(--fb-muted);
+    opacity: 1;
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-clear:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .fb-selection-bar button:focus-visible {
+    outline: 2px solid var(--fb-accent);
+}
+
+/* ── Grouped fields: a field joined to a prefix or suffix ───────────────
+   The field rule above rounds every corner, so a field that says which side
+   it is joined on (`rounded-l-none`, `rounded-r-none`) keeps that side square,
+   and the addon beside it is the field's height, border and fill, rounded on
+   its outer side only. */
+
+/* Doubled class: above the settings page's own field rule. */
+body[data-theme]:has(.fb-canvas) .form-input.form-input[class~='rounded-r-none'],
+body[data-theme]:has(.fb-canvas) .oc-unit-input > .form-input.form-input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .form-input.form-input[class~='rounded-l-none'] {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div > span,
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span,
+body[data-theme]:has(.fb-canvas) .oc-unit-input__unit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    box-shadow: none;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+/* A suffix: joined on its left. */
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div > span,
+body[data-theme]:has(.fb-canvas) .oc-unit-input__unit {
+    border-left: 0;
+    border-radius: 0 9px 9px 0;
+}
+
+/* A prefix: joined on its right. */
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span {
+    border-right: 0;
+    border-radius: 9px 0 0 9px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-unit-input > div,
+body[data-theme]:has(.fb-canvas) .ui-money-input > div {
+    box-shadow: none;
+}
+
+/* The prefix is the input's height: the currency trigger inside it keeps the
+   legacy 38px of its own otherwise, and the prefix outgrows the input. */
+body[data-theme]:has(.fb-canvas) .ui-money-input .money-input-currency-selector,
+body[data-theme]:has(.fb-canvas) .ui-money-input .ember-basic-dropdown-trigger {
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-money-input > div > span > .ember-basic-dropdown {
+    display: flex;
+    align-self: stretch;
+}
+
+/* The currency picker is the prefix: the button fills it edge to edge and draws no box of its own. */
+body[data-theme] .ui-money-input > div > .ui-money-input-prefix.is-select {
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+}
+
+body[data-theme] .ui-money-input .ui-money-input-prefix.is-select > .ember-basic-dropdown {
+    display: flex;
+    flex: 1;
+}
+
+body[data-theme] .ui-money-input .ui-money-input-prefix.is-select .ember-basic-dropdown-trigger.ember-basic-dropdown-trigger.ember-basic-dropdown-trigger {
+    flex: 1;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0 12px !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+body[data-theme] .ui-money-input .ui-money-input-prefix.is-select .ember-basic-dropdown-trigger.ember-basic-dropdown-trigger.ember-basic-dropdown-trigger:is(:hover, [aria-expanded='true']) {
+    background: color-mix(in srgb, var(--fb-accent) 12%, transparent);
+}
+
+body[data-theme] .ui-money-input .ui-money-input-prefix.is-select .ember-basic-dropdown-trigger.ember-basic-dropdown-trigger.ember-basic-dropdown-trigger:focus-visible {
+    outline: 0;
+    box-shadow: inset 0 0 0 2px var(--fb-accent);
+}
+
+/* File dropzones on the canvas: a dashed well in the surface's tones, a 13px heading with a
+   small muted icon, and the select button a plain secondary button (the legacy dropzone's
+   2x indigo icon and purple call to action read as another product). */
+body[data-theme]:has(.fb-canvas) .file-dropzone {
+    min-height: 8.5rem;
+    padding: 20px 16px;
+    border: 1px dashed var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone h4 {
+    margin-bottom: 4px;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone h4 > svg,
+body[data-theme]:has(.fb-canvas) .file-dropzone .text-indigo-500 {
+    margin-right: 6px;
+    color: var(--fb-muted);
+    font-size: 14px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone p {
+    margin: 0 0 12px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    line-height: 28px;
+}
+
+body[data-theme]:has(.fb-canvas) .file-dropzone .btn.btn-magic:hover:not(:disabled) {
+    border-color: var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* ── Info blocks (InfoBlock) ───────────────────────────────────────────
+   A notice in a page, in both themes: the tone shows in its icon, a hairline
+   and a faint tint of the surface; the explanation reads in muted 12.5px and
+   any bold lead-in ("Monthly contract.") in the text colour, as its title.
+   It replaces the saturated blue/yellow/red/green fills (a dark-brown warning
+   in a light window). A button in one is filled with the tone's colour. */
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block {
+    --fb-info-block-fg: var(--fb-info);
+    --fb-info-block-bg: var(--fb-info-subtle);
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--fb-info-block-fg) 24%, var(--fb-border));
+    border-radius: var(--fb-radius-control, 8px);
+    background-color: color-mix(in srgb, var(--fb-info-block-fg) 6%, var(--fb-surface));
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block > .ui-input-info-block-inner {
+    align-items: flex-start;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.lg {
+    padding: 11px 14px;
+    font-size: 13.5px;
+    line-height: 20px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.xs {
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-icon-container {
+    display: flex;
+    height: 18px;
+    align-items: center;
+    font-size: 14px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-yield-container {
+    min-width: 0;
+    margin-left: 10px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.warning {
+    --fb-info-block-fg: var(--fb-warn);
+    --fb-info-block-bg: var(--fb-warn-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.danger {
+    --fb-info-block-fg: var(--fb-critical);
+    --fb-info-block-bg: var(--fb-critical-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block.success {
+    --fb-info-block-fg: var(--fb-ok);
+    --fb-info-block-bg: var(--fb-ok-subtle);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block :is(.ui-input-info-block-text, .ui-input-info-block-text span, .ui-input-info-block-text p, .ui-input-info-block-text li):not(.btn, .btn *) {
+    color: var(--fb-muted);
+    font-size: inherit;
+    line-height: inherit;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text :is(strong, b, .font-semibold, .font-bold, .font-medium):not(.btn, .btn *) {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text p + p {
+    margin-top: 4px;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-text a:not(.btn) {
+    color: var(--fb-accent);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block .ui-input-info-block-icon-container svg {
+    color: var(--fb-info-block-fg);
+}
+
+/* Outranks the theme files' info-block button rules, which name the whole chain. */
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn,
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn :is(span, svg) {
+    border-color: transparent;
+    background-color: var(--fb-info-block-fg);
+    color: var(--fb-info-block-bg);
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn :is(span, svg) {
+    background-color: transparent;
+}
+
+body[data-theme]:has(.fb-canvas) .ui-input-info-block[class] > .ui-input-info-block-inner > .ui-input-info-block-yield-container .btn-wrapper > .btn.btn:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--fb-info-block-fg) 86%, var(--fb-info-block-bg));
+}
+
+/* A Toggle that is on. Its class is made from `@activeColor`, so the CSS build cannot see it. */
+.fb-toggle-track[class~='bg-green-400'] {
+    background-color: #4ade80;
+}
+
+.fb-toggle-track[class~='bg-red-400'] {
+    background-color: #f87171;
+}
+
+/* On the canvas a Toggle's off track is a quiet tone of the theme, not a bright gray-200 pill in dark. */
+body[data-theme]:has(.fb-canvas) .fb-toggle-track.is-off {
+    background-color: color-mix(in srgb, var(--fb-muted) 35%, transparent);
+}
+
+/* A selected or expanded table row on the canvas takes an accent tint, not a blue-300/blue-500 fill that hides its text. */
+body[data-theme]:has(.fb-canvas) .table-wrapper table tbody tr.is-selected td {
+    background-color: color-mix(in srgb, var(--fb-accent) 10%, var(--fb-surface));
+    border-color: var(--fb-border);
+    color: var(--fb-text);
+}
+
+body[data-theme]:has(.fb-canvas) .table-wrapper table tbody tr.is-selected td a {
+    color: var(--fb-accent);
+}

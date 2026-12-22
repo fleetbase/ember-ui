@@ -1,0 +1,24 @@
+{{! A settings page: the 680px column of sections (Settings::Section), 24px under the window bar. While @isLoading it draws the settings skeleton. }}
+<div
+    class="fb-settings-page {{if @wide 'is-wide'}} {{if @legacy 'is-legacy'}} {{@class}}"
+    data-settings-page
+    ...attributes
+    {{did-insert this.nameWindow}}
+    {{did-update this.titleChanged @title}}
+>
+    {{#if @title}}
+        <header class="fb-settings-page-head">
+            <h1 class="fb-settings-page-title">{{@title}}</h1>
+            {{#if (has-block "actions")}}
+                <div class="fb-settings-page-actions">{{yield to="actions"}}</div>
+            {{/if}}
+        </header>
+    {{/if}}
+    {{#if @isLoading}}
+        <Skeleton::WindowSettings @label={{@loadingLabel}} @embedded={{true}} />
+    {{else}}
+        <div class="fb-settings-page-column">
+            {{yield}}
+        </div>
+    {{/if}}
+</div>

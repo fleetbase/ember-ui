@@ -18,23 +18,23 @@ export default class MoneyInputComponent extends Component {
     constructor() {
         super(...arguments);
 
-        let whois = this.currentUser.getOption('whois');
-
-        this.currency = this.args.currency ?? whois?.currency?.code ?? 'USD';
+        // The first currency that names one: the field's, the organization's, the visitor's
+        // (whois, which is blank on a local address), else USD.
+        const whois = this.currentUser.getOption('whois');
+        this.currency = this.args.currency || this.currentUser.company?.currency || whois?.currency?.code || 'USD';
         this.currencyData = getCurrency(this.currency);
+    }
+
+    /** What an empty field shows: a zero amount as the currency writes it. */
+    get placeholder() {
+        const { decimalSeparator, precision } = this.currencyData ?? {};
+        return decimalSeparator ? `0${decimalSeparator}${'0'.repeat(precision || 2)}` : '0';
     }
 
     @action autoNumerize(element) {
         const { onCurrencyChange } = this.args;
         let currency = this.currencyData;
-        let value = numbersOnly(this.args.value ?? 0);
-
-        // CRITICAL: Conditional division based on currency precision
-        // - Currencies with decimals (precision > 0): divide by 100 (stored in cents)
-        // - Currencies without decimals (precision = 0): use as-is (stored in main unit)
-        let amount = !currency.decimalSeparator ? value : value / 100;
-
-        this.autonumeric = new AutoNumeric(element, amount, this.getCurrencyFormatOptions(currency));
+        this.autonumeric = new AutoNumeric(element, this.#toAmount(this.args.value, currency), this.getCurrencyFormatOptions(currency));
 
         // Default the consumer's currency from ours, but after this render: {{did-insert}} runs
         // inside the render that already read @currency, and writing it back there is the
@@ -54,14 +54,42 @@ export default class MoneyInputComponent extends Component {
         // Use rawValueModified for better change detection
         element.addEventListener('autoNumeric:rawValueModified', ({ detail }) => {
             if (typeof this.args.onChange === 'function') {
-                // Convert back to storage format
-                let rawValue = detail.newRawValue;
-                // For precision > 0: multiply by 100 to get cents
-                // For precision = 0: use as-is (main unit)
-                let storedValue = !currency.decimalSeparator ? rawValue : Math.round(rawValue * 100);
-                this.args.onChange(storedValue, detail);
+                this.args.onChange(this.#toStored(detail.newRawValue, this.currencyData), detail);
             }
         });
+    }
+
+    /**
+     * What the server keeps, an integer: cents for a currency with decimals, whole units for one
+     * without (yen). An empty field is zero.
+     */
+    #toStored(raw, currency) {
+        const amount = Number(raw);
+        if (!Number.isFinite(amount)) {
+            return 0;
+        }
+        return Math.round(!currency?.decimalSeparator ? amount : amount * 100);
+    }
+
+    /** The amount the field shows for a stored integer. */
+    #toAmount(stored, currency) {
+        const value = Number(numbersOnly(stored ?? 0)) || 0;
+        return !currency?.decimalSeparator ? value : value / 100;
+    }
+
+    /**
+     * `@value` changed from outside (a reset, a server reply): show it, unless it is the amount
+     * already in the field, which is the echo of the user's own edit.
+     * @action
+     */
+    @action handleValueChange(el, [value]) {
+        if (!this.autonumeric) {
+            return;
+        }
+        const incoming = this.#toStored(this.#toAmount(value, this.currencyData), this.currencyData);
+        if (incoming !== this.#toStored(this.autonumeric.getNumber(), this.currencyData)) {
+            this.autonumeric.set(this.#toAmount(value, this.currencyData));
+        }
     }
 
     /**

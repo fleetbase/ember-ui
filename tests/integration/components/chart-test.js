@@ -2,7 +2,11 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, settled, find, clearRender } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import Chart, { _adapters } from 'chart.js/auto';
+import { chartLibrary } from '@fleetbase/ember-ui/utils/lazy-libraries';
+
+// The component's own chart.js: one imported here would be a second copy.
+let Chart;
+let _adapters;
 
 const LABELS = ['Jan', 'Feb', 'Mar'];
 const DATASETS = [{ label: 'Orders', data: [3, 7, 5] }];
@@ -13,6 +17,10 @@ const INSTANT = new Date(2024, 4, 15, 13, 45, 30, 123).getTime();
 
 module('Integration | Component | chart', function (hooks) {
     setupRenderingTest(hooks);
+
+    hooks.before(async function () {
+        ({ Chart, _adapters } = await chartLibrary.load());
+    });
 
     hooks.beforeEach(function () {
         this.set('type', 'bar');

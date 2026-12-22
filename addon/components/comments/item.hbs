@@ -1,0 +1,48 @@
+<article class="fb-comment {{if this.isMine 'is-mine'}} {{if this.isNew 'is-new'}} {{if @isShort 'is-short'}}" data-test-comment={{@comment.id}} ...attributes>
+    <span class="fb-comment-avatar" aria-hidden="true">{{this.initials}}</span>
+    <div class="fb-comment-main">
+        <div class="fb-comment-head">
+            <strong data-test-comment-author>{{this.author}}</strong>
+            <time datetime={{@comment.created_at}}>{{this.time}}{{if this.isEdited " · edited"}}</time>
+        </div>
+        {{#if this.isEditing}}
+            <Comments::Composer @isOpen={{true}} @label="Save" @placeholder="Edit your comment" @value={{@comment.content}} @onSubmit={{this.save}} @onCancel={{this.stopEditing}} />
+        {{else}}
+            <p class="fb-comment-text" data-test-comment-text>{{@comment.content}}</p>
+            {{#if @inReplyTo}}<span class="fb-comment-under">In reply to {{@inReplyTo}}</span>{{/if}}
+        {{/if}}
+        {{#if this.isDeleting}}
+            <div class="fb-comment-ask" role="alertdialog" aria-label={{this.deletes.title}} data-test-comment-ask>
+                <strong>{{this.deletes.title}}</strong>
+                <span>{{this.deletes.text}}</span>
+                <div>
+                    <button
+                        type="button"
+                        class="fb-comments-button is-danger"
+                        disabled={{this.remove.isRunning}}
+                        data-test-comment-confirm
+                        {{did-insert this.focus}}
+                        {{on "click" (perform this.remove)}}
+                    >
+                        {{if this.remove.isRunning "Deleting…" "Delete"}}
+                    </button>
+                    <button type="button" class="fb-comments-button" disabled={{this.remove.isRunning}} {{on "click" this.keep}}>Keep it</button>
+                </div>
+            </div>
+        {{/if}}
+    </div>
+    {{#if (and (or @onReply this.isMine) (not this.isEditing))}}
+        <div class="fb-comment-actions">
+            {{#if @onReply}}
+                <button type="button" aria-label="Reply to {{this.author}}" title="Reply" data-test-comment-reply {{on "click" (fn @onReply @comment)}}><FaIcon
+                        @icon="reply"
+                        @size="sm"
+                    /></button>
+            {{/if}}
+            {{#if this.isMine}}
+                <button type="button" aria-label="Edit your comment" title="Edit" data-test-comment-edit {{on "click" this.edit}}><FaIcon @icon="pen" @size="sm" /></button>
+                <button type="button" aria-label="Delete your comment" title="Delete" data-test-comment-delete {{on "click" this.askDelete}}><FaIcon @icon="trash" @size="sm" /></button>
+            {{/if}}
+        </div>
+    {{/if}}
+</article>

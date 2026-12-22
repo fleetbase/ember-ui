@@ -1,0 +1,55 @@
+{{#if @isOpen}}
+    {{! In the body, so a glass parent (a backdrop-filter) can't contain the fixed backdrop. }}
+    {{#in-element this.destination insertBefore=null}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <div class="fb-shortcuts-backdrop" data-test-whats-new-backdrop {{on "click" this.onBackdropClick}}>
+            <section
+                class="fb-whats-new"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={{this.titleId}}
+                tabindex="-1"
+                data-test-whats-new
+                {{did-insert this.load}}
+                {{on "keydown" this.onKeydown}}
+                ...attributes
+            >
+                <header class="fb-whats-new-hero">
+                    <button type="button" class="fb-whats-new-close" aria-label="Close" data-test-whats-new-close {{on "click" this.close}}>
+                        <FaIcon @icon="xmark" />
+                    </button>
+                    <span class="fb-whats-new-kicker" data-test-whats-new-kicker>{{this.kicker}}</span>
+                    <h2 id={{this.titleId}} class="fb-whats-new-title" data-test-whats-new-title>{{or this.release.title "What's new in Fleetbase"}}</h2>
+                </header>
+                <div class="fb-whats-new-body">
+                    {{#if this.isLoading}}
+                        <div class="fb-whats-new-status" data-test-whats-new-loading><Spinner /></div>
+                    {{else if this.loadError}}
+                        <p class="fb-whats-new-status" data-test-whats-new-error>{{this.loadError}}</p>
+                    {{else}}
+                        {{#each this.release.items as |item|}}
+                            <div class="fb-whats-new-item" data-test-whats-new-item>
+                                <span class="fb-whats-new-tag is-{{item.tone}}" data-test-whats-new-tag>{{item.tag}}</span>
+                                <span class="fb-whats-new-text">
+                                    <strong>{{item.headline}}</strong>
+                                    {{#if item.detail}}
+                                        <span>{{item.detail}}</span>
+                                    {{/if}}
+                                </span>
+                            </div>
+                        {{else}}
+                            <p class="fb-whats-new-status" data-test-whats-new-error>This release has no highlights. The full changelog is on GitHub.</p>
+                        {{/each}}
+                    {{/if}}
+                </div>
+                <footer class="fb-whats-new-footer">
+                    <a href={{or this.release.url this.changelogUrl}} target="_blank" rel="noopener noreferrer" class="fb-whats-new-link" data-test-whats-new-changelog>
+                        Full changelog
+                        <FaIcon @icon="arrow-up-right-from-square" />
+                    </a>
+                    <button type="button" class="fb-whats-new-done" data-test-whats-new-done {{on "click" this.close}}>Got it</button>
+                </footer>
+            </section>
+        </div>
+    {{/in-element}}
+{{/if}}

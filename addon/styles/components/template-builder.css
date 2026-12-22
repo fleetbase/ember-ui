@@ -295,3 +295,47 @@ body[data-theme='dark'] .tb-icon-btn:hover {
 .tb-select-direction {
     width: 120px;
 }
+
+/* ── The template builder on the canvas (F3) ─────────────────────────────
+   The page sits on the dot grid; the toolbar, layers and properties float
+   over it as cards. (`body .fb-canvas .tb-root` outranks the Tailwind
+   colour utilities on these elements, dark variants included.) */
+
+body .fb-canvas .tb-root {
+    gap: 12px;
+    padding: 12px;
+    background-color: transparent;
+    background-image: radial-gradient(var(--fb-canvas-dot) 1.2px, transparent 1.4px);
+    background-size: var(--fb-canvas-grid) var(--fb-canvas-grid);
+}
+
+body .fb-canvas .tb-root > [class~='flex'] {
+    gap: 12px;
+}
+
+body .fb-canvas .tb-root .tb-toolbar,
+body .fb-canvas .tb-root .tb-panel-left,
+body .fb-canvas .tb-root .tb-panel-right {
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+body .fb-canvas .tb-root .tb-toolbar {
+    height: 48px;
+    padding: 0 8px;
+}
+
+body .fb-canvas .tb-root .tb-panel-left {
+    width: 240px;
+}
+
+body .fb-canvas .tb-root .tb-panel-right {
+    width: 280px;
+}
+
+body .fb-canvas .tb-root .tb-canvas-area {
+    padding: 12px;
+    background: transparent;
+}

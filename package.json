@@ -48,7 +48,7 @@
         "@embroider/macros": "^1.8.3",
         "@event-calendar/core": "^5.6.0",
         "@fleetbase/ember-accounting": "^0.0.1",
-        "@fleetbase/ember-core": "^0.3.24",
+        "@fleetbase/ember-core": "^0.5.0",
         "@fleetbase/fleetops-data": "^0.1.40",
         "@floating-ui/dom": "^1.0.1",
         "@fortawesome/ember-fontawesome": "^2.0.0",

@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, findAll, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { toWallClock } from '@fleetbase/ember-ui/utils/zoned-time';
 
 const CALENDAR = '#fleetbase-full-calendar';
 
@@ -30,6 +31,18 @@ module('Integration | Component | full-calendar', function (hooks) {
         calendar?.destroy();
     });
 
+    test('@timeZone: today is now on a clock in that zone', async function (assert) {
+        this.set('timeZone', 'Pacific/Kiritimati');
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @timeZone={{this.timeZone}} />`);
+
+        const now = calendar.getOption('now')();
+        const expected = toWallClock(new Date(), 'Pacific/Kiritimati');
+        assert.true(Math.abs(now - expected) < 5000, 'the zone, not the browser');
+
+        this.set('timeZone', 'Nowhere/Else');
+        assert.true(Math.abs(calendar.getOption('now')() - new Date()) < 5000, 'an unknown zone is the browser');
+    });
+
     test('it renders a month calendar', async function (assert) {
         await render(hbs`<FullCalendar @onInit={{this.onInit}} />`);
 
@@ -40,6 +53,27 @@ module('Integration | Component | full-calendar', function (hooks) {
         assert.dom(CALENDAR).hasClass('fc');
         assert.dom(CALENDAR).hasClass('fc-theme-standard');
         assert.strictEqual(calendar.view.type, 'dayGridMonth', 'the month grid is the initial view');
+    });
+
+    test('the view, the toolbar, the height and the first day can be set (H3)', async function (assert) {
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @initialView="dayGridWeek" @headerToolbar={{false}} @height="auto" @firstDay={{1}} @editable={{false}} />`);
+
+        assert.strictEqual(calendar.view.type, 'dayGridWeek');
+        assert.dom(`${CALENDAR} .fc-header-toolbar`).doesNotExist('no toolbar of its own');
+        assert.strictEqual(calendar.getOption('height'), 'auto');
+        assert.strictEqual(calendar.getOption('firstDay'), 1);
+        assert.false(calendar.getOption('editable'));
+    });
+
+    test('@onDatesSet hears the visible range change', async function (assert) {
+        const ranges = [];
+        this.set('onDatesSet', (info) => ranges.push(info.view.type));
+        await render(hbs`<FullCalendar @onInit={{this.onInit}} @onDatesSet={{this.onDatesSet}} />`);
+
+        calendar.changeView('dayGridWeek');
+        await settled();
+
+        assert.strictEqual(ranges.at(-1), 'dayGridWeek');
     });
 
     test('it renders the prev, next and today controls', async function (assert) {

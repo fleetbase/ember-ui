@@ -1,0 +1,19 @@
+{{! A column's own filter control (`filterComponent`, default `filter/string`), with the arguments FiltersPicker gives it. }}
+{{#let (or @column.filterComponent "filter/string") as |filterComponent|}}
+    {{component
+        (if (is-object filterComponent) (lazy-engine-component filterComponent) filterComponent)
+        value=@value
+        filter=@column
+        param=(or @column.filterParam @column.valuePath)
+        options=@column.filterOptions
+        optionLabel=@column.filterOptionLabel
+        optionValue=@column.filterOptionValue
+        optionFormats=@column.filterOptionFormats
+        fetchUri=@column.fetchUri
+        fetchParams=(or @column.filterFetchParams @column.fetchParams)
+        fetchOptions=(or @column.filterFetchOptions @column.fetchOptions)
+        placeholder=(or @column.filterComponentPlaceholder @column.filterLabel @column.label)
+        onChange=@onChange
+        onClear=@onClear
+    }}
+{{/let}}

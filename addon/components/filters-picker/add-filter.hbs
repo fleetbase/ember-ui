@@ -1,0 +1,48 @@
+<div class="fb-filter-editor" role="dialog" aria-label={{if @editing "Edit filter" "Add filter"}} ...attributes>
+    {{#unless @editing}}
+        <div class="fb-filter-editor-fields">
+            <label class="fb-filter-editor-search">
+                <FaIcon @icon="search" />
+                <input type="text" value={{this.query}} placeholder="Find a field" aria-label="Find a field" {{on "input" this.search}} />
+            </label>
+            <div class="fb-filter-editor-field-list" role="listbox" aria-label="Fields">
+                {{#each this.fields as |column|}}
+                    <button
+                        type="button"
+                        role="option"
+                        class="fb-filter-editor-field {{if (eq column this.selectedColumn) 'is-selected'}}"
+                        aria-selected={{if (eq column this.selectedColumn) "true" "false"}}
+                        {{on "click" (fn this.selectColumn column)}}
+                    >
+                        {{this.labelOf column}}
+                    </button>
+                {{else}}
+                    <span class="fb-filter-editor-empty">No fields match “{{this.query}}”</span>
+                {{/each}}
+            </div>
+        </div>
+    {{/unless}}
+    <div class="fb-filter-editor-value">
+        {{#if this.selectedColumn}}
+            <strong class="fb-filter-editor-title">{{this.labelOf this.selectedColumn}}</strong>
+            <select class="form-select form-input-sm fb-filter-editor-operator" aria-label="Operator" {{on "change" this.selectOperator}}>
+                {{#each this.operators as |operator|}}
+                    <option value={{operator.id}} selected={{eq operator.id this.operator.id}}>{{operator.label}}</option>
+                {{/each}}
+            </select>
+            {{#unless this.operator.valueless}}
+                {{#each this.editorColumns key="@identity" as |column|}}
+                    <div class="fb-filter-editor-control">
+                        <FiltersPicker::ValueEditor @column={{column}} @value={{this.value}} @onChange={{this.setValue}} @onClear={{this.clearValue}} />
+                    </div>
+                {{/each}}
+            {{/unless}}
+        {{else}}
+            <span class="fb-filter-editor-hint">Pick a field to filter by.</span>
+        {{/if}}
+        <div class="fb-filter-editor-actions">
+            <Button @text="Cancel" @size="sm" @onClick={{this.cancel}} class="fb-filter-editor-cancel" />
+            <Button @type="primary" @size="sm" @text={{if @editing "Update filter" "Add filter"}} @disabled={{not this.canApply}} @onClick={{this.apply}} class="fb-filter-editor-apply" />
+        </div>
+    </div>
+</div>

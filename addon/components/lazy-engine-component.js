@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { assert } from '@ember/debug';
 import { task } from 'ember-concurrency';
 import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import loadEngineWithRetry, { RETRY_DELAYS } from '../utils/load-engine-with-retry';
 
 /**
  * LazyEngineComponent
@@ -17,6 +18,10 @@ import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
  *
  * This enables cross-engine component usage while preserving lazy loading.
  *
+ * An engine whose files fail to download (a dropped request, or a live reload
+ * replacing them mid-load) is tried again after each of `retryDelays`, and then
+ * shows a Retry button rather than leaving its place blank until the page reloads.
+ *
  * @class LazyEngineComponent
  * @extends Component
  *
@@ -28,6 +33,9 @@ import { ExtensionComponent } from '@fleetbase/ember-core/contracts';
  * />
  */
 export default class LazyEngineComponent extends Component {
+    /** Milliseconds to wait before each automatic retry of an engine that failed to download. */
+    static retryDelays = RETRY_DELAYS;
+
     @service('universe/extension-manager') extensionManager;
     @tracked resolvedComponent = null;
     @tracked component = this.args.component;
@@ -35,6 +43,8 @@ export default class LazyEngineComponent extends Component {
     /* istanbul ignore next -- @tracked initializer: the value is assigned before it is ever
        read, so this lazy initializer is never invoked. */
     @tracked error = null;
+    /** The engine's files failed to download, even after the automatic retries: show Retry. */
+    @tracked loadFailed = false;
 
     constructor() {
         super(...arguments);
@@ -47,14 +57,20 @@ export default class LazyEngineComponent extends Component {
         this.loadComponent.perform();
     }
 
+    @action retry() {
+        this.loadComponent.perform();
+    }
+
     /**
      * Load the component from the engine
      *
      * @method loadComponent
      * @private
      */
-    @task *loadComponent() {
+    @task({ restartable: true }) *loadComponent() {
         let componentDef = this.component;
+        this.error = null;
+        this.loadFailed = false;
 
         // Handle string form component definition
         if (typeof componentDef === 'string' && componentDef.startsWith('#extension-component')) {
@@ -77,7 +93,13 @@ export default class LazyEngineComponent extends Component {
                 assert(`LazyEngineComponent requires an engine name in componentDef`, engineName);
 
                 // Ensure engine is loaded
-                const engineInstance = yield this.extensionManager.ensureEngineLoaded(engineName);
+                let engineInstance;
+                try {
+                    engineInstance = yield loadEngineWithRetry(this.extensionManager, engineName, this.constructor.retryDelays);
+                } catch (e) {
+                    this.loadFailed = true;
+                    throw e;
+                }
                 if (!engineInstance) {
                     throw new Error(`Failed to load engine '${engineName}'`);
                 }

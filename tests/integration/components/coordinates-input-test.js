@@ -1,5 +1,4 @@
 import { module, test } from 'qunit';
-import { DEFAULT_TILE_URL } from 'dummy/utils/leaflet-tile-source';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, settled, waitUntil, find } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
@@ -411,62 +410,35 @@ module('Integration | Component | coordinates-input', function (hooks) {
     });
 
     module('the tile source', function () {
-        test('dark mode keeps the dark theme on the keyless OpenStreetMap tiles', async function (assert) {
+        const TILE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+        async function openPicker() {
+            await click('.ember-basic-dropdown-trigger');
+            await waitUntil(() => find('.coordinates-input-map-container .leaflet-tile-loaded'), { timeout: 3000 });
+        }
+
+        test('dark mode draws the tiles recoloured into the dark palette', async function (assert) {
             let component;
             this.set('onInit', (instance) => {
                 component = instance;
             });
+            this.set('tileSource', TILE);
 
-            await render(hbs`<CoordinatesInput @darkMode={{true}} @onInit={{this.onInit}} />`);
+            await render(hbs`<CoordinatesInput @darkMode={{true}} @tileSource={{this.tileSource}} @onInit={{this.onInit}} />`);
+            await openPicker();
 
-            // OpenStreetMap has no dark style, so every theme shares its keyless tiles.
             assert.strictEqual(component.mapTheme, 'dark');
-            assert.strictEqual(component.tileSourceUrl, DEFAULT_TILE_URL);
+            assert.dom('.leaflet-tile-pane canvas.leaflet-tile').exists('the tiles are recoloured canvases');
         });
 
-        test('each named source sets its theme on the OpenStreetMap tiles', async function (assert) {
-            let component;
-            this.set('onInit', (instance) => {
-                component = instance;
-            });
+        test('a light theme draws the source tiles as they are', async function (assert) {
+            this.set('tileSource', TILE);
 
-            await render(hbs`<CoordinatesInput @onInit={{this.onInit}} />`);
+            await render(hbs`<CoordinatesInput @mapTheme="light" @tileSource={{this.tileSource}} />`);
+            await openPicker();
 
-            component.changeTileSource('dark_all');
-            assert.strictEqual(component.mapTheme, 'dark_all');
-            assert.strictEqual(component.tileSourceUrl, DEFAULT_TILE_URL);
-
-            component.changeTileSource('light');
-            assert.strictEqual(component.mapTheme, 'light');
-            assert.strictEqual(component.tileSourceUrl, DEFAULT_TILE_URL);
-        });
-
-        test('an https url is used verbatim as a custom source', async function (assert) {
-            let component;
-            this.set('onInit', (instance) => {
-                component = instance;
-            });
-
-            await render(hbs`<CoordinatesInput @onInit={{this.onInit}} />`);
-
-            component.changeTileSource('https://tiles.example.test/{z}/{x}/{y}.png');
-
-            assert.strictEqual(component.mapTheme, 'custom');
-            assert.strictEqual(component.tileSourceUrl, 'https://tiles.example.test/{z}/{x}/{y}.png');
-        });
-
-        test('anything unrecognised falls back to the light tiles', async function (assert) {
-            let component;
-            this.set('onInit', (instance) => {
-                component = instance;
-            });
-
-            await render(hbs`<CoordinatesInput @onInit={{this.onInit}} />`);
-
-            component.changeTileSource('nonsense');
-
-            assert.strictEqual(component.mapTheme, 'light');
-            assert.strictEqual(component.tileSourceUrl, DEFAULT_TILE_URL);
+            assert.dom('.leaflet-tile-pane img.leaflet-tile').hasAttribute('src', TILE);
+            assert.dom('.leaflet-tile-pane canvas.leaflet-tile').doesNotExist();
         });
     });
     test('a successful lookup with no @onGeocode handler still moves the coordinates', async function (assert) {

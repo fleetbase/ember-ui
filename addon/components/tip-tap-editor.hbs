@@ -1,5 +1,6 @@
-<div class="tip-tap-editor" {{did-insert this.createTipTapEditor}} ...attributes>
-    <div class="tip-tap-editor-controls">
+<div class="tip-tap-editor" {{did-insert this.setupEditor}} ...attributes>
+    {{! Nothing to act on before the editor is there. }}
+    <div class="tip-tap-editor-controls" inert={{unless this.editor true}}>
         <div class="tip-tap-editor-control-group grouped-buttons">
             <Button class="tip-tap-control-button" @onClick={{this.undo}} @icon="arrow-rotate-left" @helpText="Undo" />
             <Button class="tip-tap-control-button" @onClick={{this.redo}} @icon="arrow-rotate-right" @helpText="Redo" />
@@ -113,4 +114,12 @@
             <Button class="tip-tap-control-button" @onClick={{this.insertYoutube}} @icon="youtube" @iconPrefix="fab" @helpText="Insert Youtube Video" />
         </div>
     </div>
+    {{#unless this.editor}}
+        <div class="tip-tap-editor-preview fb-library-space" aria-busy="true" data-test-editor-preview>
+            {{#each this.preview as |line|}}
+                <p>{{line}}</p>
+            {{/each}}
+            <LibraryState @library={{this.library}} @failureOnly={{true}} />
+        </div>
+    {{/unless}}
 </div>

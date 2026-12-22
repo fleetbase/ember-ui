@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render, click, find, findAll } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 const GRID = '.card-grid-container > div.grid';
 
@@ -245,6 +246,82 @@ module('Integration | Component | layout/resource/cards-grid', function (hooks) 
             const card = find('[data-test-card="yes"]');
             assert.dom(card).hasClass('ring-2', 'the supplied class is there');
             assert.dom(card).hasClass('bg-white', 'and so are the defaults');
+        });
+    });
+
+    module('on the canvas', function (hooks) {
+        hooks.beforeEach(function () {
+            shellState.explicitLayout = 'canvas';
+            this.setProperties({
+                showPagination: true,
+                paginationMeta: { current_page: 1, last_page: 3, from: 1, to: 2, total: 6 },
+                page: 1,
+                pages: [],
+            });
+            this.set('onPageChange', (page) => this.pages.push(page));
+        });
+
+        const IN_WINDOW = hbs`
+            <Taskbar::Pager />
+            <div class="fb-window-body">
+                <Layout::Resource::CardsGrid
+                    @data={{this.data}}
+                    @resource={{this.resource}}
+                    @columns="4"
+                    @containerClass="p-4"
+                    @showPagination={{this.showPagination}}
+                    @paginationMeta={{this.paginationMeta}}
+                    @page={{this.page}}
+                    @onPageChange={{this.onPageChange}}
+                    as |grid|
+                >
+                    <div class="my-card">{{grid.model.name}}</div>
+                </Layout::Resource::CardsGrid>
+            </div>
+        `;
+
+        test('it is a window page: the columns fill its width and it pages from the taskbar', async function (assert) {
+            await render(IN_WINDOW);
+
+            assert.dom('.card-grid-container').hasClass('fb-card-grid');
+            assert.dom('.card-grid-container').doesNotHaveClass('has-floating-pagination');
+            assert.dom('.fb-card-grid-items').exists();
+            assert.dom('.fb-card-grid-items').doesNotHaveClass('md:grid-cols-4', 'no fixed column count');
+            assert.dom('.fb-card-grid-items').doesNotHaveClass('p-4', 'the canvas spaces it');
+            assert.strictEqual(findAll('.my-card').length, 2);
+            assert.strictEqual(shellState.windowClaims, 1, 'it asks for a window frame');
+
+            assert.dom('.floating-pagination').doesNotExist();
+            assert.dom('.fb-taskbar-pager-range').hasText('1–2 of 6');
+            await click('[aria-label="Next page"]');
+            assert.deepEqual(this.pages, [2]);
+        });
+
+        test('without a taskbar pager, or with pagination off, it pages as before or not at all', async function (assert) {
+            await render(hbs`
+                <Layout::Resource::CardsGrid
+                    @data={{this.data}}
+                    @showPagination={{true}}
+                    @paginationMeta={{this.paginationMeta}}
+                    @page={{1}}
+                    @onPageChange={{this.onPageChange}}
+                />
+            `);
+            assert.dom('.floating-pagination').exists('no pager mounted');
+            assert.strictEqual(shellState.windowClaims, 0, 'outside a window body it claims nothing');
+
+            this.set('showPagination', false);
+            await render(IN_WINDOW);
+            assert.dom('.fb-taskbar-pager').doesNotExist();
+            assert.dom('.floating-pagination').doesNotExist();
+        });
+
+        test('with no records it still claims the window and explains', async function (assert) {
+            this.set('data', []);
+            await render(IN_WINDOW);
+
+            assert.dom('.fb-card-grid-empty').containsText('No vehicles');
+            assert.strictEqual(shellState.windowClaims, 1);
         });
     });
 });

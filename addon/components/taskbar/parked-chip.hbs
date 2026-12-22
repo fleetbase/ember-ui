@@ -1,0 +1,12 @@
+<button
+    type="button"
+    class="fb-taskbar-parked-chip"
+    aria-label="Restore panel {{@label}}"
+    title="Restore {{@label}}"
+    {{set-css-var "--fb-module-color" @color}}
+    {{on "click" this.restore}}
+    ...attributes
+>
+    <span class="fb-taskbar-parked-dot" aria-hidden="true"></span>
+    <span class="fb-taskbar-parked-title">{{@label}}</span>
+</button>

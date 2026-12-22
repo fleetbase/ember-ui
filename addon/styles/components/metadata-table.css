@@ -1,0 +1,124 @@
+/* MetadataTable: keys, values and types, filled in where they are. */
+.fb-metadata {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fb-metadata-table {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    table-layout: fixed;
+}
+
+.fb-metadata-table th {
+    height: 28px;
+    padding: 0 9px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.fb-metadata-table td {
+    height: 32px;
+    padding: 0;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-metadata-table .is-type {
+    width: 92px;
+}
+
+.fb-metadata-table .is-remove {
+    width: 32px;
+    text-align: center;
+}
+
+.fb-metadata-table input,
+.fb-metadata-table select {
+    width: 100%;
+    height: 32px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fb-metadata-table select {
+    padding-right: 22px;
+    background-position: right 6px center;
+}
+
+.fb-metadata-table select option {
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+}
+
+.fb-metadata-table input.is-key {
+    font-family: var(--fb-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+}
+
+.fb-metadata-table input::placeholder {
+    color: color-mix(in srgb, var(--fb-muted) 70%, transparent);
+}
+
+.fb-metadata-table input:focus,
+.fb-metadata-table select:focus {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px var(--fb-focus);
+}
+
+.fb-metadata-table .has-error input.is-key {
+    box-shadow: inset 0 0 0 1.5px var(--fb-critical);
+}
+
+.fb-metadata-table .is-error td {
+    height: auto;
+    padding: 4px 9px;
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+    font-size: 12px;
+}
+
+.fb-metadata-table .is-remove button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-metadata-table .is-remove button:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-critical);
+}
+
+.fb-metadata-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fb-metadata-none {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 13px;
+}

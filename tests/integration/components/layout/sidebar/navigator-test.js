@@ -1176,6 +1176,18 @@ module('Integration | Component | layout/sidebar/navigator', function (hooks) {
     });
 
     module('keyboard and transition edges', function () {
+        test("with a command palette mounted, ⌘K is the palette's and the search stays closed", async function (assert) {
+            const unregister = this.owner.lookup('service:command-palette').register();
+            try {
+                await render(hbs`<Layout::Sidebar::Navigator @items={{this.items}} />`);
+                await triggerKeyEvent(document, 'keydown', 'K', { metaKey: true });
+
+                assert.dom('.next-sidebar-navigator-search-popover').doesNotExist();
+            } finally {
+                unregister();
+            }
+        });
+
         test('control-k opens the search from anywhere on the page', async function (assert) {
             await render(hbs`<Layout::Sidebar::Navigator @items={{this.items}} />`);
 

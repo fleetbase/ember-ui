@@ -1,0 +1,20 @@
+{{! An option's icon is aria-hidden. }}
+{{! template-lint-disable require-presentational-children }}
+<div class="fb-settings-choice {{@class}}" role="radiogroup" aria-label={{@label}} ...attributes>
+    {{! Keyed by value: a choice updates its buttons in place, so a click still finds its row on its way up to the settings bar. }}
+    {{#each this.options key="value" as |option|}}
+        <button
+            type="button"
+            role="radio"
+            class="fb-settings-choice-option {{if option.isSelected 'is-selected'}}"
+            aria-checked={{if option.isSelected "true" "false"}}
+            disabled={{@disabled}}
+            {{on "click" (fn this.choose option.value)}}
+        >
+            {{#if option.icon}}
+                <FaIcon @icon={{option.icon}} @size="xs" aria-hidden="true" />
+            {{/if}}
+            {{option.label}}
+        </button>
+    {{/each}}
+</div>

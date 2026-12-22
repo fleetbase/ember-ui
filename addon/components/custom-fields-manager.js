@@ -7,6 +7,7 @@ import { next } from '@ember/runloop';
 import { underscore } from '@ember/string';
 import { task } from 'ember-concurrency';
 import isObject from '@fleetbase/ember-core/utils/is-object';
+import { fieldTypeIcon, fieldPreviewKind, groupColumns, fieldSpan, nextFieldSpan } from '../utils/custom-field-layout';
 
 export default class CustomFieldsManagerComponent extends Component {
     @service store;
@@ -27,18 +28,81 @@ export default class CustomFieldsManagerComponent extends Component {
      */
     #loadedSubjects = new Set();
 
+    /** The record type whose fields are shown, by model name; the first until another is chosen. */
+    @tracked currentModel = null;
+
+    /** The field last clicked, outlined in the form preview. */
+    @tracked selectedField = null;
+
     get gridSizeOptions() {
         return [1, 2, 3];
     }
 
-    get tabs() {
-        /* istanbul ignore next -- `subjects` is assigned `subjects ?? []` in the constructor, so it
-           is always an array here. */
-        const subjects = this.subjects ?? [];
-        return subjects.map((s) => ({
-            id: s.model,
-            ...s,
+    /** The subject whose groups are shown. */
+    get currentSubject() {
+        return this.subjects.find((subject) => subject.model === this.currentModel) ?? this.subjects[0] ?? null;
+    }
+
+    /** Whose form the preview draws: "New vehicle". */
+    get previewFor() {
+        return `New ${String(this.currentSubject?.label ?? '').toLowerCase()}`;
+    }
+
+    /** The records list: every subject, with how many fields it has once loaded. */
+    get records() {
+        const current = this.currentSubject;
+        return this.subjects.map((subject) => ({
+            subject,
+            isActive: subject === current,
+            count: (subject.groups ?? []).reduce((total, group) => total + (group.customFields?.length ?? 0), 0),
         }));
+    }
+
+    /** The current subject's groups, each with its fields laid out as the form draws them. */
+    get layout() {
+        return (this.currentSubject?.groups ?? []).map((group) => {
+            const columns = groupColumns(group);
+            return {
+                group,
+                columns,
+                fields: (group.customFields ?? []).map((field) => {
+                    const span = fieldSpan(field, columns);
+                    return {
+                        field,
+                        span,
+                        isFullRow: span >= columns,
+                        icon: fieldTypeIcon(field.type),
+                        previewKind: fieldPreviewKind(field.type),
+                        isSelected: field === this.selectedField,
+                    };
+                }),
+            };
+        });
+    }
+
+    @action selectSubject(subject) {
+        this.currentModel = subject.model;
+        this.selectedField = null;
+        this.onTabChange(subject);
+    }
+
+    @action selectField(field) {
+        this.selectedField = field;
+    }
+
+    /** The width chip: the field spans one more column, or back to one from a full row. */
+    @task *cycleFieldSpan(entry, columns, event) {
+        event?.stopPropagation?.();
+        const { field } = entry;
+        const meta = isObject(field.meta) ? field.meta : {};
+        field.set('meta', { ...meta, colSpan: nextFieldSpan(entry.span, columns) });
+        this.selectedField = field;
+
+        try {
+            yield field.save();
+        } catch (err) {
+            this.notifications.serverError(err);
+        }
     }
 
     constructor(owner, { subjects = [] }) {
@@ -54,10 +118,8 @@ export default class CustomFieldsManagerComponent extends Component {
     }
 
     @task *setGridSize(group, size) {
-        if (!isObject(group.meta)) {
-            group.set('meta', {});
-        }
-        group.meta.grid_size = size;
+        // A new meta object, so the layout and preview see the change.
+        group.set('meta', { ...(isObject(group.meta) ? group.meta : {}), grid_size: size });
 
         try {
             yield group.save();
@@ -179,6 +241,8 @@ export default class CustomFieldsManagerComponent extends Component {
             for: subject.type,
             required: 0,
             options: [],
+            // A new field takes the whole row; narrow it from the editor or its width chip.
+            meta: { colSpan: 3 },
         });
 
         this.#addCustomFieldToGroup(subject, customField, group);

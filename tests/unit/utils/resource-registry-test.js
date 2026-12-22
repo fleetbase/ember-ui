@@ -168,7 +168,9 @@ module('Unit | Utility | resource-registry', function (hooks) {
     });
 
     test('resourceComponentName returns a name only for a known resource and a resolvable component', function (assert) {
-        registerResourceDescriptors(this.owner, [{ key: 'vehicle', components: { summary: () => {} } }, { key: 'driver' }]);
+        // `gadget`, not `driver`: fleetops-data (a dev dependency) ships `driver/pill`, so a fleet-ops
+        // resource's default name resolves here.
+        registerResourceDescriptors(this.owner, [{ key: 'vehicle', components: { summary: () => {} } }, { key: 'gadget' }]);
         this.owner.register('template:components/vehicle/pill', hbs`x`);
         this.owner.register('template:components/select-option/vehicle', hbs`x`);
 
@@ -177,7 +179,7 @@ module('Unit | Utility | resource-registry', function (hooks) {
         assert.strictEqual(resourceComponentName(this.owner, 'selectOption', 'vehicle'), 'select-option/vehicle');
         assert.strictEqual(typeof resourceComponentName(this.owner, 'summary', 'vehicle'), 'function', 'a component class passes through');
         assert.strictEqual(resourceComponentName(this.owner, 'identity', 'vehicle'), null, 'not resolvable in this owner');
-        assert.strictEqual(resourceComponentName(this.owner, 'pill', 'driver'), null, 'default name does not resolve');
+        assert.strictEqual(resourceComponentName(this.owner, 'pill', 'gadget'), null, 'default name does not resolve');
         assert.strictEqual(resourceComponentName(this.owner, 'pill', 'nothing'), null, 'unknown resource');
         assert.strictEqual(resourceComponentName(this.owner, 'nope', 'vehicle'), null, 'unknown kind');
     });

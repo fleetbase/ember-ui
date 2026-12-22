@@ -1,0 +1,72 @@
+<div class="fb-chrome-menu {{if this.isOpen 'is-open'}} is-align-{{or @align 'left'}}" {{did-insert this.registerElement}} {{on "keydown" this.onKeydown}} ...attributes>
+    <button
+        type="button"
+        class="fb-chrome-menu-trigger {{@triggerClass}}"
+        aria-haspopup={{if (has-block "panel") "dialog" "menu"}}
+        aria-expanded={{if this.isOpen "true" "false"}}
+        aria-controls={{this.menuId}}
+        aria-label={{@ariaLabel}}
+        title={{@title}}
+        {{on "click" this.toggle}}
+    >
+        {{#if (has-block "trigger")}}
+            {{yield to="trigger"}}
+        {{else}}
+            <span class="fb-chrome-menu-label">{{@label}}</span>
+            <FaIcon @icon="chevron-down" @size="xs" class="fb-chrome-menu-caret" aria-hidden="true" />
+        {{/if}}
+    </button>
+    {{#if this.isOpen}}
+        {{! A detached panel goes on <body> so a clipping row cannot hide it; otherwise it stays at the end of this menu. }}
+        {{#in-element (if @detached this.popoverHost this.element) insertBefore=null}}
+            {{#if (has-block "panel")}}
+                <div
+                    id={{this.menuId}}
+                    class="fb-chrome-menu-panel fb-chrome-popover {{if @detached 'is-detached'}}"
+                    role="dialog"
+                    aria-label={{or @ariaLabel @label}}
+                    {{did-insert this.focusFirst}}
+                    {{on "keydown" (if @detached this.onKeydown (noop))}}
+                >
+                    {{yield (hash id=this.id close=this.close select=this.select) to="panel"}}
+                </div>
+            {{else}}
+                <ul
+                    id={{this.menuId}}
+                    class="fb-chrome-menu-panel fb-chrome-popover {{if @detached 'is-detached'}}"
+                    role="menu"
+                    aria-label={{or @ariaLabel @label}}
+                    {{did-insert this.focusFirst}}
+                    {{on "keydown" (if @detached this.onKeydown (noop))}}
+                >
+                    {{#each this.items as |item|}}
+                        {{#if item.separator}}
+                            <li class="fb-chrome-menu-separator" role="separator"></li>
+                        {{else}}
+                            <li role="none">
+                                <button
+                                    type="button"
+                                    class="fb-chrome-menu-item"
+                                    role={{if (is-bool-value item.checked) "menuitemradio" "menuitem"}}
+                                    aria-checked={{if (is-bool-value item.checked) (if item.checked "true" "false")}}
+                                    disabled={{item.disabled}}
+                                    {{on "click" (fn this.select item)}}
+                                >
+                                    <span class="fb-chrome-menu-item-text">
+                                        <span>{{item.label}}</span>
+                                        {{#if item.description}}
+                                            <span class="fb-chrome-menu-item-description">{{item.description}}</span>
+                                        {{/if}}
+                                    </span>
+                                    {{#if item.checked}}
+                                        <FaIcon @icon="check" @size="xs" aria-hidden="true" />
+                                    {{/if}}
+                                </button>
+                            </li>
+                        {{/if}}
+                    {{/each}}
+                </ul>
+            {{/if}}
+        {{/in-element}}
+    {{/if}}
+</div>

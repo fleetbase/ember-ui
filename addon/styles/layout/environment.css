@@ -1,0 +1,80 @@
+/* ---------------------------------------------------------------------------
+ * Test mode (sandbox data) — Layout::TopBar.
+ * The account menu's switch, the top bar's "Test mode" chip with its Exit,
+ * and a thin band along the top edge of the window. The band is fixed over
+ * the canvas and takes no room, so the map, the windows and the floating bars
+ * stay where they are; it lets clicks through.
+ * ------------------------------------------------------------------------- */
+.fb-sandbox-band {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: var(--fb-z-popover);
+    height: 3px;
+    background-color: var(--fb-warn-dot);
+    pointer-events: none;
+}
+
+.fb-sandbox-chip {
+    flex: none;
+    gap: 6px;
+    padding: 0 3px 0 9px;
+    border: 1px solid color-mix(in srgb, var(--fb-warn-dot) 45%, transparent);
+    color: var(--fb-warn);
+    white-space: nowrap;
+}
+
+.fb-sandbox-chip .fb-env-chip-dot {
+    background-color: var(--fb-warn-dot);
+}
+
+.fb-sandbox-chip-exit {
+    height: 20px;
+    margin-left: 2px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 5px;
+    background-color: color-mix(in srgb, var(--fb-warn-dot) 22%, transparent);
+    color: var(--fb-warn);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-sandbox-chip-exit:hover {
+    background-color: color-mix(in srgb, var(--fb-warn-dot) 34%, transparent);
+}
+
+.fb-sandbox-chip-exit:focus-visible {
+    outline: 2px solid var(--fb-warn);
+    outline-offset: 1px;
+}
+
+.fb-sandbox-chip-exit:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+/* The account menu row: a switch in the warn tone while sandbox data shows. */
+.fb-account-sandbox .fb-switch-track {
+    margin-left: 2px;
+}
+
+.fb-account-sandbox[aria-checked='true'] .fb-switch-track {
+    background-color: var(--fb-warn);
+}
+
+.fb-account-sandbox[aria-checked='true'] .fb-switch-track::after {
+    left: 16px;
+}
+
+.fb-account-sandbox[aria-checked='true'] .fb-account-row-value {
+    color: var(--fb-warn);
+    font-weight: 600;
+}
+
+.fb-account-sandbox[aria-busy='true'] {
+    cursor: progress;
+}

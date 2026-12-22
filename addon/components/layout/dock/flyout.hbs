@@ -1,0 +1,180 @@
+<section
+    id="fb-dock-flyout"
+    class="fb-dock-flyout fb-chrome-surface {{if @pinned 'is-pinned'}} {{if this.isCollapsed 'is-collapsed'}} {{if (and @railCollapsed (not this.adapterReplacesPages)) 'is-rail-collapsed'}}"
+    aria-label={{this.label}}
+    hidden={{not @open}}
+    {{set-css-var "--fb-module-color" @entry.color}}
+    {{on "keydown" this.onKeydown}}
+    {{this.showTooltips}}
+    ...attributes
+>
+    {{#if @entry}}
+        <header class="fb-dock-flyout-header">
+            {{#unless this.isCollapsed}}
+                <strong class="fb-dock-flyout-title">{{@entry.title}}</strong>
+                <button
+                    type="button"
+                    class="fb-dock-flyout-action fb-dock-flyout-pin"
+                    aria-label={{if @pinned "Unpin pages rail" "Pin pages as a rail"}}
+                    aria-pressed={{if @pinned "true" "false"}}
+                    {{on "click" (or @onTogglePin (noop))}}
+                >
+                    <FaIcon @icon="thumbtack" @size="sm" aria-hidden="true" />
+                </button>
+                <button type="button" class="fb-dock-flyout-action fb-dock-flyout-close" aria-label="Close" {{on "click" (or @onClose (noop))}}>
+                    <FaIcon @icon="xmark" @size="sm" aria-hidden="true" />
+                </button>
+            {{/unless}}
+            {{#if this.canCollapse}}
+                <button
+                    type="button"
+                    class="fb-dock-flyout-action fb-dock-flyout-collapse"
+                    title={{unless this.isCollapsed "Collapse menu"}}
+                    data-tip={{if this.isCollapsed "Show menu"}}
+                    aria-label={{if this.isCollapsed "Show menu" "Collapse menu"}}
+                    aria-expanded={{if this.isCollapsed "false" "true"}}
+                    data-test-dock-flyout-collapse
+                    {{on "click" (or @onToggleCollapsed (noop))}}
+                >
+                    <FaIcon @icon={{if this.isCollapsed "angles-right" "angles-left"}} @size="xs" aria-hidden="true" />
+                </button>
+            {{/if}}
+        </header>
+        {{#if this.isCollapsed}}
+            <div class="fb-dock-flyout-strip" data-test-dock-flyout-strip>
+                {{#each this.stripGroups key="key" as |group|}}
+                    <ul class="fb-dock-flyout-list" aria-label={{or group.title @entry.title}}>
+                        {{#each group.items as |page|}}
+                            <li>
+                                <button
+                                    type="button"
+                                    class="fb-dock-flyout-page {{if page.isCurrent 'is-current'}}"
+                                    data-tip={{page.title}}
+                                    aria-label={{page.title}}
+                                    aria-current={{if page.isCurrent "page"}}
+                                    {{on "click" (fn this.onPageClick page)}}
+                                    {{on "keydown" (fn this.onPageKeydown page)}}
+                                >
+                                    <FaIcon @icon={{or page.icon "circle"}} @size="sm" aria-hidden="true" />
+                                </button>
+                            </li>
+                        {{/each}}
+                    </ul>
+                {{/each}}
+                {{#if this.hasMoreGroups}}
+                    <button
+                        type="button"
+                        class="fb-dock-flyout-strip-more"
+                        data-tip={{this.moreLabel}}
+                        aria-label={{this.moreLabel}}
+                        aria-expanded={{if this.showsAllGroups "true" "false"}}
+                        data-test-dock-flyout-more
+                        {{on "click" this.toggleAllGroups}}
+                    >
+                        <FaIcon @icon={{if this.showsAllGroups "chevron-up" "chevron-down"}} @size="xs" aria-hidden="true" />
+                    </button>
+                {{/if}}
+            </div>
+        {{else if (not this.adapterReplacesPages)}}
+            <label class="fb-dock-flyout-filter">
+                <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                <input
+                    type="search"
+                    class="fb-dock-flyout-filter-input"
+                    placeholder="Jump to a {{@entry.title}} page"
+                    aria-label="Jump to a {{@entry.title}} page"
+                    value={{this.query}}
+                    {{on "input" this.updateFilter}}
+                />
+            </label>
+            {{#if this.groups.length}}
+                <div class="fb-dock-flyout-pages">
+                    {{#each this.groups as |group|}}
+                        <div class="fb-dock-flyout-group {{if group.isOpen 'is-open'}}" role="group" aria-label={{or group.title @entry.title}}>
+                            {{#if group.title}}
+                                <h3 class="fb-dock-flyout-group-title">
+                                    <button
+                                        type="button"
+                                        class="fb-dock-flyout-group-toggle"
+                                        aria-expanded={{if group.isOpen "true" "false"}}
+                                        data-flyout-group={{group.key}}
+                                        {{on "click" (fn this.toggleGroup group)}}
+                                    >
+                                        <FaIcon @icon={{if group.isOpen "chevron-down" "chevron-right"}} @size="xs" class="fb-dock-flyout-group-caret" aria-hidden="true" />
+                                        <span>{{group.title}}</span>
+                                    </button>
+                                </h3>
+                            {{/if}}
+                            {{#if group.isOpen}}
+                                <ul class="fb-dock-flyout-list">
+                                    {{#each group.items as |page|}}
+                                        <li class="fb-dock-flyout-row" {{this.loadCount page}}>
+                                            <button
+                                                type="button"
+                                                class="fb-dock-flyout-page {{if page.isCurrent 'is-current'}}"
+                                                aria-current={{if page.isCurrent "page"}}
+                                                {{on "click" (fn this.onPageClick page)}}
+                                                {{on "keydown" (fn this.onPageKeydown page)}}
+                                            >
+                                                {{#if page.icon}}
+                                                    <FaIcon @icon={{page.icon}} @size="sm" aria-hidden="true" />
+                                                {{/if}}
+                                                <span class="fb-dock-flyout-page-title">{{page.title}}</span>
+                                                {{#if (or page.count (eq page.count 0))}}
+                                                    <span class="fb-dock-flyout-page-count" data-flyout-count>{{page.count}}</span>
+                                                {{/if}}
+                                                {{#if page.isExternal}}
+                                                    <FaIcon @icon="arrow-up-right-from-square" @size="xs" class="fb-dock-flyout-page-external" aria-label="Opens in a new window" />
+                                                {{/if}}
+                                            </button>
+                                            {{#if (and page.opensElsewhere (or this.canOpenTab this.canOpenSplit))}}
+                                                <span class="fb-dock-flyout-page-actions">
+                                                    {{#if this.canOpenTab}}
+                                                        <button
+                                                            type="button"
+                                                            class="fb-dock-flyout-page-action"
+                                                            title="Open {{page.title}} in a new tab"
+                                                            aria-label="Open {{page.title}} in a new tab"
+                                                            data-flyout-open="tab"
+                                                            tabindex="-1"
+                                                            {{on "click" (fn this.openPageIn page "tab")}}
+                                                        >↗ Tab</button>
+                                                    {{/if}}
+                                                    {{#if this.canOpenSplit}}
+                                                        <button
+                                                            type="button"
+                                                            class="fb-dock-flyout-page-action"
+                                                            title="Open {{page.title}} in the split"
+                                                            aria-label="Open {{page.title}} in the split"
+                                                            data-flyout-open="split"
+                                                            tabindex="-1"
+                                                            {{on "click" (fn this.openPageIn page "split")}}
+                                                        >⧉ Split</button>
+                                                    {{/if}}
+                                                </span>
+                                            {{/if}}
+                                        </li>
+                                    {{/each}}
+                                </ul>
+                            {{/if}}
+                        </div>
+                    {{/each}}
+                </div>
+                {{#if (or this.canOpenTab this.canOpenSplit)}}
+                    <footer class="fb-dock-flyout-footer" aria-hidden="true">
+                        <span><kbd>⏎</kbd> open</span>
+                        {{#if this.canOpenTab}}<span><kbd>{{this.modKey}}⏎</kbd> new tab</span>{{/if}}
+                        {{#if this.canOpenSplit}}<span><kbd>⇧⏎</kbd> split</span>{{/if}}
+                    </footer>
+                {{/if}}
+            {{else if this.query}}
+                <p class="fb-dock-flyout-empty">No {{@entry.title}} page matches “{{this.query}}”.</p>
+            {{/if}}
+        {{/if}}
+    {{/if}}
+    <div id="sidebar-menu-items" class="fb-dock-flyout-adapter" hidden={{not @showsAdapter}} {{this.watchAdapter}}></div>
+    {{! The current module's context control (a store switcher, say), above its pages; see the class comment. }}
+    <div id="dock-flyout-context" class="fb-dock-flyout-context" hidden={{not this.showsContext}} {{this.watchContext}}></div>
+    {{! Something the current module keeps at hand below its pages (Fleet-Ops' Live operations). }}
+    <div id="dock-flyout-section" class="fb-dock-flyout-section" hidden={{not this.showsSection}} {{this.watchSection}}></div>
+</section>

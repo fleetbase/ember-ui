@@ -7,6 +7,7 @@
         <button
             class="btn {{if @isLoading 'btn-is-loading'}} {{if @outline 'btn-outline'}} btn-{{or @type 'default'}} btn-{{or @size 'sm'}}"
             disabled={{this.isDisabled}}
+            aria-label={{unless @text @helpText}}
             ...attributes
             type={{or @buttonType "button"}}
             {{on "click" this.onClick}}

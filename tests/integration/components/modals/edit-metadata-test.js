@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, findAll } from '@ember/test-helpers';
+import { click, fillIn, render, findAll } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 module('Integration | Component | modals/edit-metadata', function (hooks) {
@@ -18,22 +18,18 @@ module('Integration | Component | modals/edit-metadata', function (hooks) {
         assert.true(values.includes('Alex'), 'the value is editable');
     });
 
-    test('wrapper classes from the options are applied', async function (assert) {
-        this.set('options', { metadata: {}, actionsWrapperClass: 'my-actions', tableWrapperClass: 'my-table' });
+    test('empty metadata offers to add a key, and what is typed is given back', async function (assert) {
+        this.set('options', { metadata: {}, onChange: (metadata) => (this.changed = metadata) });
 
         await render(TEMPLATE);
+        assert.dom('[data-test-metadata-row]').doesNotExist();
 
-        assert.dom('.my-actions').exists();
-        assert.dom('.my-table').exists();
-    });
+        await click('[data-test-metadata-add]');
+        assert.dom('[role="alert"]').doesNotExist('an empty row is not a mistake yet');
+        await fillIn('[data-test-metadata-row] .is-key', 'PO Number');
+        await fillIn('[data-test-metadata-row] td:nth-child(2) input', 'PO-88213');
 
-    test('empty metadata renders an editor with no rows', async function (assert) {
-        this.set('options', { metadata: {} });
-
-        await render(TEMPLATE);
-
-        // The editor always offers one blank row so a first entry can be added.
-        assert.strictEqual(findAll('input').length, 1, 'only the blank new-entry row is offered');
+        assert.deepEqual(this.changed, { po_number: 'PO-88213' });
     });
 
     test('it renders with no options at all', async function (assert) {

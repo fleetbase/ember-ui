@@ -8,8 +8,10 @@ module('Integration | Helper | resource-type, resource-component, resource-relat
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-        registerResourceDescriptors(this.owner, [{ key: 'vehicle', aliases: ['attachable-vehicle'] }]);
-        this.owner.register('template:components/vehicle/pill', hbs`<span data-test-vehicle-pill>{{@resource.name}}</span>`);
+        // `gadget`, not a fleet-ops resource: fleetops-data (a dev dependency) ships pills and
+        // summaries for those, so their default names would resolve here.
+        registerResourceDescriptors(this.owner, [{ key: 'vehicle', aliases: ['attachable-vehicle'] }, { key: 'gadget' }]);
+        this.owner.register('template:components/gadget/pill', hbs`<span data-test-gadget-pill>{{@resource.name}}</span>`);
     });
 
     test('resource-type resolves a key and yields nothing for unknown input', async function (assert) {
@@ -21,7 +23,7 @@ module('Integration | Helper | resource-type, resource-component, resource-relat
     });
 
     test('resource-component names a renderable component or nothing', async function (assert) {
-        this.set('record', { resourceType: 'vehicle', name: 'Truck 1' });
+        this.set('record', { resourceType: 'gadget', name: 'Truck 1' });
 
         await render(hbs`
             {{#let (resource-component "pill" this.record) as |pill|}}
@@ -32,7 +34,7 @@ module('Integration | Helper | resource-type, resource-component, resource-relat
             {{/let}}
         `);
 
-        assert.dom('[data-test-vehicle-pill]').hasText('Truck 1');
+        assert.dom('[data-test-gadget-pill]').hasText('Truck 1');
         assert.dom('[data-test-fallback]').doesNotExist();
         assert.dom('[data-test-no-summary]').exists();
     });

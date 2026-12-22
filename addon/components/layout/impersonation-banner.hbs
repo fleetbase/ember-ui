@@ -1,0 +1,15 @@
+{{! In the body, so nothing in the shell can contain or cover the frame. }}
+{{#in-element this.destination insertBefore=null}}
+    <div class="fb-impersonation-frame" aria-hidden="true" data-test-impersonation-frame></div>
+    <div class="fb-impersonation-banner" role="status" aria-live="polite" data-test-impersonation-banner ...attributes>
+        <span class="fb-impersonation-avatar" aria-hidden="true">{{this.initials}}</span>
+        <span class="fb-impersonation-label">
+            Viewing as
+            <strong data-test-impersonation-name>{{or @name "another user"}}</strong>
+            {{#if @role}}<span data-test-impersonation-role>· {{@role}}</span>{{/if}}
+        </span>
+        <button type="button" class="fb-impersonation-end" disabled={{this.isEnding}} data-test-impersonation-end {{on "click" this.end}}>
+            {{if this.isEnding "Ending…" "End session"}}
+        </button>
+    </div>
+{{/in-element}}

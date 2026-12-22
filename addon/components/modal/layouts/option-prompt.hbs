@@ -1,18 +1,18 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
-    <div class="p-4 space-y-4">
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}} @eyebrow="Choose one" @tone="bulk">
+    {{! B4: each option is a card; the chosen one takes a 2px accent border. }}
+    <div class="flb--modal-choices">
         {{#each @options.promptOptions as |option index|}}
-            <div class="flex flex-row items-center bg-gray-100 border-gray-200 px-4 py-2 dark:bg-gray-800 dark:border-gray-700 rounded-lg">
-                <RadioButton
-                    @radioClass="focus:ring-blue-500 mr-3"
-                    @radioId={{concat "option_" index}}
-                    @value={{option}}
-                    @groupValue={{@options.selected}}
-                    @name="option"
-                    @changed={{fn (mut @options.selected)}}
-                >
-                    <span class="dark:text-white font-semibold">{{humanize option}}</span>
-                </RadioButton>
-            </div>
+            <RadioButton
+                @classNames="flb--modal-choice"
+                @radioClass="flb--modal-choice-input"
+                @radioId={{concat "option_" index}}
+                @value={{option}}
+                @groupValue={{@options.selected}}
+                @name="option"
+                @changed={{fn (mut @options.selected)}}
+            >
+                <span class="flb--modal-choice-label">{{humanize option}}</span>
+            </RadioButton>
         {{/each}}
     </div>
 </Modal::Default>

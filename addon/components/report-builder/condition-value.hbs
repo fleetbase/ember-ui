@@ -3,7 +3,7 @@
 {{else if this.isDateTime}}
     <DatePicker @value={{@value}} @dateFormat="yyyy-MM-dd HH:mm:ss" @onChange={{this.change}} class="form-input form-input-sm w-52" />
 {{else if this.isNumber}}
-    <Input @value={{@value}} @type="number" class="form-input form-input-sm w-32" {{on "input" (pick "target.value" this.change)}} />
+    <Input @value={{@value}} placeholder="0" @type="number" class="form-input form-input-sm w-32" {{on "input" (pick "target.value" this.change)}} />
 {{else if this.isBoolean}}
     <div class="report-builder-boolean-value flex flex-row items-center space-x-4">
         <RadioButton @name={{this.booleanGroupName}} @value={{true}} @groupValue={{this.booleanValue}} @changed={{this.change}} @radioClass="form-radio">
@@ -14,7 +14,7 @@
         </RadioButton>
     </div>
 {{else if this.isJSON}}
-    <Textarea @value={{@value}} rows="2" class="form-input form-input-sm w-56" {{on "input" (pick "target.value" this.change)}} />
+    <Textarea @value={{@value}} placeholder='{ "key": "value" }' rows="2" class="form-input form-input-sm w-56" {{on "input" (pick "target.value" this.change)}} />
 {{else}}
-    <Input @value={{@value}} @type="text" class="form-input form-input-sm flex-1" {{on "input" (pick "target.value" this.change)}} />
+    <Input @value={{@value}} placeholder="Value" @type="text" class="form-input form-input-sm flex-1" {{on "input" (pick "target.value" this.change)}} />
 {{/if}}

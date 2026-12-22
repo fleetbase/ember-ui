@@ -54,6 +54,14 @@ module('Integration | Component | dashboard/create', function (hooks) {
     const TEMPLATE = hbs`<Dashboard::Create @dashboard={{this.dashboard}} @isEdit={{this.isEdit}} />`;
 
     module('rendering', function () {
+        test('on the canvas the widgets sit 12px apart', async function (assert) {
+            await render(TEMPLATE);
+            assert.strictEqual(find('.grid-stack').gridstack.opts.margin, 10, 'gridstack default off the canvas');
+
+            await render(hbs`<Dashboard::Create @dashboard={{this.dashboard}} @isCanvas={{true}} />`);
+            assert.strictEqual(find('.grid-stack').gridstack.opts.margin, 6);
+        });
+
         test('it renders a grid for the dashboard', async function (assert) {
             await render(TEMPLATE);
 
@@ -89,6 +97,22 @@ module('Integration | Component | dashboard/create', function (hooks) {
             await settled();
 
             assert.true(findAll('.fleetbase-dashboard-grid button').length > 0, 'each widget gains a remove control');
+        });
+
+        test('on the canvas, editing gives each widget a grip and a corner × that removes it (F2)', async function (assert) {
+            this.set('isEdit', false);
+            await render(hbs`<Dashboard::Create @dashboard={{this.dashboard}} @isEdit={{this.isEdit}} @isCanvas={{true}} />`);
+            assert.dom('.fleetbase-dashboard-grid').doesNotHaveClass('is-editing');
+            assert.dom('[data-test-dashboard-remove-widget]').doesNotExist();
+
+            this.set('isEdit', true);
+            await settled();
+            assert.dom('.fleetbase-dashboard-grid').hasClass('is-editing');
+            assert.dom('.fb-dashboard-grip').exists({ count: 2 });
+            assert.dom('[data-test-dashboard-remove-widget]').exists({ count: 2 }).hasAttribute('aria-label', 'Remove widget');
+
+            await click(findAll('[data-test-dashboard-remove-widget]')[1]);
+            assert.deepEqual(removals, ['w2']);
         });
 
         test('it forwards splattributes', async function (assert) {

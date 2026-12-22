@@ -1,0 +1,27 @@
+{{! An invitation waiting: who it is from, Decline and Join. `@isCompact` (the organization menu) names the inviter only and declines with a ×. }}
+<div class="fb-org-invitation" data-org-invitation={{@invitation.id}} ...attributes>
+    <Layout::OrgTile @name={{@invitation.organization.name}} />
+    <span class="fb-add-org-option-text">
+        <strong>{{@invitation.organization.name}}</strong>
+        {{#if @isCompact}}
+            {{#if @invitation.invited_by}}<span>From {{@invitation.invited_by}}</span>{{/if}}
+        {{else if (and @invitation.role @invitation.invited_by)}}
+            <span>{{@invitation.role}}, invited by {{@invitation.invited_by}}</span>
+        {{else if @invitation.invited_by}}
+            <span>Invited by {{@invitation.invited_by}}</span>
+        {{else if @invitation.role}}
+            <span>{{@invitation.role}}</span>
+        {{/if}}
+    </span>
+    {{#if @isCompact}}
+        <Button @size="xs" @type="primary" @text="Join" @disabled={{@isBusy}} @onClick={{fn (or @onJoin (noop)) @invitation}} />
+        <button type="button" class="fb-org-invitation-decline" aria-label="Decline the invitation from {{@invitation.organization.name}}" title="Decline" disabled={{@isBusy}} {{on "click" (fn (or @onDecline (noop)) @invitation)}}><FaIcon
+                @icon="xmark"
+                @size="sm"
+                aria-hidden="true"
+            /></button>
+    {{else}}
+        <Button @size="xs" @text="Decline" @disabled={{@isBusy}} @onClick={{fn (or @onDecline (noop)) @invitation}} />
+        <Button @size="xs" @type="primary" @text="Join" @disabled={{@isBusy}} @onClick={{fn (or @onJoin (noop)) @invitation}} />
+    {{/if}}
+</div>

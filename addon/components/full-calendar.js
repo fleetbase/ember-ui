@@ -2,9 +2,9 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { classify } from '@ember/string';
-import { Calendar } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import interactionPlugin from '@fullcalendar/interaction';
+import { htmlSafe } from '@ember/template';
+import { fullCalendarLibrary } from '../utils/lazy-libraries';
+import { isValidTimezone, toWallClock } from '../utils/zoned-time';
 
 export default class FullCalendarComponent extends Component {
     /**
@@ -22,13 +22,31 @@ export default class FullCalendarComponent extends Component {
      * Default events to trigger for
      * @var {Array}
      */
-    @tracked events = ['dateClick', 'drop', 'eventReceive', 'eventClick', 'eventDragStop', 'eventDrop', 'eventAdd', 'eventChange', 'eventRemove'];
+    @tracked events = ['dateClick', 'drop', 'eventReceive', 'eventClick', 'eventDragStop', 'eventDrop', 'eventAdd', 'eventChange', 'eventRemove', 'datesSet'];
 
     /**
      * Tracked calendar event listeners
      * @var {Array}
      */
     @tracked _listeners = [];
+
+    /** FullCalendar, downloaded when the first calendar appears. */
+    library = fullCalendarLibrary;
+
+    constructor() {
+        super(...arguments);
+        this.library.request();
+    }
+
+    /** The space the calendar will take, kept while the library downloads: `@height`, else its own ratio. */
+    get placeholderStyle() {
+        const { height } = this.args;
+        if (!height || height === 'auto') {
+            return htmlSafe('aspect-ratio: 1.35');
+        }
+
+        return htmlSafe(`height: ${Number.isFinite(Number(height)) ? `${Number(height)}px` : String(height).replace(/[^\w%.()+\- ]/g, '')}`);
+    }
 
     /**
      * Initializes and renders the calendar component
@@ -43,16 +61,24 @@ export default class FullCalendarComponent extends Component {
         let events = this.args.events || [];
 
         // initialize calendar
+        // `@initialView`, `@headerToolbar` (false to drive the calendar from your own
+        // controls through `@onInit`'s API) and `@height` override the defaults.
+        const { Calendar, plugins } = this.library.library;
         this.calendar = new Calendar(calendarEl, {
             events,
-            plugins: [dayGridPlugin, interactionPlugin],
-            initialView: 'dayGridMonth',
-            editable: true,
-            headerToolbar: {
+            plugins,
+            initialView: this.args.initialView ?? 'dayGridMonth',
+            editable: this.args.editable ?? true,
+            headerToolbar: this.args.headerToolbar ?? {
                 left: 'prev,next today',
                 center: 'title',
                 right: '',
             },
+            ...(this.args.height ? { height: this.args.height } : {}),
+            ...(this.args.firstDay !== undefined ? { firstDay: this.args.firstDay } : {}),
+            // `@timeZone`: the zone the event dates are wall-clock times in (`toWallClock`);
+            // today follows it, not the browser's. Read on each call, so a new zone takes.
+            ...(this.args.timeZone ? { now: () => this.now() } : {}),
         });
 
         // trigger callback on initialize
@@ -65,6 +91,12 @@ export default class FullCalendarComponent extends Component {
 
         // listen for events
         this.createCalendarEventListeners();
+    }
+
+    /** Now on a clock in `@timeZone` (as it is when that is no zone). */
+    now() {
+        const timeZone = this.args.timeZone;
+        return isValidTimezone(timeZone) ? toWallClock(new Date(), timeZone) : new Date();
     }
 
     triggerCalendarEvent(eventName, ...params) {

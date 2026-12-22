@@ -71,6 +71,17 @@ export default class PaginationComponent extends Component {
     @alias('args.meta.total') totalResults;
 
     /**
+     * True when the meta reports a total of zero — the summary then reads "No results"
+     * instead of a "1 to 1 of 0" range. A meta without a total keeps the range summary.
+     *
+     * @var {Boolean}
+     */
+    get hasNoResults() {
+        const total = this.args.meta?.total;
+        return total !== undefined && total !== null && Number(total) === 0;
+    }
+
+    /**
      * True if the pagination meta has more than one page
      *
      * @var {Integer}

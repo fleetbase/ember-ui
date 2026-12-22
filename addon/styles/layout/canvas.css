@@ -1,0 +1,718 @@
+/**
+ * Layout::Canvas, an opt-in application shell (the existing layout components
+ * do not use it). Three stacked layers, lowest first: backdrop, content, chrome.
+ * All colours and geometry come from `styles/tokens.css`.
+ */
+
+.fb-canvas {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--fb-canvas-bg);
+    color: var(--fb-text);
+}
+
+.fb-canvas-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: var(--fb-z-canvas);
+}
+
+.fb-canvas-content {
+    position: absolute;
+    top: var(--fb-inset-top);
+    right: var(--fb-inset-right);
+    bottom: var(--fb-inset-bottom);
+    left: var(--fb-inset-left);
+    z-index: var(--fb-z-content);
+    overflow: auto;
+}
+
+/* The stage holds the page (backdrop and content). Outside a split it spans the
+   canvas and adds no stacking context: its layers stack with the chrome. */
+.fb-canvas-stage {
+    position: absolute;
+    inset: 0;
+}
+
+/* ── Modal scrim (B4) ────────────────────────────────────────────────────
+   In the shell a modal dims the page, not the chrome: the scrim is the last
+   layer of the stage, over the content and its sheets and under the dock,
+   context bar and taskbar, which stay in view (the modal above catches their
+   clicks, so they are inert while it is open). The modal's own full-screen
+   backdrop goes clear. */
+.fb-canvas-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--fb-z-content);
+    background-color: var(--fb-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+}
+
+body:has(.flb--default-modal.show) .fb-canvas-stage::after {
+    opacity: 1;
+}
+
+body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop,
+body:has(.fb-canvas) .flb--default-modal + .flb--modal-backdrop.show {
+    background-color: transparent;
+    opacity: 1;
+}
+
+/* ── Split view (C2): two windows over one map ───────────────────────────
+   Layout::Canvas::Split. The stage stays whole, its map behind everything; the
+   page's window (Layout::Window) takes --fb-split-ratio of the content area and
+   a second app instance's page is the window on the right, with a 10px divider
+   between them. The right window is a containing block (transform), so what its
+   page fixes to the screen (sheets, toolbars) stays inside it. */
+.fb-canvas.is-split {
+    --fb-split-top: var(--fb-inset-top);
+    --fb-split-left: var(--fb-inset-left);
+    --fb-split-right: var(--fb-inset-right);
+    --fb-split-bottom: var(--fb-inset-bottom);
+    --fb-split-gap: 10px;
+    --fb-split-main: calc((100% - var(--fb-split-left) - var(--fb-split-right) - var(--fb-split-gap)) * var(--fb-split-ratio, 0.6));
+}
+
+.fb-canvas.is-split-maximized {
+    --fb-split-main: calc(100% - var(--fb-split-left) - var(--fb-split-right));
+}
+
+/* The page's window, measured in the content area: its zone gives way to the split. */
+.fb-canvas.is-split .fb-window.is-framed {
+    top: 0;
+    left: 0;
+    width: calc((100% - var(--fb-split-gap)) * var(--fb-split-ratio, 0.6));
+    height: 100%;
+}
+
+.fb-canvas.is-split-maximized .fb-window.is-framed {
+    width: 100%;
+}
+
+.fb-canvas.is-split > .fb-split-pane {
+    position: absolute;
+    top: var(--fb-split-top);
+    bottom: var(--fb-split-bottom);
+    left: calc(var(--fb-split-left) + var(--fb-split-main) + var(--fb-split-gap));
+    right: var(--fb-split-right);
+    z-index: var(--fb-z-content);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 14px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-pane);
+    transform: translateZ(0);
+    animation: fb-split-pane-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The split's window slides in from its side (C2). */
+@keyframes fb-split-pane-in {
+    from {
+        opacity: 0;
+        translate: 24px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-canvas.is-split > .fb-split-pane {
+        animation: none;
+    }
+}
+
+.fb-canvas.is-split.is-main-focused .fb-window.is-framed,
+.fb-canvas.is-split > .fb-split-pane.is-focused {
+    border-color: var(--fb-accent);
+    box-shadow:
+        0 0 0 3px var(--fb-focus-ring-soft),
+        var(--fb-shadow-pane);
+}
+
+.fb-canvas.is-split-maximized > .fb-split-pane,
+.fb-canvas.is-split-maximized > .fb-split-separator {
+    visibility: hidden;
+}
+
+/* Closing one window of a split (220ms, SPLIT_CLOSE_MS): the other grows into
+   its place. The right window closing slides out as the page's window widens;
+   the page's window closing fades (window.css `is-closing`) as the right window
+   widens to the whole area, where it stays until the page's window has its page. */
+.fb-canvas.is-split-closing-split > .fb-split-separator,
+.fb-canvas.is-split-closing-main > .fb-split-separator {
+    visibility: hidden;
+}
+
+.fb-canvas.is-split.is-split-closing-split .fb-window.is-framed {
+    width: 100%;
+    transition:
+        width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 160ms ease,
+        scale 160ms ease;
+}
+
+.fb-canvas.is-split-closing-split > .fb-split-pane {
+    opacity: 0;
+    translate: 24px 0;
+    pointer-events: none;
+    transition:
+        opacity 180ms ease-in,
+        translate 180ms ease-in;
+}
+
+.fb-canvas.is-split-closing-main > .fb-split-pane {
+    left: var(--fb-split-left);
+    transition: left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-canvas.is-split.is-split-closing-split .fb-window.is-framed,
+    .fb-canvas.is-split-closing-split > .fb-split-pane,
+    .fb-canvas.is-split-closing-main > .fb-split-pane {
+        transition: none;
+    }
+}
+
+.fb-split-separator {
+    position: absolute;
+    top: var(--fb-split-top);
+    bottom: var(--fb-split-bottom);
+    left: calc(var(--fb-split-left) + var(--fb-split-main));
+    z-index: var(--fb-z-content);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--fb-split-gap);
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.fb-split-separator-grip {
+    width: 4px;
+    height: 56px;
+    border-radius: 2px;
+    background-color: var(--fb-split-grip);
+}
+
+.fb-split-separator:hover .fb-split-separator-grip,
+.fb-split-separator.is-dragging .fb-split-separator-grip,
+.fb-split-separator:focus-visible .fb-split-separator-grip {
+    background-color: var(--fb-accent);
+}
+
+.fb-split-separator:focus-visible {
+    outline: none;
+}
+
+/* The pane's page: a second app instance rendering its own canvas, without
+   chrome. A containing block, so what the page fixes to the screen (its
+   sheets) stays in the right window. */
+/* A pane instance renders into a root of its own, which moves between splits (utils/split-pane). */
+.fb-split-pane-root {
+    display: contents;
+}
+
+/* A kept pane moving to its new page still shows its last one: hidden until the new one draws. */
+.fb-split-pane-root.is-pending {
+    visibility: hidden;
+}
+
+.fb-split-pane-body {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    transform: translateZ(0);
+}
+
+/* Sheets keep the window's 8px gutter in the right window too, as in the main
+   one: the page fills the pane, its sheets float in it. */
+.fb-split-pane-body .fb-sheet {
+    top: calc(var(--fb-inset-top) + 8px);
+    bottom: 8px;
+    max-width: calc(100% - 16px - var(--fb-sheet-offset));
+}
+
+.fb-split-pane-body .fb-sheet.is-right {
+    right: calc(8px + var(--fb-sheet-offset));
+}
+
+.fb-split-pane-body .fb-sheet.is-left {
+    left: calc(8px + var(--fb-sheet-offset));
+}
+
+/* A record popped out (D), beside its list or into a window of its own, is
+   that window's content: its sheet fills the window, flat, over the list it
+   belongs to. */
+.fb-split-pane.is-record .fb-sheet,
+.fb-window.is-record .fb-sheet {
+    top: var(--fb-inset-top);
+    right: var(--fb-inset-right);
+    bottom: var(--fb-inset-bottom);
+    left: var(--fb-inset-left);
+    width: auto;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+}
+
+.fb-split-pane.is-record .fb-sheet.is-left,
+.fb-window.is-record .fb-sheet.is-left {
+    right: var(--fb-inset-right);
+}
+
+.fb-split-pane.is-record .fb-sheet-resize,
+.fb-window.is-record .fb-sheet-resize {
+    display: none;
+}
+
+/* The right window's page fills it, without insets; a page with a view switch keeps a row for it. */
+.fb-split-pane-body .fb-canvas[data-console-layout='pane'] {
+    --fb-inset-top: 0px;
+    --fb-inset-left: 0px;
+    --fb-inset-right: 0px;
+    --fb-inset-bottom: 0px;
+
+    position: absolute;
+    inset: 0;
+    background-color: transparent;
+}
+
+.fb-split-pane-body .fb-canvas[data-console-layout='pane']:has(> .fb-canvas-center-slot:not(:empty)) {
+    --fb-inset-top: 52px;
+}
+
+/* A map page in the right window: its map is the one behind the windows, so it says so instead. */
+.fb-split-pane-map-note {
+    position: absolute;
+    inset: 40px 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.fb-split-pane-map-note > strong {
+    color: var(--fb-text);
+    font-size: 14px;
+}
+
+/* A pane's page on its way: its skeleton fills the body, under the 40px header. */
+.fb-split-pane-skeleton {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    padding: 12px;
+    overflow: hidden;
+    background-color: var(--fb-surface);
+    pointer-events: none;
+}
+
+/* A table page is full bleed in a window, and so is its skeleton. */
+.fb-split-pane-skeleton:has(> .ui-skeleton-window-table) {
+    padding: 0;
+}
+
+.fb-split-pane:has(.fb-split-pane-body [data-window-claim]) .fb-split-pane-map-note,
+.fb-split-pane:has(.fb-split-pane-skeleton) .fb-split-pane-map-note,
+.fb-split-pane:has(.fb-split-pane-error) .fb-split-pane-map-note {
+    display: none;
+}
+
+.fb-split-pane-error {
+    padding: 12px 14px;
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+/* The 40px header of a split pane: colour dot, title, state, then its buttons. */
+.fb-pane-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+    background: var(--fb-subtle);
+    color: var(--fb-text);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.fb-pane-header-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background-color: var(--fb-accent);
+}
+
+.fb-pane-header-title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.fb-pane-header-subtitle {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-pane-header-spacer {
+    flex: 1;
+}
+
+.fb-pane-header-button {
+    flex: none;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-pane-header-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.fb-pane-header-button:hover,
+.fb-pane-header-icon:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+/* The chrome layer spans the canvas but never swallows a click meant for the
+   map or content below; only the chrome pieces themselves take the pointer. */
+.fb-canvas-chrome {
+    position: absolute;
+    inset: 0;
+    z-index: var(--fb-z-chrome);
+    pointer-events: none;
+}
+
+.fb-canvas-chrome > * {
+    pointer-events: auto;
+}
+
+/* Centred chrome in the top row (a page's view switch, C2): filled by
+   Layout::Canvas::CenterSlot, above the content, level with the bars. */
+.fb-canvas-center-slot {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.fb-canvas-center-slot > * {
+    pointer-events: auto;
+}
+
+/* The slot is the positioned element: what is portalled into it flows in its row,
+   so a view switch lines up with the context bar and top bar (top 12, 44 high). */
+.fb-canvas-center-slot .fb-view-switch {
+    position: static;
+    transform: none;
+}
+
+/* Too narrow for one row (Layout::Canvas measures it): the centred item drops to a
+   row of its own under the bars, and everything below the top row moves down. */
+.fb-canvas.has-stacked-center {
+    --fb-inset-top: 116px;
+}
+
+.fb-canvas.has-stacked-center .fb-canvas-center-slot {
+    top: 64px;
+}
+
+/* On a narrow canvas it sits where the bars' menus and cards open: they cover it. */
+.fb-canvas:has(> .fb-canvas-chrome .fb-chrome-popover) > .fb-canvas-center-slot {
+    z-index: var(--fb-z-content);
+}
+
+.fb-canvas-dot-grid {
+    position: absolute;
+    inset: 0;
+    background-color: var(--fb-canvas-bg);
+    background-image: radial-gradient(var(--fb-canvas-dot) var(--fb-canvas-dot-size), transparent var(--fb-canvas-dot-size));
+    background-size: var(--fb-canvas-grid) var(--fb-canvas-grid);
+}
+
+/* Layout::Canvas::BackdropHost. Every mounted backdrop keeps its slot; only the
+   active one is visible. Hidden slots are `inert` and invisible but stay laid
+   out at full size, so a map kept alive does not lose its dimensions. */
+.fb-canvas-backdrop-host {
+    position: absolute;
+    inset: 0;
+}
+
+.fb-canvas-backdrop-slot {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+}
+
+.fb-canvas-backdrop-slot.is-active {
+    visibility: visible;
+}
+
+/* Over a live backdrop, the content layer's empty area passes the pointer to
+   the map; the cards and sheets inside it still take it. A page wrapper that
+   spans the whole content area can opt out with `fb-canvas-passthrough`. */
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content {
+    pointer-events: none;
+}
+
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > *,
+.fb-canvas-passthrough > * {
+    pointer-events: auto;
+}
+
+.fb-canvas-stage:has(> .fb-canvas-backdrop .fb-canvas-backdrop-slot.is-active) > .fb-canvas-content > .fb-canvas-passthrough,
+.fb-canvas-passthrough {
+    pointer-events: none;
+}
+
+/* ── Tables on the canvas (C2_Table, CmpTable) ───────────────────────────
+   A 34px header row in small uppercase, 40px rows of 13px text. Scoped to the
+   canvas so the classic layout's tables keep their density. */
+
+/* Sticky cells carry z-indexes up to 15; keep them inside the table so a sheet
+   opened over it (B2 over C2_Table) stays on top. */
+.fb-canvas .next-table-wrapper {
+    isolation: isolate;
+}
+
+.fb-canvas .next-table-wrapper > table > thead > tr > th {
+    height: 34px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.fb-canvas .next-table-wrapper > table > tbody > tr > td {
+    height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Colours only: `body` outranks next.css's `body[data-theme='dark'] .next-table-wrapper …`,
+   and sizes stay at the rules above so row density can still change them. */
+body .fb-canvas .next-table-wrapper > table > thead > tr > th {
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+body .fb-canvas .next-table-wrapper > table > tbody > tr > td {
+    color: var(--fb-text);
+}
+
+/* The pager floats as chrome in the bottom row, where the taskbar sits (CmpShell). */
+.fb-canvas .next-table-wrapper .floating-pagination {
+    right: 12px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: var(--fb-radius-chrome);
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-canvas .next-table-wrapper .floating-pagination .fleetbase-pagination-meta-info-content {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+/* A card's header on the canvas (C2_Table): 52px, the title 16px bold. */
+.fb-canvas .next-view-section-subheader {
+    height: 52px;
+    min-height: 52px;
+    padding: 0 14px 0 18px;
+}
+
+/* next.css sizes the header as a flex item (`flex: 0 0 57px`), which wins over the height above. */
+.fb-canvas:not(.is-settings-page) .next-view-section-subheader {
+    flex-basis: 52px;
+}
+
+.fb-canvas .next-view-section-subheader-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* The title and what sits beside it (a saved-views menu, F5) are 10px apart. */
+.fb-canvas .next-view-section-subheader-left-inner-wrapper {
+    gap: 10px;
+}
+
+/* ── Boards on the canvas (J1_Kanban) ────────────────────────────────────
+   Columns float on the canvas as glass panels 12px apart, each headed by a
+   48px bar with its colour as a 3px top rule (`--fb-column-color`); cards are
+   compact 12px-radius tiles. The board fills the content area. */
+.fb-canvas .kanban-board {
+    height: 100% !important;
+    background: transparent;
+}
+
+.fb-canvas .kanban-board .kanban-columns-container {
+    gap: 12px;
+    padding: 0;
+    overflow-y: hidden;
+}
+
+.fb-canvas .kanban-board .kanban-column {
+    flex: 1 0 264px;
+    align-self: stretch;
+    min-width: 264px;
+    max-width: none;
+    height: 100% !important;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-chrome);
+    box-shadow: var(--fb-shadow-chrome);
+    backdrop-filter: blur(14px);
+}
+
+.fb-canvas .kanban-board .kanban-column-header {
+    flex: none;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 48px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    box-shadow: inset 0 3px 0 var(--fb-column-color, var(--fb-accent));
+}
+
+.fb-canvas .kanban-board .kanban-column-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fb-canvas .kanban-board .kanban-column-count {
+    padding: 2px 7px;
+    border-radius: 99px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.fb-canvas .kanban-board .kanban-column-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+.fb-canvas .kanban-board .kanban-column-body > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0;
+}
+
+.fb-canvas .kanban-board .kanban-card {
+    flex: none;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+}
+
+.fb-canvas .kanban-board .kanban-card:hover {
+    border-color: color-mix(in srgb, var(--fb-accent) 55%, var(--fb-border));
+    box-shadow: none;
+}
+
+.fb-canvas .kanban-board .kanban-column-footer {
+    border-top: 0;
+    padding: 0 10px 10px;
+}
+
+.fb-canvas .kanban-board .kanban-add-card-button {
+    border-width: 1px;
+    border-radius: 12px;
+    font-size: 12.5px;
+}
+
+/* ── The guide beside the window (📖) ───────────────────────────────────
+   Layout::Canvas::DocsWindow takes the split's right place: the page's window
+   keeps 62% of the area and the guide is a window of its own beside it. */
+.fb-canvas.is-docs-beside > .fb-docs-window {
+    border-color: var(--fb-border);
+}
+
+.fb-docs-window-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.fb-docs-window-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.fb-docs-window-body > iframe {
+    display: block;
+}
+
+.fb-window-docs.is-active {
+    color: var(--fb-accent);
+}

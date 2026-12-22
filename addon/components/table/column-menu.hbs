@@ -1,0 +1,57 @@
+<BasicDropdown @horizontalPosition="auto-right" @onOpen={{this.handleOpen}} as |dd|>
+    <dd.Trigger class="next-table-column-menu-trigger" aria-label={{concat "Options for the " @column.label " column"}} title="Column options" {{did-insert this.registerTrigger}}>
+        <FaIcon @icon="ellipsis" />
+    </dd.Trigger>
+    <dd.Content class="fb-popover next-table-column-menu">
+        <div role="menu" tabindex="-1" aria-label={{concat @column.label " column"}} {{on "keydown" this.handleKeydown}}>
+            <span class="next-table-column-menu-heading">{{@column.label}}</span>
+            {{#if this.canSort}}
+                <button type="button" role="menuitem" data-command="sort-asc" {{on "click" (fn this.perform dd "sort-asc")}}>
+                    <FaIcon @icon="arrow-up" /><span>Sort ascending</span>
+                </button>
+                <button type="button" role="menuitem" data-command="sort-desc" {{on "click" (fn this.perform dd "sort-desc")}}>
+                    <FaIcon @icon="arrow-down" /><span>Sort descending</span>
+                </button>
+                <span class="next-table-column-menu-separator" role="separator"></span>
+            {{/if}}
+            {{#unless (eq this.pin "left")}}
+                <button type="button" role="menuitem" data-command="pin-left" {{on "click" (fn this.perform dd "pin-left")}}>
+                    <FaIcon @icon="thumbtack" /><span>Pin to left</span>
+                </button>
+            {{/unless}}
+            {{#unless (eq this.pin "right")}}
+                <button type="button" role="menuitem" data-command="pin-right" {{on "click" (fn this.perform dd "pin-right")}}>
+                    <FaIcon @icon="thumbtack" /><span>Pin to right</span>
+                </button>
+            {{/unless}}
+            {{#if this.pin}}
+                <button type="button" role="menuitem" data-command="unpin" {{on "click" (fn this.perform dd "unpin")}}>
+                    <FaIcon @icon="xmark" /><span>Unpin</span>
+                </button>
+            {{/if}}
+            <span class="next-table-column-menu-separator" role="separator"></span>
+            {{#if this.canResize}}
+                <button type="button" role="menuitem" data-command="fit" {{on "click" (fn this.perform dd "fit")}}>
+                    <FaIcon @icon="arrows-left-right" /><span>Fit to content</span>
+                </button>
+                <button type="button" role="menuitem" data-command="wider" {{on "click" (fn this.perform dd "wider")}}>
+                    <FaIcon @icon="plus" /><span>Wider</span>
+                </button>
+                <button type="button" role="menuitem" data-command="narrower" {{on "click" (fn this.perform dd "narrower")}}>
+                    <FaIcon @icon="minus" /><span>Narrower</span>
+                </button>
+            {{/if}}
+            {{#if this.canMove}}
+                <button type="button" role="menuitem" data-command="move-left" disabled={{this.isFirst}} {{on "click" (fn this.perform dd "move-left")}}>
+                    <FaIcon @icon="arrow-left" /><span>Move left</span>
+                </button>
+                <button type="button" role="menuitem" data-command="move-right" disabled={{this.isLast}} {{on "click" (fn this.perform dd "move-right")}}>
+                    <FaIcon @icon="arrow-right" /><span>Move right</span>
+                </button>
+            {{/if}}
+            <button type="button" role="menuitem" data-command="hide" {{on "click" (fn this.perform dd "hide")}}>
+                <FaIcon @icon="eye-slash" /><span>Hide column</span>
+            </button>
+        </div>
+    </dd.Content>
+</BasicDropdown>

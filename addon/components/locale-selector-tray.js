@@ -71,7 +71,12 @@ export default class LocaleSelectorTrayComponent extends Component {
      */
     @action changeLocale(selectedLocale) {
         this.currentLocale = selectedLocale;
-        this.intl.setLocale(selectedLocale);
+        // The console downloads a language when it is chosen; `false` means it could not.
+        this.intl.setLocale(selectedLocale)?.then?.((switched) => {
+            if (switched === false) {
+                this.currentLocale = this.intl.primaryLocale;
+            }
+        });
         // Persist to server
         this.saveUserLocale.perform(selectedLocale);
     }

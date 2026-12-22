@@ -38,6 +38,85 @@ module('Integration | Component | skeleton', function (hooks) {
         assert.dom('.ui-skeleton-identity').doesNotExist();
     });
 
+    test("a window's table: its controls and filter rows and a full-bleed table, at the window's heights", async function (assert) {
+        await render(hbs`<Skeleton::WindowTable @label="Loading vehicles" />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-table').hasAttribute('aria-busy', 'true');
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading vehicles');
+        assert.dom('.ui-skeleton-window-table-controls .is-primary').exists({ count: 1 }, 'the new button, in the accent');
+        assert.dom('.ui-skeleton-window-table-filters .is-dashed').exists({ count: 1 }, 'the filter chip');
+        assert.dom('.ui-skeleton-window-table tbody tr').exists({ count: 16 });
+        assert.dom('.ui-skeleton-window-table thead .ui-skeleton-table-check').exists('a selection column');
+
+        await render(hbs`<Skeleton::WindowTable @rows={{3}} @columns={{2}} />`);
+        assert.dom('.ui-skeleton-window-table tbody tr').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-table thead th').exists({ count: 3 }, 'two columns and the selection column');
+        assert.dom('.ui-skeleton-sr-only').hasAnyText('a default label');
+    });
+
+    test("a scheduler's timeline: the list still to plan, then lanes on an hourly track with events", async function (assert) {
+        await render(hbs`<Skeleton::WindowTimeline @label="Loading scheduler" />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-timeline').hasAttribute('aria-busy', 'true');
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading scheduler');
+        assert.dom('.ui-skeleton-window-timeline-list .ui-skeleton-window-timeline-card').exists({ count: 7 });
+        assert.dom('.ui-skeleton-window-timeline-hours > span').exists({ count: 6 }, 'six hours across');
+        assert.dom('.ui-skeleton-window-timeline-lane').exists({ count: 6 });
+        assert.dom('.ui-skeleton-window-timeline-track .is-event').exists({ count: 3 }, 'events on some lanes');
+        assert.dom('.ui-skeleton-window-timeline-track .is-event').hasAttribute('style', /left: 18%; width: 22%;/);
+    });
+
+    test('a week of lanes: seven days, a row per lane with shifts on some days, and a totals row', async function (assert) {
+        await render(hbs`<Skeleton::WindowWeek />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-week');
+        assert.dom('.ui-skeleton-sr-only').hasAnyText('a default label');
+        assert.dom('.ui-skeleton-window-week-row.is-head > span').exists({ count: 8 }, 'the lane column and seven days');
+        assert.dom('.ui-skeleton-window-week-row:not(.is-head):not(.is-foot)').exists({ count: 6 });
+        assert.dom('.ui-skeleton-window-week-row .is-shift').exists({ count: 9 });
+        assert.dom('.ui-skeleton-window-week-row.is-foot > span').exists({ count: 8 });
+    });
+
+    test('a settings page: sections of titled cards with label, sub-line and control blocks', async function (assert) {
+        await render(hbs`<Skeleton::WindowSettings />`);
+
+        assert.dom('[role="status"]').hasAttribute('data-skeleton-view', 'window-settings').hasAttribute('aria-busy', 'true').doesNotHaveClass('is-embedded');
+        assert.dom('.ui-skeleton-sr-only').hasAnyText('a default label');
+        assert.dom('.ui-skeleton-window-settings-section').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-row').exists({ count: 8 });
+        assert.dom('.ui-skeleton-window-settings-label .ui-skeleton').exists({ count: 11 }, 'a label on every row, a sub-line on three');
+        assert.dom('.ui-skeleton-window-settings-control.is-switch').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-control.is-number').exists({ count: 3 });
+        assert.dom('.ui-skeleton-window-settings-control.is-field').exists({ count: 2 });
+
+        await render(hbs`<Skeleton::WindowSettings @embedded={{true}} @label="Loading routing" @class="extra" />`);
+        assert.dom('[role="status"]').hasClass('is-embedded').hasClass('extra');
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading routing');
+    });
+
+    test('a window draws the skeleton its view names, the table by default', async function (assert) {
+        this.set('view', 'timeline');
+        await render(hbs`<Skeleton::Window @view={{this.view}} @label="Loading" />`);
+        assert.dom('[data-skeleton-view="window-timeline"]').exists();
+
+        this.set('view', 'week');
+        assert.dom('[data-skeleton-view="window-week"]').exists();
+
+        this.set('view', 'settings');
+        assert.dom('[data-skeleton-view="window-settings"]').exists();
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading');
+
+        this.set('view', 'table');
+        assert.dom('[data-skeleton-view="window-table"]').exists();
+
+        this.set('view', null);
+        assert.dom('[data-skeleton-view="window-table"]').exists('no view is the table');
+
+        this.set('view', 'form');
+        assert.dom('[data-skeleton-view="window-table"]').doesNotExist();
+        assert.dom('.ui-skeleton-sr-only').hasText('Loading', 'a page view');
+    });
+
     test('table defaults and caps its counts', async function (assert) {
         await render(hbs`<Skeleton::Table />`);
         assert.dom('.ui-skeleton-table tbody tr').exists({ count: 8 });

@@ -1,0 +1,28 @@
+<section class="fb-settings-section {{@class}}" ...attributes>
+    {{#if (or @title (has-block "actions"))}}
+        <header class="fb-settings-section-head">
+            {{#if @title}}
+                <h2 class="fb-settings-section-title">{{@title}}</h2>
+            {{/if}}
+            {{#if @tip}}
+                <Settings::Tip @text={{@tip}} />
+            {{/if}}
+            {{#if @badge}}
+                <span class="fb-settings-section-badge">{{@badge}}</span>
+            {{/if}}
+            {{#if (not-eq @count undefined)}}
+                <span class="fb-settings-section-count">{{@count}}</span>
+            {{/if}}
+            {{#if (has-block "actions")}}
+                <div class="fb-settings-section-actions">{{yield to="actions"}}</div>
+            {{/if}}
+        </header>
+    {{/if}}
+    {{#if @bare}}
+        {{yield}}
+    {{else}}
+        <div class="fb-settings-card">
+            {{yield}}
+        </div>
+    {{/if}}
+</section>

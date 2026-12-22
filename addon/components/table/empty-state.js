@@ -56,6 +56,10 @@ export default class TableEmptyStateComponent extends Component {
         return 'next-table-empty-state';
     }
 
+    get linkAction() {
+        return !this.hasSearchOrFilter && this.args.linkText ? this.args.linkAction : null;
+    }
+
     get actionButtonSize() {
         return this.isCompact ? 'sm' : 'md';
     }

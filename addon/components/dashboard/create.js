@@ -139,6 +139,8 @@ export default class DashboardCreateComponent extends Component {
             disableResize: !this.args.isEdit,
             resizable: { handles: 'all' },
             cellHeight: 30,
+            // On the canvas the widgets are cards 12px apart (C2_Dashboard).
+            ...(this.args.isCanvas ? { margin: 6 } : {}),
         };
     }
 

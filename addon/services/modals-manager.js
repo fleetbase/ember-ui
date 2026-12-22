@@ -6,6 +6,7 @@ import { isArray } from '@ember/array';
 import { getOwner } from '@ember/application';
 import { defer } from 'rsvp';
 import { guidFor } from '@ember/object/internals';
+import { modalZIndex } from '../utils/layers';
 
 const { assign } = Object;
 
@@ -96,7 +97,7 @@ export default class ModalsManagerService extends Service {
      */
     getModalZIndex(modalId) {
         const index = this.modals.findIndex((modal) => modal.id === modalId);
-        return index >= 0 ? 1060 + index * 10 : 1060;
+        return modalZIndex(Math.max(0, index));
     }
 
     /**
@@ -105,7 +106,7 @@ export default class ModalsManagerService extends Service {
      */
     @action show(componentToRender, options) {
         const component = componentToRender;
-        const opts = assign({}, this.defaultOptions, options, { _zIndex: 1060 + this.modals.length * 10 });
+        const opts = assign({}, this.defaultOptions, options, { _zIndex: modalZIndex(this.modals.length) });
         const modalId = guidFor({}) + '-' + Date.now(); // Generate unique ID
         const modalDefer = defer();
 

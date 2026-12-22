@@ -1,0 +1,34 @@
+{{#if this.denied}}
+    {{#in-element this.destination insertBefore=null}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <div class="fb-shortcuts-backdrop" data-test-no-access-backdrop {{on "click" this.onBackdropClick}}>
+            <section
+                class="fb-no-access"
+                role="alertdialog"
+                aria-modal="true"
+                aria-label={{this.title}}
+                tabindex="-1"
+                data-test-no-access
+                {{did-insert this.focus}}
+                {{on "keydown" this.onKeydown}}
+            >
+                <EmptyState @tone="warn" @icon="lock" @title={{this.title}}>
+                    <:description>
+                        {{#if this.roleName}}
+                            Your role
+                            <strong data-test-no-access-role>{{this.roleName}}</strong>
+                            can’t open it.
+                        {{else}}
+                            Your role can’t open it.
+                        {{/if}}
+                        Ask an admin of your organization for access.
+                    </:description>
+                    <:default>
+                        <Button @text="Go back" @onClick={{this.goBack}} data-test-no-access-back />
+                        <Button @type="primary" @text="Got it" @onClick={{this.close}} data-test-no-access-close />
+                    </:default>
+                </EmptyState>
+            </section>
+        </div>
+    {{/in-element}}
+{{/if}}

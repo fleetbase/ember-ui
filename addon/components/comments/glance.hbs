@@ -1,0 +1,19 @@
+<div class="fb-comments" data-test-comments-glance ...attributes>
+    {{#if @source.hasFailed}}
+        <Comments::LoadFailed @source={{@source}} />
+    {{else if @source.isLoaded}}
+        {{#if this.earlier}}
+            <button type="button" class="fb-comments-earlier" data-test-comments-earlier {{on "click" (or @onOpen (noop))}}><FaIcon @icon="clock-rotate-left" @size="xs" />
+                {{this.earlier}}
+                earlier</button>
+        {{/if}}
+        {{#each this.latest key="comment.id" as |row|}}
+            <Comments::Item @comment={{row.comment}} @source={{@source}} @isShort={{true}} @inReplyTo={{row.inReplyTo}} />
+        {{else}}
+            <p class="fb-comments-none">None yet. Write what your team should know.</p>
+        {{/each}}
+        <Comments::Composer @isTeamOnly={{@isTeamOnly}} @onSubmit={{@source.post}} />
+    {{else}}
+        <Comments::Loading />
+    {{/if}}
+</div>

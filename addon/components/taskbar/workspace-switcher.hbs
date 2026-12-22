@@ -1,0 +1,63 @@
+<Layout::ChromeMenu class="fb-taskbar-workspaces" @ariaLabel="Workspace: {{this.name}}" @triggerClass="fb-taskbar-workspace-trigger" {{on "click" this.onClick}} ...attributes>
+    <:trigger>
+        <span class="fb-chrome-menu-label">{{this.name}}</span>
+        <FaIcon @icon="chevron-down" @size="xs" class="fb-chrome-menu-caret" aria-hidden="true" />
+    </:trigger>
+    <:panel as |menu|>
+        {{#if this.isEditing}}
+            <form class="fb-taskbar-workspace-form" aria-label={{this.formLabel}} {{on "submit" (fn this.submit menu)}}>
+                <label class="fb-taskbar-workspace-form-label" for="{{this.id}}-name">{{this.formLabel}}</label>
+                <input
+                    id="{{this.id}}-name"
+                    class="fb-taskbar-workspace-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Name"
+                    value={{this.draft}}
+                    {{on "input" this.setDraft}}
+                    {{did-insert this.focusInput}}
+                />
+                <div class="fb-taskbar-workspace-form-actions">
+                    <button type="button" class="fb-taskbar-workspace-button" {{on "click" this.cancel}}>Cancel</button>
+                    <button type="submit" class="fb-taskbar-workspace-button is-primary" disabled={{this.draftIsEmpty}}>{{this.submitLabel}}</button>
+                </div>
+            </form>
+        {{else if (eq this.mode "delete")}}
+            <div class="fb-taskbar-workspace-form" role="alertdialog" aria-labelledby="{{this.id}}-confirm">
+                <p id="{{this.id}}-confirm" class="fb-taskbar-workspace-confirm">Delete “{{this.name}}”? Its tabs close.</p>
+                <div class="fb-taskbar-workspace-form-actions">
+                    <button type="button" class="fb-taskbar-workspace-button" {{on "click" this.cancel}}>Cancel</button>
+                    <button type="button" class="fb-taskbar-workspace-button is-danger" {{on "click" (fn this.confirmDelete menu)}}>Delete</button>
+                </div>
+            </div>
+        {{else}}
+            <div class="fb-taskbar-workspace-menu" role="menu" aria-label="Workspaces">
+                <div class="fb-taskbar-workspace-heading" aria-hidden="true">Workspaces</div>
+                <div role="group" aria-label="Switch workspace">
+                    {{#each this.workspaces as |workspace|}}
+                        <button
+                            type="button"
+                            class="fb-chrome-menu-item fb-taskbar-workspace-option"
+                            role="menuitemradio"
+                            aria-checked={{if workspace.isActive "true" "false"}}
+                            data-workspace-id={{workspace.id}}
+                            {{on "click" (fn this.switchTo menu workspace)}}
+                        >{{workspace.name}}</button>
+                    {{/each}}
+                </div>
+                <div class="fb-chrome-menu-separator" role="separator"></div>
+                <div role="group" aria-label="Manage workspaces">
+                    {{#if this.canCreate}}
+                        <button type="button" class="fb-chrome-menu-item" role="menuitem" data-action="create" {{on "click" (fn this.startMode "create")}}>New workspace…</button>
+                    {{/if}}
+                    {{#if this.canRename}}
+                        <button type="button" class="fb-chrome-menu-item" role="menuitem" data-action="rename" {{on "click" (fn this.startMode "rename")}}>Rename…</button>
+                    {{/if}}
+                    {{#if this.canDelete}}
+                        <button type="button" class="fb-chrome-menu-item is-danger" role="menuitem" data-action="delete" {{on "click" (fn this.startMode "delete")}}>Delete workspace…</button>
+                    {{/if}}
+                </div>
+            </div>
+        {{/if}}
+    </:panel>
+</Layout::ChromeMenu>

@@ -1,0 +1,6 @@
+{{#if this.isOn}}
+    <div class="fb-focus-bar fb-chrome-surface" role="status" data-test-focus-bar>
+        <span class="fb-focus-bar-text">Focus mode — dock, tabs and chat are hidden</span>
+        <button type="button" class="fb-focus-bar-exit" aria-keyshortcuts="Escape" data-test-focus-exit {{on "click" this.exit}}>Exit focus · Esc</button>
+    </div>
+{{/if}}

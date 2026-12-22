@@ -12,6 +12,16 @@ module('Integration | Component | date-time-input', function (hooks) {
         assert.dom(this.element).hasText('');
     });
 
+    test('an empty half is marked, so it shows its format muted', async function (assert) {
+        await render(hbs`<DateTimeInput />`);
+        assert.dom('[aria-label="Date Input"]').hasClass('is-empty');
+        assert.dom('[aria-label="Time Input"]').hasClass('is-empty');
+
+        await fillIn('[aria-label="Date Input"]', '2026-06-18');
+        assert.dom('[aria-label="Date Input"]').doesNotHaveClass('is-empty');
+        assert.dom('[aria-label="Time Input"]').hasClass('is-empty');
+    });
+
     test('it renders a date instance value', async function (assert) {
         this.set('value', new Date(2026, 5, 18, 18, 47));
 
@@ -172,5 +182,39 @@ module('Integration | Component | date-time-input', function (hooks) {
         await fillIn('[aria-label="Date Input"]', '');
 
         assert.dom('[aria-label="Date Input"]').hasValue('');
+    });
+
+    test('disabled, neither half can be changed', async function (assert) {
+        await render(hbs`<DateTimeInput @value="2026-06-18 18:47" @disabled={{true}} />`);
+
+        assert.dom('[aria-label="Date Input"]').isDisabled();
+        assert.dom('[aria-label="Time Input"]').isDisabled();
+    });
+
+    module('@timeZone', function () {
+        test('an instant shows on a clock in the zone, and a typed time is the instant it means there', async function (assert) {
+            const changes = [];
+            this.setProperties({ value: '2026-06-18T03:15:00Z', onChange: (instant, dateTime) => changes.push([instant.toISOString(), dateTime]) });
+
+            await render(hbs`<DateTimeInput @value={{this.value}} @timeZone="Asia/Kathmandu" @onChange={{this.onChange}} />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('2026-06-18');
+            assert.dom('[aria-label="Time Input"]').hasValue('09:00', 'Kathmandu is +05:45');
+
+            await fillIn('[aria-label="Time Input"]', '10:30');
+            assert.deepEqual(changes, [['2026-06-18T04:45:00.000Z', '2026-06-18 10:30']]);
+        });
+
+        test('a Date is an instant too; anything else is empty', async function (assert) {
+            this.set('value', new Date('2026-06-18T23:30:00Z'));
+            await render(hbs`<DateTimeInput @value={{this.value}} @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('2026-06-18');
+            assert.dom('[aria-label="Time Input"]').hasValue('19:30');
+
+            await render(hbs`<DateTimeInput @value={{42}} @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Date Input"]').hasValue('');
+
+            await render(hbs`<DateTimeInput @value="nope" @timeZone="America/New_York" />`);
+            assert.dom('[aria-label="Time Input"]').hasValue('');
+        });
     });
 });

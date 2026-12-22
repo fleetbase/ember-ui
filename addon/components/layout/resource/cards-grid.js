@@ -1,4 +1,6 @@
 import Component from '@glimmer/component';
+import { shellState } from '../../../services/shell';
+import { taskbarState } from '../../../utils/taskbar';
 
 export default class LayoutResourceCardGridComponent extends Component {
     get data() {
@@ -32,7 +34,24 @@ export default class LayoutResourceCardGridComponent extends Component {
         return colsMap[parseInt(this.columns)] || 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
     }
 
+    /**
+     * On the canvas the grid is a window page: it fills as many columns as the
+     * window's width holds (the stylesheet's auto-fill, not a column count), pages
+     * from the taskbar and scrolls inside the window.
+     */
+    get isCanvas() {
+        return shellState.isCanvas;
+    }
+
+    get paginateInTaskbar() {
+        return this.isCanvas && taskbarState.hasPagerHost && this.showPagination;
+    }
+
     get containerClass() {
+        if (this.isCanvas) {
+            return 'fb-card-grid-items';
+        }
+
         const baseClasses = `grid ${this.gridCols} ${this.gap}`;
         return this.args.containerClass ? `${baseClasses} ${this.args.containerClass}` : baseClasses;
     }

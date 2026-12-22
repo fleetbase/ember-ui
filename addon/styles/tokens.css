@@ -1,0 +1,317 @@
+/**
+ * Design tokens for the canvas layout.
+ *
+ * Every value the canvas layout needs is a CSS custom property here, so one
+ * `data-theme` attribute (on <body>, or on any element such as a
+ * `Layout::Canvas` root) switches the whole subtree between light and dark.
+ * `tailwind.config.js` maps these into utilities (`bg-surface`, `text-muted`,
+ * `rounded-chrome`, `shadow-chrome`, ...), so templates never repeat a hex.
+ *
+ * The light values also sit on `:root` so a page without `data-theme` still
+ * resolves every token. All names carry the `--fb-` prefix so they cannot
+ * collide with host or engine variables. None of the existing components read
+ * them, so importing this file changes nothing until a component uses them.
+ */
+
+:root,
+[data-theme='light'] {
+    /* Surfaces and text */
+    --fb-surface: #ffffff;
+    --fb-subtle: #f4f6f9;
+    --fb-border: #e3e8ef;
+    --fb-text: #0f172a;
+    --fb-muted: #526077;
+    --fb-accent: #2563eb;
+    --fb-accent-fg: #ffffff;
+    --fb-focus: #2563eb;
+
+    /* Floating chrome (context bar, dock, tray, taskbar) */
+    --fb-chrome: rgba(255, 255, 255, 0.92);
+    --fb-chrome-border: rgba(15, 23, 42, 0.09);
+
+    /* Status: foreground and its tinted background */
+    --fb-info: #1d4ed8;
+    --fb-info-subtle: #e8f0fe;
+    --fb-warn: #92400e;
+    --fb-warn-subtle: #fef3c7;
+    --fb-ok: #166534;
+    --fb-ok-subtle: #dcfce7;
+    --fb-critical: #b91c1c;
+    --fb-critical-subtle: #fee2e2;
+
+    /* Map backdrop */
+    --fb-map-land: #edf0f4;
+    --fb-map-water: #c9daec;
+    --fb-map-road: #ffffff;
+    --fb-map-route: #2563eb;
+
+    /* Dot-grid canvas */
+    --fb-canvas-bg: #eef1f5;
+    --fb-canvas-dot: #b8c3d1;
+    --fb-canvas-grid: 22px;
+    --fb-canvas-dot-size: 1px;
+
+    /* Taskbar: how strongly a module colour tints the active tab's fill and outline */
+    --fb-tab-tint: 9%;
+    --fb-tab-outline: 40%;
+    --fb-live: #22c55e;
+
+    /* Shadows */
+    --fb-shadow-chrome: 0 8px 24px rgba(15, 23, 42, 0.1);
+    --fb-shadow-sheet: 0 16px 40px rgba(15, 23, 42, 0.14);
+    --fb-shadow-pane: 0 10px 30px rgba(15, 23, 42, 0.12);
+    --fb-shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
+
+    /* Dialogs and toasts (B4) */
+    --fb-danger: #dc2626;
+    --fb-tone-progress: #0f766e;
+    --fb-tone-bulk: #6d28d9;
+    --fb-toast-bg: #0f172a;
+    --fb-toast-fg: #ffffff;
+    --fb-toast-border: transparent;
+    --fb-toast-ok: #4ade80;
+    --fb-toast-action: #93c5fd;
+    --fb-toast-warn: #fbbf24;
+    --fb-toast-critical-bg: #450a0a;
+    --fb-toast-critical-fg: #fecaca;
+    --fb-scrim: rgba(15, 23, 42, 0.4);
+
+    /* Sign-in shell (B5) */
+    --fb-map-park: #dcebdc;
+    --fb-map-major: #f3e3b8;
+    --fb-auth-field-border: #cbd5e1;
+    --fb-auth-field-bg: #ffffff;
+    --fb-auth-divider: #e2e8f0;
+    --fb-auth-link: #2563eb;
+    --fb-auth-link-hover: #1d4ed8;
+    --fb-auth-check: #334155;
+    --fb-auth-primary: #2563eb;
+
+    /* Split view (C2): the divider grip and the focused pane's ring */
+    --fb-split-grip: #cbd5e1;
+    --fb-focus-ring-soft: rgba(37, 99, 235, 0.2);
+    --fb-split-label: #2563eb;
+    /* Mentions in notifications and chat (G1, G2). */
+    --fb-mention: #4338ca;
+    /* An open tray button (notifications, chat): an accent tint with the accent icon */
+    --fb-tray-on: #e8f0fe;
+    --fb-tray-on-fg: #1d4ed8;
+    /* Primary buttons (New, a window's primary action): the accent, not an ink slab */
+    --fb-primary: #2563eb;
+    --fb-primary-hover: #1d4ed8;
+    --fb-primary-fg: #ffffff;
+    --fb-mention-subtle: #e0e7ff;
+    --fb-unread-row: rgba(37, 99, 235, 0.06);
+
+    /* Pinned table columns (F6): the shadow on the edge of each pinned block */
+    --fb-sticky-shadow-left: 8px 0 14px -6px rgba(15, 23, 42, 0.18);
+    --fb-sticky-shadow-right: -8px 0 14px -6px rgba(15, 23, 42, 0.18);
+
+    /* Module colours (dock, crumbs, tabs) for modules that declare none, and the
+       foreground on a module-coloured fill */
+    --fb-mod-fleet-ops: #2563eb;
+    --fb-mod-storefront: #0284c7;
+    --fb-mod-ledger: #16a34a;
+    --fb-mod-pallet: #d97706;
+    --fb-mod-iam: #475569;
+    --fb-mod-developers: #7c3aed;
+    --fb-mod-extensions: #0d9488;
+    --fb-module-on: #ffffff;
+
+    /* Badge tones: text, tint and dot/icon colour for each status family a
+       Badge can take (components/badge.css). ok/warn/critical/info reuse the
+       status tokens above for text and tint; the rest are extra hues so
+       statuses keep telling apart. Text is >= 4.5:1 on its tint. */
+    --fb-neutral: #374151;
+    --fb-neutral-subtle: #f1f3f6;
+    --fb-neutral-dot: #9ca3af;
+    --fb-ok-dot: #22c55e;
+    --fb-warn-dot: #f59e0b;
+    --fb-critical-dot: #ef4444;
+    --fb-info-dot: #3b82f6;
+    --fb-hue-emerald: #065f46;
+    --fb-hue-emerald-subtle: #d1fae5;
+    --fb-hue-emerald-dot: #10b981;
+    --fb-hue-sky: #075985;
+    --fb-hue-sky-subtle: #e0f2fe;
+    --fb-hue-sky-dot: #0ea5e9;
+    --fb-hue-cyan: #155e75;
+    --fb-hue-cyan-subtle: #cffafe;
+    --fb-hue-cyan-dot: #06b6d4;
+    --fb-hue-indigo: #3730a3;
+    --fb-hue-indigo-subtle: #e0e7ff;
+    --fb-hue-indigo-dot: #6366f1;
+    --fb-hue-violet: #5b21b6;
+    --fb-hue-violet-subtle: #ede9fe;
+    --fb-hue-violet-dot: #8b5cf6;
+    --fb-hue-orange: #9a3412;
+    --fb-hue-orange-subtle: #ffedd5;
+    --fb-hue-orange-dot: #f97316;
+    --fb-hue-slate: #334155;
+    --fb-hue-slate-subtle: #e2e8f0;
+    --fb-hue-slate-dot: #64748b;
+}
+
+[data-theme='dark'] {
+    --fb-surface: #0f1726;
+    --fb-subtle: #182235;
+    --fb-border: #2a3852;
+    --fb-text: #e7ecf4;
+    --fb-muted: #9aa7bd;
+    --fb-accent: #3b82f6;
+    --fb-accent-fg: #ffffff;
+    --fb-focus: #60a5fa;
+
+    --fb-chrome: rgba(15, 23, 38, 0.9);
+    --fb-chrome-border: rgba(148, 163, 184, 0.22);
+
+    --fb-info: #bfdbfe;
+    --fb-info-subtle: #172b4d;
+    --fb-warn: #fde68a;
+    --fb-warn-subtle: #422006;
+    --fb-ok: #bbf7d0;
+    --fb-ok-subtle: #052e16;
+    --fb-critical: #fecaca;
+    --fb-critical-subtle: #450a0a;
+
+    --fb-map-land: #1b2333;
+    --fb-map-water: #13233a;
+    --fb-map-road: #2b3750;
+    --fb-map-route: #60a5fa;
+
+    --fb-canvas-bg: #0b1220;
+    --fb-canvas-dot: #26344f;
+
+    --fb-tab-tint: 18%;
+    --fb-tab-outline: 50%;
+    --fb-live: #22c55e;
+
+    --fb-shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --fb-shadow-sheet: 0 18px 44px rgba(0, 0, 0, 0.5);
+    --fb-shadow-pane: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --fb-shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+    --fb-danger: #ef4444;
+    --fb-tone-progress: #5eead4;
+    --fb-tone-bulk: #c4b5fd;
+    --fb-toast-bg: #1e293b;
+    --fb-toast-fg: #f1f5f9;
+    --fb-toast-border: #334155;
+    --fb-toast-ok: #4ade80;
+    --fb-toast-action: #93c5fd;
+    --fb-toast-warn: #fbbf24;
+    --fb-toast-critical-bg: #450a0a;
+    --fb-toast-critical-fg: #fecaca;
+    --fb-scrim: rgba(2, 6, 15, 0.6);
+
+    --fb-map-park: #1c2e28;
+    --fb-map-major: #4a4231;
+    --fb-auth-field-border: #2a3852;
+    --fb-auth-field-bg: rgba(255, 255, 255, 0.04);
+    --fb-auth-divider: #24314a;
+    --fb-auth-link: #93c5fd;
+    --fb-auth-link-hover: #bfdbfe;
+    --fb-auth-check: #c5cfdf;
+    --fb-auth-primary: #2563eb;
+
+    --fb-split-grip: #3a4a68;
+    --fb-focus-ring-soft: rgba(59, 130, 246, 0.25);
+    --fb-split-label: #93c5fd;
+    --fb-mention: #c7d2fe;
+    --fb-tray-on: #2563eb;
+    --fb-tray-on-fg: #ffffff;
+    --fb-primary: #2563eb;
+    --fb-primary-hover: #1d4ed8;
+    --fb-primary-fg: #ffffff;
+    --fb-mention-subtle: #1e1b4b;
+    --fb-unread-row: rgba(59, 130, 246, 0.07);
+
+    --fb-sticky-shadow-left: 8px 0 14px -6px rgba(0, 0, 0, 0.6);
+    --fb-sticky-shadow-right: -8px 0 14px -6px rgba(0, 0, 0, 0.6);
+
+    --fb-mod-fleet-ops: #3b82f6;
+    --fb-mod-storefront: #38bdf8;
+    --fb-mod-ledger: #4ade80;
+    --fb-mod-pallet: #fbbf24;
+    --fb-mod-iam: #cbd5e1;
+    --fb-mod-developers: #c4b5fd;
+    --fb-mod-extensions: #2dd4bf;
+    --fb-module-on: #0b1220;
+
+    --fb-neutral: #e5e7eb;
+    --fb-neutral-subtle: #1f2937;
+    --fb-neutral-dot: #9ca3af;
+    --fb-ok-dot: #4ade80;
+    --fb-warn-dot: #fbbf24;
+    --fb-critical-dot: #f87171;
+    --fb-info-dot: #60a5fa;
+    --fb-hue-emerald: #a7f3d0;
+    --fb-hue-emerald-subtle: #022c22;
+    --fb-hue-emerald-dot: #34d399;
+    --fb-hue-sky: #bae6fd;
+    --fb-hue-sky-subtle: #082f49;
+    --fb-hue-sky-dot: #38bdf8;
+    --fb-hue-cyan: #a5f3fc;
+    --fb-hue-cyan-subtle: #083344;
+    --fb-hue-cyan-dot: #22d3ee;
+    --fb-hue-indigo: #c7d2fe;
+    --fb-hue-indigo-subtle: #1e1b4b;
+    --fb-hue-indigo-dot: #818cf8;
+    --fb-hue-violet: #ddd6fe;
+    --fb-hue-violet-subtle: #2e1065;
+    --fb-hue-violet-dot: #a78bfa;
+    --fb-hue-orange: #fed7aa;
+    --fb-hue-orange-subtle: #431407;
+    --fb-hue-orange-dot: #fb923c;
+    --fb-hue-slate: #e2e8f0;
+    --fb-hue-slate-subtle: #1e293b;
+    --fb-hue-slate-dot: #94a3b8;
+}
+
+/* Theme-independent: geometry is the same in both themes. */
+:root {
+    /* Radius */
+    --fb-radius-control: 8px;
+    --fb-radius-card: 12px;
+    --fb-radius-chrome: 14px;
+    --fb-radius-dock: 18px;
+
+    /* Content insets: where the content layer sits inside the floating chrome */
+    --fb-inset-left: 72px;
+    --fb-inset-top: 64px;
+    --fb-inset-bottom: 80px;
+    --fb-inset-right: 12px;
+
+    /* Taskbar */
+    --fb-taskbar-bottom: 14px;
+    --fb-taskbar-height: 52px;
+
+    /*
+     * Layers (B4), back to front: canvas, content, chrome (the canvas chrome
+     * layer), sheets, floating chrome (dock, taskbar), popovers and flyouts,
+     * modals, toasts.
+     *
+     * The first five stack inside `Layout::Canvas`, which isolates its own
+     * stacking context, so small numbers are enough there. Popovers, modals and
+     * toasts render at the end of <body> and must clear the classic layout too
+     * (its header and sidebar sit between 600 and 950), so they keep the values
+     * those layers already used. `ModalsManager` stacks each further modal
+     * `--fb-z-modal-step` above the last.
+     *
+     * `--fb-z-modal-popover` is for dropdowns opened from inside a modal (a
+     * select in a form): ember-basic-dropdown renders every dropdown at the end
+     * of <body>, so they keep clearing every modal. Popovers of the page itself
+     * use `--fb-z-popover`, below the modal scrim.
+     */
+    --fb-z-canvas: 0;
+    --fb-z-content: 1;
+    --fb-z-chrome: 2;
+    --fb-z-sheet: 10;
+    --fb-z-floating: 20;
+    --fb-z-overlay: 800;
+    --fb-z-popover: 1000;
+    --fb-z-modal: 1060;
+    --fb-z-modal-step: 10;
+    --fb-z-modal-popover: 9999;
+    --fb-z-toast: 10000;
+}

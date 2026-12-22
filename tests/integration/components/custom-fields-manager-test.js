@@ -1,6 +1,7 @@
+import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, settled, findAll } from '@ember/test-helpers';
+import { render, click, settled, find, findAll } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 
@@ -11,30 +12,43 @@ function subjectFixture(model, overrides = {}) {
 }
 
 // A stand-in for an Ember Data record: enough of set/save/destroyRecord for the manager.
+// A record's attributes are tracked, so a change re-renders what reads it.
+class RecordFixture {
+    @tracked meta;
+
+    set(key, value) {
+        this[key] = value;
+    }
+
+    save() {
+        this.saved = (this.saved ?? 0) + 1;
+        return Promise.resolve(this);
+    }
+
+    destroyRecord() {
+        this.destroyed = true;
+        return Promise.resolve(this);
+    }
+}
+
 function recordFixture(attrs = {}) {
-    return {
-        ...attrs,
-        set(key, value) {
-            this[key] = value;
-        },
-        save() {
-            this.saved = (this.saved ?? 0) + 1;
-            return Promise.resolve(this);
-        },
-        destroyRecord() {
-            this.destroyed = true;
-            return Promise.resolve(this);
-        },
-    };
+    return Object.assign(new RecordFixture(), attrs);
 }
 
-function buttonWithIcon(scope, iconName) {
-    return findAll(`${scope} button`).find((button) => button.querySelector(`[data-icon="${iconName}"]`));
+const RECORD = (model) => `[data-test-cf-record="${model}"]`;
+const GROUP = (name) => `[data-test-cf-group="${name}"]`;
+const FIELD = (label) => `[data-test-cf-field="${label}"]`;
+const CELL = (label) => `[data-test-cf-preview-cell="${label}"]`;
+
+function recordNames() {
+    return findAll('[data-test-cf-record]').map((button) => button.querySelector('.fb-cf-record-name').textContent.trim());
 }
 
-function buttonWithText(text) {
-    return findAll('button').find((button) => button.textContent.trim().includes(text));
+function columnsOption(groupName, size) {
+    return findAll(`${GROUP(groupName)} .fb-settings-section-actions [role="radio"]`).find((option) => option.textContent.trim() === String(size));
 }
+
+const MODAL = { startLoading() {}, done() {}, stopLoading() {} };
 
 module('Integration | Component | custom-fields-manager', function (hooks) {
     setupRenderingTest(hooks);
@@ -145,11 +159,17 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
     const TEMPLATE = hbs`<CustomFieldsManager @subjects={{this.subjects}} @title={{this.title}} />`;
 
     module('rendering', function () {
-        test('it renders a default title and a tab per subject', async function (assert) {
+        test('it lists the record types under a default title, the first one current', async function (assert) {
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Custom Fields Manager');
-            assert.strictEqual(findAll('.subject-custom-fields').length, 2, 'one panel per subject');
+            assert.dom('nav.fb-cf-records').hasAttribute('aria-label', 'Records');
+            assert.dom('.fb-cf-records .fb-cf-pane-title').hasText('Records');
+            assert.deepEqual(recordNames(), ['order', 'driver'], 'one button per subject');
+            assert.dom(RECORD('order')).hasClass('is-active').hasAttribute('aria-current', 'true');
+            assert.dom(RECORD('driver')).doesNotHaveClass('is-active').doesNotHaveAttribute('aria-current');
+            assert.dom('.fb-cf-record-count').doesNotExist('no count before any fields are loaded');
+            assert.dom('[data-test-cf-add-group]').exists();
+            assert.dom('.fb-cf-preview-for').hasText('New order');
         });
 
         test('the title can be overridden', async function (assert) {
@@ -157,7 +177,8 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Order metadata');
+            assert.dom('nav.fb-cf-records').hasAttribute('aria-label', 'Order metadata');
+            assert.dom('.fb-cf-records .fb-cf-pane-title').hasText('Order metadata');
         });
 
         test('with no subjects it renders nothing to manage', async function (assert) {
@@ -165,15 +186,28 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
             await render(TEMPLATE);
 
-            assert.strictEqual(findAll('.subject-custom-fields').length, 0);
+            assert.dom('[data-test-cf-record]').doesNotExist();
+            assert.dom('[data-test-cf-add-group]').doesNotExist();
+            assert.dom('.fb-settings-hero').doesNotExist();
+            assert.dom('.fb-cf-preview-for').doesNotExist();
+            assert.dom('.fb-cf-preview-body').hasText('The form shows here as you add fields.');
             assert.deepEqual(registry.loads, [], 'nothing is loaded');
         });
 
         test('a subject with no groups explains what to do', async function (assert) {
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('No custom field groups');
-            assert.dom(this.element).containsText('Add your first field group to start adding custom fields for orders', 'the subject label is pluralised');
+            assert.dom('.fb-settings-hero').containsText('No custom field groups');
+            assert.dom('.fb-settings-hero').containsText('Add your first field group to start adding custom fields for orders', 'the subject label is pluralised');
+            assert.dom('.fb-cf-preview-body').hasText('The form shows here as you add fields.');
+        });
+
+        test('a subject without a label previews an unnamed form', async function (assert) {
+            this.set('subjects', [{ model: 'order', type: 'order-type' }]);
+
+            await render(TEMPLATE);
+
+            assert.dom('.fb-cf-preview-for').hasText('New');
         });
 
         test('the first subject is loaded as soon as the manager renders', async function (assert) {
@@ -212,78 +246,181 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
                     name: 'Delivery details',
                     meta: { grid_size: 2 },
                     customFields: [
-                        { id: 'cf_1', label: 'Gate code', type: 'text' },
-                        { id: 'cf_2', label: 'Fragile', type: 'boolean' },
+                        recordFixture({ id: 'cf_1', label: 'Gate code', type: 'input', required: true, meta: { colSpan: 2 } }),
+                        recordFixture({ id: 'cf_2', label: 'Fragile', type: 'radio-button', meta: null }),
                     ],
                 }),
             ];
         });
 
-        test('each group and its fields are rendered', async function (assert) {
+        test('each group is a section with its fields as rows, and the record counts them', async function (assert) {
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Delivery details');
+            assert.dom(GROUP('Delivery details')).hasClass('fb-settings-section');
+            assert.dom(`${GROUP('Delivery details')} .fb-settings-section-title`).hasText('Delivery details');
+            assert.dom(`${GROUP('Delivery details')} .fb-settings-section-count`).hasText('2');
             assert.deepEqual(
                 findAll('.custom-field-custom-field-type-pill').map((node) => node.textContent.trim()),
-                ['text', 'boolean']
+                ['input', 'radio-button']
             );
-            assert.dom(this.element).containsText('Gate code');
+            assert.dom(`${FIELD('Gate code')} .fb-cf-field-label`).containsText('Gate code');
+            assert.dom(`${FIELD('Gate code')} .fb-cf-required`).hasText('*');
+            assert.dom(`${FIELD('Fragile')} .fb-cf-required`).doesNotExist();
+            assert.dom(`${FIELD('Gate code')} .fb-cf-field-icon [data-icon="font"]`).exists('the type’s icon');
+            assert.dom(`${FIELD('Fragile')} .fb-cf-field-icon [data-icon="circle-dot"]`).exists();
+            assert.dom(FIELD('Gate code')).doesNotHaveClass('is-pending');
+            assert.dom(`${RECORD('order')} .fb-cf-record-count`).hasText('2');
+            assert.dom('.fb-settings-hero').doesNotExist();
         });
 
-        test('the grid size button reflects the stored size', async function (assert) {
+        test('the width chip shows each field’s span, a full row by name', async function (assert) {
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Grid Size : 2');
+            assert.dom(`${FIELD('Gate code')} [data-test-cf-width]`).hasText('Full row', 'two of two columns');
+            assert.dom(`${FIELD('Fragile')} [data-test-cf-width]`).hasText('1 col');
         });
 
-        test('a group with no stored grid size defaults to one', async function (assert) {
+        test('the columns choice reflects the stored size', async function (assert) {
+            await render(TEMPLATE);
+
+            assert.dom(`${GROUP('Delivery details')} [role="radiogroup"]`).hasAttribute('aria-label', 'Columns');
+            assert.dom(columnsOption('Delivery details', 2)).hasAttribute('aria-checked', 'true');
+            assert.dom(columnsOption('Delivery details', 1)).hasAttribute('aria-checked', 'false');
+        });
+
+        test('a group with no stored grid size defaults to one column', async function (assert) {
             loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [] })];
 
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Grid Size : 1');
+            assert.dom(columnsOption('Delivery details', 1)).hasAttribute('aria-checked', 'true');
+            assert.dom(`${GROUP('Delivery details')} .fb-settings-section-count`).hasText('0');
+            assert.dom(`${GROUP('Delivery details')} .fb-settings-empty`).hasText('No fields in this group yet.');
+            assert.dom('.fb-cf-preview-group').doesNotExist('a group with no fields is left out of the preview');
         });
 
-        test('choosing a grid size stores it on the group and saves', async function (assert) {
+        test('choosing a column count stores it on the group and saves', async function (assert) {
             await render(TEMPLATE);
-            await click('.ember-basic-dropdown-trigger');
-            await click(findAll('.next-dd-item')[2]);
+            await click(columnsOption('Delivery details', 3));
 
             const group = loadedGroups[0];
             assert.strictEqual(group.meta.grid_size, 3);
             assert.strictEqual(group.saved, 1, 'the change is persisted');
+            assert.dom(columnsOption('Delivery details', 3)).hasAttribute('aria-checked', 'true', 'the choice and the layout follow at once');
         });
 
         test('a group with no meta object gets one before the size is stored', async function (assert) {
             loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [], meta: null })];
 
             await render(TEMPLATE);
-            await click('.ember-basic-dropdown-trigger');
-            await click(findAll('.next-dd-item')[1]);
+            await click(columnsOption('Delivery details', 2));
 
             assert.deepEqual(loadedGroups[0].meta, { grid_size: 2 });
         });
 
-        test('a failed grid size save is reported', async function (assert) {
+        test('a failed column count save is reported', async function (assert) {
             loadedGroups[0].save = () => Promise.reject(new Error('save failed'));
 
             await render(TEMPLATE);
-            await click('.ember-basic-dropdown-trigger');
-            await click(findAll('.next-dd-item')[0]);
+            await click(columnsOption('Delivery details', 1));
 
             assert.strictEqual(notifications.serverErrors.length, 1);
         });
 
+        test('the width chip widens a field by a column, back to one from a full row, and saves', async function (assert) {
+            loadedGroups[0].meta.grid_size = 3;
+            const [gateCode, fragile] = loadedGroups[0].customFields;
+
+            await render(TEMPLATE);
+            assert.dom(`${FIELD('Gate code')} [data-test-cf-width]`).hasText('2 col');
+
+            await click(`${FIELD('Gate code')} [data-test-cf-width]`);
+            assert.deepEqual(gateCode.meta, { colSpan: 3 });
+            assert.strictEqual(gateCode.saved, 1);
+            assert.dom(`${FIELD('Gate code')} [data-test-cf-width]`).hasText('Full row');
+            assert.dom(FIELD('Gate code')).hasClass('is-selected', 'the field is outlined');
+            assert.dom(CELL('Gate code')).hasClass('is-selected');
+
+            await click(`${FIELD('Gate code')} [data-test-cf-width]`);
+            assert.deepEqual(gateCode.meta, { colSpan: 1 }, 'round to one column');
+
+            await click(`${FIELD('Fragile')} [data-test-cf-width]`);
+            assert.deepEqual(fragile.meta, { colSpan: 2 }, 'a field with no meta object gets one');
+            assert.dom(FIELD('Fragile')).hasClass('is-selected');
+            assert.dom(FIELD('Gate code')).doesNotHaveClass('is-selected');
+        });
+
+        test('the width chip keeps the field’s other meta', async function (assert) {
+            const [gateCode] = loadedGroups[0].customFields;
+            gateCode.meta = { colSpan: 1, modelName: 'driver' };
+
+            await render(TEMPLATE);
+            await click(`${FIELD('Gate code')} [data-test-cf-width]`);
+
+            assert.deepEqual(gateCode.meta, { colSpan: 2, modelName: 'driver' });
+        });
+
+        test('a failed width save is reported', async function (assert) {
+            loadedGroups[0].customFields[0].save = () => Promise.reject(new Error('save failed'));
+
+            await render(TEMPLATE);
+            await click(`${FIELD('Gate code')} [data-test-cf-width]`);
+
+            assert.strictEqual(notifications.serverErrors.length, 1);
+        });
+
+        test('clicking a field outlines it in the list and the preview', async function (assert) {
+            await render(TEMPLATE);
+            assert.dom('.is-selected.fb-cf-field').doesNotExist();
+
+            assert.dom(`${FIELD('Fragile')} [data-test-cf-select-field]`).hasAttribute('aria-pressed', 'false');
+
+            await click(`${FIELD('Fragile')} [data-test-cf-select-field]`);
+
+            assert.dom(FIELD('Fragile')).hasClass('is-selected');
+            assert.dom(`${FIELD('Fragile')} [data-test-cf-select-field]`).hasAttribute('aria-pressed', 'true');
+            assert.dom(CELL('Fragile')).hasClass('is-selected');
+            assert.dom(CELL('Gate code')).doesNotHaveClass('is-selected');
+        });
+
+        test('the preview draws each group’s form: its columns, each field’s span and a stand-in control', async function (assert) {
+            loadedGroups[0].meta.grid_size = 3;
+            loadedGroups[0].customFields.push(
+                recordFixture({ id: 'cf_3', label: 'Due', type: 'date-picker' }),
+                recordFixture({ id: 'cf_4', label: 'Size', type: 'select' }),
+                recordFixture({ id: 'cf_5', label: 'Photo', type: 'file-upload' }),
+                recordFixture({ id: 'cf_6', label: 'Signed', type: 'signature-pad' })
+            );
+
+            await render(TEMPLATE);
+
+            assert.dom('.fb-cf-preview-group').hasText('Delivery details');
+            assert.strictEqual(find('.fb-cf-preview-grid').style.getPropertyValue('--fb-cf-columns'), '3');
+            assert.strictEqual(find(CELL('Gate code')).style.getPropertyValue('--fb-cf-span'), '2');
+            assert.strictEqual(find(CELL('Fragile')).style.getPropertyValue('--fb-cf-span'), '1');
+            assert.dom(`${CELL('Gate code')} .fb-cf-preview-label`).hasText('Gate code *');
+            assert.dom(`${CELL('Fragile')} .fb-cf-preview-label`).hasText('Fragile');
+            assert
+                .dom(`${CELL('Gate code')} .fb-cf-preview-control`)
+                .hasClass('is-text')
+                .hasText('');
+            assert.dom(`${CELL('Fragile')} .fb-cf-preview-control.is-choice .fb-cf-preview-radio`).exists({ count: 2 });
+            assert.dom(`${CELL('Due')} .fb-cf-preview-control.is-date`).hasText('dd/mm/yyyy');
+            assert.dom(`${CELL('Size')} .fb-cf-preview-control.is-select`).hasText('Choose');
+            assert.dom(`${CELL('Photo')} .fb-cf-preview-control.is-file`).hasText('Upload');
+            assert.dom(`${CELL('Signed')} .fb-cf-preview-control.is-signature`).hasText('');
+        });
+
         test('editing a custom field opens it in the registry panel', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithIcon('.grid', 'pencil'));
+            await click(`${FIELD('Gate code')} [data-test-cf-edit-field]`);
 
             assert.deepEqual(registry.edited, [loadedGroups[0].customFields[0]]);
         });
 
-        test('creating a custom field adds it to the group and opens it', async function (assert) {
+        test('creating a custom field adds it to the group, pending, and opens it', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithText('Create new custom field'));
+            await click(`${GROUP('Delivery details')} [data-test-cf-add-field]`);
 
             const created = store.created.find((entry) => entry.modelName === 'custom-field');
             assert.ok(created, 'a custom-field record is created');
@@ -294,13 +431,16 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
             assert.strictEqual(loadedGroups[0].customFields.length, 3, 'it joins the group');
             assert.deepEqual(registry.edited, [created.record], 'and is opened for editing');
+            assert.dom(FIELD('Untitled Field')).hasClass('is-pending', 'unsaved, it has no id');
+            assert.dom(`${FIELD('Untitled Field')} .fb-cf-field-icon [data-icon="square"]`).exists('no type yet');
         });
 
         test('a group with no field list still accepts a new field', async function (assert) {
             loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: undefined })];
 
             await render(TEMPLATE);
-            await click(buttonWithText('Create new custom field'));
+            assert.dom(`${GROUP('Delivery details')} .fb-settings-section-count`).hasText('0');
+            await click(`${GROUP('Delivery details')} [data-test-cf-add-field]`);
 
             assert.strictEqual(loadedGroups[0].customFields.length, 1);
         });
@@ -309,7 +449,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
     module('creating a group', function () {
         test('it opens a form modal seeded with a new category record', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithText('New field group'));
+            await click('[data-test-cf-add-group]');
 
             assert.strictEqual(modals.shown.length, 1);
             const { name, options } = modals.shown[0];
@@ -323,9 +463,18 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             assert.strictEqual(options.customFieldGroup, created.record);
         });
 
+        test('it creates the group for the record type chosen', async function (assert) {
+            await render(TEMPLATE);
+            await click(RECORD('driver'));
+            await click('[data-test-cf-add-group]');
+
+            const created = store.created.find((entry) => entry.modelName === 'category');
+            assert.strictEqual(created.attrs.for, 'driver_custom_field_group');
+        });
+
         test('confirming with a name saves the group and shows it', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithText('New field group'));
+            await click('[data-test-cf-add-group]');
 
             const { options } = modals.shown[0];
             options.customFieldGroup.name = 'Delivery details';
@@ -350,12 +499,12 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             assert.strictEqual(options.customFieldGroup.saved, 1, 'the group is saved');
             assert.strictEqual(modal.started, 1, 'the modal shows progress while saving');
             assert.strictEqual(modal.finished, 1, 'and closes on success');
-            assert.dom(this.element).containsText('Delivery details', 'and appears in the list');
+            assert.dom(GROUP('Delivery details')).exists('and appears in the list');
         });
 
         test('confirming without a name does nothing', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithText('New field group'));
+            await click('[data-test-cf-add-group]');
 
             const { options } = modals.shown[0];
             let started = 0;
@@ -367,7 +516,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
         test('a failed save is reported and the modal is released', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithText('New field group'));
+            await click('[data-test-cf-add-group]');
 
             const { options } = modals.shown[0];
             options.customFieldGroup.name = 'Delivery details';
@@ -383,12 +532,12 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
     module('deleting', function (hooks) {
         hooks.beforeEach(function () {
-            loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [{ id: 'cf_1', label: 'Gate code', type: 'text' }] })];
+            loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [recordFixture({ id: 'cf_1', label: 'Gate code', type: 'input' })] })];
         });
 
         test('deleting a group asks for confirmation first', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithIcon('.flex.flex-row.items-center.space-x-2', 'trash'));
+            await click(`${GROUP('Delivery details')} [data-test-cf-delete-group]`);
 
             assert.strictEqual(modals.confirmed.length, 1);
             assert.strictEqual(modals.confirmed[0].title, 'Delete this field group?');
@@ -397,10 +546,10 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
         test('confirming a group deletion destroys it and reloads', async function (assert) {
             await render(TEMPLATE);
-            await click(buttonWithIcon('.flex.flex-row.items-center.space-x-2', 'trash'));
+            await click(`${GROUP('Delivery details')} [data-test-cf-delete-group]`);
 
             const loadsBefore = registry.loads.length;
-            await modals.confirmed[0].confirm({ startLoading() {}, done() {}, stopLoading() {} });
+            await modals.confirmed[0].confirm(MODAL);
 
             assert.true(loadedGroups[0].destroyed);
             assert.true(registry.loads.length > loadsBefore, 'the subject is reloaded');
@@ -410,7 +559,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             loadedGroups[0].destroyRecord = () => Promise.reject(new Error('nope'));
 
             await render(TEMPLATE);
-            await click(buttonWithIcon('.flex.flex-row.items-center.space-x-2', 'trash'));
+            await click(`${GROUP('Delivery details')} [data-test-cf-delete-group]`);
 
             let stopped = 0;
             await modals.confirmed[0].confirm({ startLoading() {}, done() {}, stopLoading: () => stopped++ });
@@ -420,27 +569,24 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
         });
 
         test('deleting a custom field asks for confirmation and then destroys it', async function (assert) {
-            const customField = recordFixture({ id: 'cf_1', label: 'Gate code', type: 'text' });
-            loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [customField] })];
+            const customField = loadedGroups[0].customFields[0];
 
             await render(TEMPLATE);
-            await click(buttonWithIcon('.grid', 'trash'));
+            await click(`${FIELD('Gate code')} [data-test-cf-delete-field]`);
 
             assert.strictEqual(modals.confirmed.length, 1);
             assert.strictEqual(modals.confirmed[0].title, 'Delete this custom field?');
 
-            await modals.confirmed[0].confirm({ startLoading() {}, done() {}, stopLoading() {} });
+            await modals.confirmed[0].confirm(MODAL);
 
             assert.true(customField.destroyed);
         });
 
         test('a failed custom field deletion is reported', async function (assert) {
-            const customField = recordFixture({ id: 'cf_1', label: 'Gate code', type: 'text' });
-            customField.destroyRecord = () => Promise.reject(new Error('nope'));
-            loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [customField] })];
+            loadedGroups[0].customFields[0].destroyRecord = () => Promise.reject(new Error('nope'));
 
             await render(TEMPLATE);
-            await click(buttonWithIcon('.grid', 'trash'));
+            await click(`${FIELD('Gate code')} [data-test-cf-delete-field]`);
 
             let stopped = 0;
             await modals.confirmed[0].confirm({ startLoading() {}, done() {}, stopLoading: () => stopped++ });
@@ -450,22 +596,30 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
         });
     });
 
-    test('switching tabs loads that subject', async function (assert) {
+    test('choosing another record type shows and loads it, clearing the outlined field', async function (assert) {
+        loadedGroups = [recordFixture({ id: 'grp_1', name: 'Delivery details', customFields: [recordFixture({ id: 'cf_1', label: 'Gate code', type: 'input' })] })];
+
         await render(TEMPLATE);
+        await click(`${FIELD('Gate code')} [data-test-cf-select-field]`);
         assert.strictEqual(registry.loads.length, 1, 'only the first subject is loaded initially');
 
-        const driverTab = findAll('.ui-tab, [role="tab"]').find((tab) => tab.textContent.trim().includes('driver'));
-        assert.ok(driverTab, 'the second subject has a tab');
-
-        await click(driverTab);
+        loadedGroups = [];
+        await click(RECORD('driver'));
 
         assert.strictEqual(registry.loads.length, 2, 'the newly selected subject is loaded');
         assert.strictEqual(registry.loads[1].options.loadOptions.groupedFor, 'driver_custom_field_group');
+        assert.dom(RECORD('driver')).hasClass('is-active').hasAttribute('aria-current', 'true');
+        assert.dom(RECORD('order')).doesNotHaveClass('is-active');
+        assert.dom('.fb-cf-preview-for').hasText('New driver');
+        assert.dom('.fb-settings-hero').containsText('drivers');
+
+        await click(RECORD('order'));
+        assert.dom(FIELD('Gate code')).doesNotHaveClass('is-selected', 'the outline was cleared');
     });
 
     // Only the first subject is fetched on insert; the rest are re-attached from whatever the
     // registry already holds, so navigating away and back does not refetch them.
-    module('restoring the other tabs from the registry cache', function () {
+    module('restoring the other records from the registry cache', function () {
         function cacheReturning(context, value) {
             const service = context.owner.lookup('service:customFieldsRegistry');
             const asked = [];
@@ -480,7 +634,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
         test('a cached subject is restored without a second fetch', async function (assert) {
             const asked = cacheReturning(this, {
-                customFieldGroups: [recordFixture({ id: 'grp_cached', name: 'Cached driver details', customFields: [{ id: 'cf_9', label: 'Licence', type: 'text' }] })],
+                customFieldGroups: [recordFixture({ id: 'grp_cached', name: 'Cached driver details', customFields: [{ id: 'cf_9', label: 'Licence', type: 'input' }] })],
             });
 
             await render(TEMPLATE);
@@ -488,7 +642,11 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             assert.strictEqual(asked.length, 1, 'only the subjects after the first are asked about');
             assert.strictEqual(asked[0].options.loadOptions.groupedFor, 'driver_custom_field_group');
             assert.strictEqual(registry.loads.length, 1, 'the cached subject is not fetched again');
-            assert.dom(this.element).containsText('Cached driver details', 'the cached groups are attached to the tab');
+            assert.dom(`${RECORD('driver')} .fb-cf-record-count`).hasText('1', 'the cached fields are counted');
+
+            await click(RECORD('driver'));
+            assert.strictEqual(registry.loads.length, 1, 'selecting it fetches nothing');
+            assert.dom(GROUP('Cached driver details')).exists('the cached groups are attached to the subject');
         });
 
         test('a cache entry holding no groups leaves the subject alone', async function (assert) {
@@ -497,7 +655,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             await render(TEMPLATE);
 
             assert.strictEqual(registry.loads.length, 1, 'nothing else is fetched');
-            assert.notOk(this.element.textContent.includes('Cached'), 'and nothing is attached');
+            assert.dom(`${RECORD('driver')} .fb-cf-record-count`).doesNotExist('and nothing is attached');
         });
 
         test('a company that will not load stops the restore before any lookup', async function (assert) {
@@ -509,7 +667,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             await render(TEMPLATE);
 
             assert.deepEqual(asked, [], 'no subject is asked about');
-            assert.dom(this.element).containsText('Custom Fields Manager', 'and the manager still renders');
+            assert.deepEqual(recordNames(), ['order', 'driver'], 'and the manager still renders');
         });
 
         test('a cache lookup that throws does not stop the manager rendering', async function (assert) {
@@ -519,61 +677,42 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
             await render(TEMPLATE);
 
-            assert.dom(this.element).containsText('Custom Fields Manager', 'the failure is swallowed per subject');
-            assert.strictEqual(findAll('.subject-custom-fields').length, 2, 'both tabs still render');
+            assert.deepEqual(recordNames(), ['order', 'driver'], 'the failure is swallowed per subject');
         });
     });
 
-    test('switching to a tab that is already loaded does not refetch it', async function (assert) {
-        this.owner.lookup('service:customFieldsRegistry').forSubject = () => ({
-            customFieldGroups: [recordFixture({ id: 'grp_cached', name: 'Cached driver details', customFields: [] })],
-        });
-
-        await render(TEMPLATE);
-        assert.strictEqual(registry.loads.length, 1, 'the cache covered the second subject');
-
-        const driverTab = findAll('.ui-tab, [role="tab"]').find((tab) => tab.textContent.trim().includes('driver'));
-        await click(driverTab);
-
-        assert.strictEqual(registry.loads.length, 1, 'selecting it fetches nothing');
-    });
-
-    // The tab guard used to read `subject.groups.length`, which cannot tell "never fetched" apart
+    // The guard used to read `subject.groups.length`, which cannot tell "never fetched" apart
     // from "fetched, and this subject has no field groups" — so an empty subject was refetched on
-    // every single tab selection.
+    // every single selection.
     module('a subject with no field groups', function () {
-        function tabFor(label) {
-            return findAll('.ui-tab, [role="tab"]').find((tab) => tab.textContent.trim().includes(label));
-        }
-
-        test('it is fetched once, however often its tab is selected', async function (assert) {
+        test('it is fetched once, however often it is chosen', async function (assert) {
             loadedGroups = [];
 
             await render(TEMPLATE);
             assert.strictEqual(registry.loads.length, 1, 'the first subject is loaded on insert');
 
-            await click(tabFor('driver'));
+            await click(RECORD('driver'));
             assert.strictEqual(registry.loads.length, 2, 'the second subject is fetched the first time');
 
-            await click(tabFor('order'));
-            await click(tabFor('driver'));
-            await click(tabFor('order'));
-            await click(tabFor('driver'));
+            await click(RECORD('order'));
+            await click(RECORD('driver'));
+            await click(RECORD('order'));
+            await click(RECORD('driver'));
 
             assert.strictEqual(registry.loads.length, 2, 'and never again, despite having no groups to show for it');
         });
 
-        test('a failed fetch is retried the next time the tab is selected', async function (assert) {
+        test('a failed fetch is retried the next time it is chosen', async function (assert) {
             await render(TEMPLATE);
 
             loadShouldFail = true;
-            await click(tabFor('driver'));
+            await click(RECORD('driver'));
             assert.strictEqual(registry.loads.length, 2, 'the fetch was attempted');
             assert.strictEqual(notifications.serverErrors.length, 1, 'and reported');
 
             loadShouldFail = false;
-            await click(tabFor('order'));
-            await click(tabFor('driver'));
+            await click(RECORD('order'));
+            await click(RECORD('driver'));
 
             assert.strictEqual(registry.loads.length, 3, 'a subject that failed to load is not treated as loaded');
         });
@@ -582,9 +721,11 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
     test('it renders without a subjects argument at all', async function (assert) {
         await render(hbs`<CustomFieldsManager />`);
 
-        assert.dom(this.element).containsText('Custom Fields Manager');
+        assert.dom('nav.fb-cf-records .fb-cf-pane-title').hasText('Records');
+        assert.dom('[data-test-cf-record]').doesNotExist();
         assert.deepEqual(registry.loads, []);
     });
+
     // Argument shapes and group shapes the happy-path fixtures never produce.
     module('unusual inputs', function () {
         test('an explicitly null @subjects is treated as none', async function (assert) {
@@ -593,7 +734,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
 
             await render(hbs`<CustomFieldsManager @subjects={{this.subjects}} />`);
 
-            assert.dom(this.element).containsText('Custom Fields Manager', 'it renders rather than throwing');
+            assert.dom('nav.fb-cf-records').exists('it renders rather than throwing');
             assert.deepEqual(registry.loads, [], 'and loads nothing');
         });
 
@@ -610,17 +751,17 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             };
 
             await render(TEMPLATE);
-            await click(buttonWithText('New field group'));
+            await click('[data-test-cf-add-group]');
 
             assert.strictEqual(store.created.length, 1, 'the group record is created');
 
             // The group is only attached to the subject once the modal is confirmed and saved.
             const { customFieldGroup, confirm } = modals.shown.at(-1).options;
             customFieldGroup.name = 'Logistics';
-            await confirm({ startLoading() {}, done() {}, stopLoading() {} });
+            await confirm(MODAL);
             await settled();
 
-            assert.dom(this.element).containsText('Logistics', 'the new group is attached despite no groups having loaded');
+            assert.dom(GROUP('Logistics')).exists('the new group is attached despite no groups having loaded');
 
             releaseLoad();
             await settled();
@@ -632,12 +773,7 @@ module('Integration | Component | custom-fields-manager', function (hooks) {
             loadedGroups = [{ id: 'grp_plain', name: 'Plain group', customFields: [] }];
 
             await render(TEMPLATE);
-
-            // "New field" would also match the group button's "New field group".
-            const addField = buttonWithText('Create new custom field');
-            assert.ok(addField, 'the group offers a way to add a field');
-
-            await click(addField);
+            await click(`${GROUP('Plain group')} [data-test-cf-add-field]`);
 
             const group = loadedGroups[0];
             assert.strictEqual(group.customFields.length, 1, 'the field was appended by assignment');

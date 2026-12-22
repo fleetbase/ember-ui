@@ -1,0 +1,532 @@
+/**
+ * Sheet: the canvas shell's floating record card (B2, B3).
+ *
+ * A sheet is fixed to the content area's insets on its side. Sheets behind the
+ * top one in a stack are pushed in by `--fb-sheet-offset` (one spine width per
+ * level), so their left (or right) strip shows as a clickable spine.
+ * Layering: sheets sit in the content layer, so floating chrome stays above them.
+ */
+
+.fb-sheet {
+    --fb-sheet-width: 440px;
+    --fb-sheet-offset: 0px;
+    --fb-sheet-spine: 28px;
+
+    position: fixed;
+    top: var(--fb-inset-top);
+    bottom: var(--fb-inset-bottom);
+    z-index: var(--fb-z-sheet);
+    display: flex;
+    width: var(--fb-sheet-width);
+    max-width: calc(100% - var(--fb-inset-left) - var(--fb-inset-right) - var(--fb-sheet-offset));
+    overflow: hidden;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 18px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sheet);
+    color: var(--fb-text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    animation: fb-sheet-in 160ms ease-out;
+}
+
+.fb-sheet.is-right {
+    right: calc(var(--fb-inset-right) + var(--fb-sheet-offset));
+}
+
+.fb-sheet.is-left {
+    left: calc(var(--fb-inset-left) + var(--fb-sheet-offset));
+}
+
+.fb-sheet:focus {
+    outline: none;
+}
+
+.fb-sheet:focus-visible,
+.fb-sheet :focus-visible {
+    outline: 2px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.fb-sheet.is-top {
+    z-index: calc(var(--fb-z-sheet) + 4);
+}
+
+.fb-sheet.is-spine[data-depth='1'] {
+    z-index: calc(var(--fb-z-sheet) + 3);
+}
+
+.fb-sheet.is-spine[data-depth='2'] {
+    z-index: calc(var(--fb-z-sheet) + 2);
+}
+
+.fb-sheet.is-spine[data-depth='3'] {
+    z-index: calc(var(--fb-z-sheet) + 1);
+}
+
+.fb-sheet.is-hidden {
+    visibility: hidden;
+}
+
+.fb-sheet-panel {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.fb-sheet.is-spine .fb-sheet-panel {
+    opacity: 0.6;
+}
+
+.fb-sheet-spine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    width: var(--fb-sheet-spine);
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px 0 0;
+    border: 0;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fb-sheet.is-right .fb-sheet-spine {
+    left: 0;
+}
+
+.fb-sheet.is-left .fb-sheet-spine {
+    right: 0;
+}
+
+.fb-sheet-spine:hover {
+    color: var(--fb-text);
+}
+
+.fb-sheet-spine-label {
+    overflow: hidden;
+    max-height: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+}
+
+/* The page's header row and the sheet's own controls share the header's top line,
+   whatever the row holds (an avatar, a title over a subtitle, badges): every
+   action and ↗ ▁ × sit level with the first line, not the middle of a tall header. */
+.fb-sheet-header {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 56px;
+    padding: 16px 12px 14px 18px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+/* Header buttons (B2): 32px controls with the chrome radius and 13px labels. */
+.fb-sheet-header .btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+/* B2: the title, its tile and the actions sit on the header's top line. */
+.fb-sheet-header .resource-panel-header-actions {
+    align-self: flex-start;
+    align-items: center;
+}
+
+/* An icon-only action is a control like ↗ ▁ ×: no hairline, muted until hovered. */
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> .btn-icon-wrapper:only-child),
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> svg:only-child) {
+    width: 32px;
+    padding: 0;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--fb-muted);
+}
+
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> .btn-icon-wrapper:only-child):hover:not(:disabled),
+body[data-theme] .fb-sheet-header .btn.btn-default:has(> svg:only-child):hover:not(:disabled) {
+    border-color: transparent;
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-sheet-header .btn-primary {
+    font-weight: 600;
+}
+
+.fb-sheet-header .btn .btn-icon-wrapper,
+.fb-sheet-header .btn svg {
+    font-size: 12px;
+}
+
+.fb-sheet-header-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.fb-sheet-title {
+    margin: 0;
+    /* One line as tall as the controls, so a plain title sits level with them. */
+    line-height: 32px;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-sheet-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+}
+
+.fb-sheet-control {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-header .next-content-overlay-panel-cancel-button {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-header .next-content-overlay-panel-cancel-button:hover,
+.fb-sheet-control:hover {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.fb-sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.fb-sheet-footer {
+    flex: none;
+    padding: 10px 18px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.fb-sheet-resize {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 56px;
+    margin-top: -28px;
+    border-radius: 4px;
+    background-color: var(--fb-border);
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.fb-sheet.is-right .fb-sheet-resize {
+    left: 2px;
+}
+
+.fb-sheet.is-left .fb-sheet-resize {
+    right: 2px;
+}
+
+.fb-sheet-resize:hover,
+.fb-sheet-resize:focus-visible {
+    background-color: var(--fb-accent);
+}
+
+/*
+ * Sheet content on the canvas (B2): the classic tabs, content panels and field
+ * rows take the shell's tokens and type scale (13px rows, 16px section titles,
+ * solid hairlines) instead of the gray-900 / dashed classic look.
+ */
+.fb-canvas .fb-sheet .tab-navigation {
+    --tab-bg-primary: transparent;
+    --tab-bg-secondary: transparent;
+    --tab-border-color: var(--fb-border);
+    --tab-text-primary: var(--fb-text);
+    --tab-text-secondary: var(--fb-muted);
+    --tab-text-hover: var(--fb-text);
+    --tab-active-indicator: var(--fb-accent);
+    --tab-hover-bg: var(--fb-subtle);
+    --tab-active-bg: color-mix(in srgb, var(--fb-accent) 20%, transparent);
+    --tab-active-text: var(--fb-info);
+}
+
+/* The section rail fills the sheet body under the header (B2); the content beside it scrolls. */
+.fb-canvas .fb-sheet .resource-panel-sheet-body:has(> .tab-navigation[data-orientation='vertical']) {
+    height: 100%;
+}
+
+.fb-canvas .fb-sheet .resource-panel-sheet-body > .tab-navigation[data-orientation='vertical'] {
+    height: 100%;
+}
+
+.fb-canvas .fb-sheet .tab-item {
+    font-size: 13px;
+}
+
+.fb-canvas
+    .fb-sheet
+    .next-content-panel-wrapper
+    .next-content-panel-container
+    .next-content-panel
+    > .next-content-panel-header
+    .next-content-panel-header-left
+    > .next-content-panel-title-container
+    .panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.fb-canvas .fb-sheet .field-info-container {
+    font-size: 13px;
+}
+
+.fb-canvas .fb-sheet .field-info-container > .field-name {
+    color: var(--fb-muted);
+    letter-spacing: 0.05em;
+}
+
+.fb-canvas .fb-sheet .field-info-container > .field-value {
+    color: var(--fb-text);
+}
+
+.fb-canvas .fb-sheet .field-info-container.field-vertical-container.dashed-bottom {
+    border-bottom: 1px solid var(--fb-border);
+}
+
+@keyframes fb-sheet-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fb-sheet {
+        animation: none;
+    }
+}
+
+/* A create or edit panel's default header (Overlay::Header) in a sheet: one
+   line under the B2 rules, the title on the left and its actions on the right,
+   with the sheet header's own rule below instead of the overlay's. */
+body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-left {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header .next-content-overlay-panel-title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-right {
+    display: flex;
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-right > * {
+    margin: 0;
+}
+
+/* A record panel's own ↗ ▁ × replace the × its header draws. */
+.resource-panel-sheet .fb-sheet-header-main .next-content-overlay-panel-cancel-button {
+    display: none;
+}
+
+/* B3 stack bar: the top sheet of a stack names the sheets under it. */
+.fb-sheet-stackbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+}
+
+.fb-sheet-stackbar-button {
+    display: inline-flex;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: pointer;
+}
+
+.fb-sheet-stackbar-button:first-child {
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-button:hover {
+    background-color: var(--fb-raised, var(--fb-surface));
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-crumbs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.fb-sheet-stackbar-crumbs strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.fb-sheet-stackbar-crumb {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-muted);
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.fb-sheet-stackbar-crumb:hover {
+    color: var(--fb-text);
+}
+
+.fb-sheet-stackbar-separator {
+    flex: none;
+    color: var(--fb-muted);
+    opacity: 0.6;
+}
+
+.fb-sheet-stackbar-count {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-size: 11px;
+}
+
+/* Layout::OverlaySheet: a page's own form or record panel as a sheet. The header row holds
+   the page's identity (title over a meta line) and its buttons beside the sheet's controls. */
+.fb-overlay-sheet-header {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fb-overlay-sheet-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* 8px between actions, as a record panel's header actions space theirs. */
+.fb-overlay-sheet-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.fb-overlay-sheet-body {
+    min-height: 100%;
+}
+
+/* The footer block is always passed; with nothing in it the sheet has no footer row. */
+.fb-overlay-sheet .fb-sheet-footer:not(:has(*)) {
+    display: none;
+}
+
+.fb-overlay-sheet-classic-footer {
+    padding: 12px 16px;
+}
+
+/* A plain heading for an OverlaySheet: the title with an optional badge, over a meta line. */
+.fb-overlay-sheet-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fb-overlay-sheet-meta {
+    margin-top: 2px;
+    color: var(--fb-muted);
+    font-size: 12px;
+}

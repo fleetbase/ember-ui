@@ -1,47 +1,154 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}} as |options|>
-    <div class="modal-body-container">
-        <InputGroup>
-            <div class="space-x-4 flex">
-                <button
-                    type="button"
-                    class="outline-none flex-1 rounded-lg bg-white dark:bg-gray-900 border-2 px-4 py-2 flex items-center justify-center
-                        {{if (eq @options.action 'join') 'border-blue-500' 'border-transparent'}}"
-                    {{on "click" (fn (or @options.changeAction (noop)) "join")}}
-                >
-                    <div class="mr-2.5">
-                        <FaIcon @icon="handshake" @size="xl" class="text-blue-500" />
-                    </div>
-                    <div>
-                        <span class="text-gray-900 dark:text-gray-100 text-lg">Join an Organization</span>
-                    </div>
+<Modal
+    class="flb--default-modal fb-add-org {{if (and (eq this.step 'create') this.hasDetails) 'is-wide'}}"
+    @modalIsOpened={{@modalIsOpened}}
+    @options={{@options}}
+    @zIndex={{@options._zIndex}}
+    @onClose={{this.close}}
+    @position={{@options.position}}
+    data-add-org={{this.step}}
+    as |modal|
+>
+    <modal.header @onClose={{modal.close}}>
+        <div class="fb-add-org-heading">
+            {{#unless (eq this.step "choose")}}
+                <button type="button" class="fb-add-org-back" aria-label="Back" disabled={{this.isBusy}} {{on "click" this.back}}><FaIcon @icon="chevron-left" @size="sm" aria-hidden="true" /></button>
+            {{/unless}}
+            <Modal::Header::Title>{{this.title}}</Modal::Header::Title>
+        </div>
+    </modal.header>
+    {{#if (eq this.step "choose")}}
+        <modal.body>
+            <div class="modal-body-container fb-add-org-body is-last">
+                {{#if this.organizations.invitations.length}}
+                    <div class="fb-add-org-label">Waiting for you</div>
+                    {{#each this.organizations.invitations key="id" as |invitation|}}
+                        <Layout::OrgInvitation @invitation={{invitation}} @isBusy={{this.isBusy}} @onJoin={{perform this.join}} @onDecline={{perform this.decline}} class="is-boxed" />
+                    {{/each}}
+                {{/if}}
+                <button type="button" class="fb-add-org-option" disabled={{this.isBusy}} data-add-org-option="create" {{on "click" (fn this.go "create")}}>
+                    <FaIcon @icon="plus" @size="sm" @fixedWidth={{true}} aria-hidden="true" />
+                    <span class="fb-add-org-option-text"><strong>Create a new one</strong><span>Its own orders, team and settings</span></span>
+                    <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
                 </button>
-                <button
-                    type="button"
-                    class="outline-none flex-1 rounded-lg bg-white dark:bg-gray-900 border-2 px-4 py-2 flex items-center justify-center
-                        {{if (eq @options.action 'create') 'border-blue-500' 'border-transparent'}}"
-                    {{on "click" (fn (or @options.changeAction (noop)) "create")}}
-                >
-                    <div class="mr-2.5">
-                        <FaIcon @icon="building" @size="xl" class="text-blue-500" />
-                    </div>
-                    <div>
-                        <span class="text-gray-900 dark:text-gray-100 text-lg">Create new Organization</span>
-                    </div>
+                <button type="button" class="fb-add-org-option" disabled={{this.isBusy}} data-add-org-option="code" {{on "click" (fn this.go "code")}}>
+                    <FaIcon @icon="envelope" @size="sm" @fixedWidth={{true}} aria-hidden="true" />
+                    <span class="fb-add-org-option-text"><strong>Join with a code</strong><span>From an invitation email</span></span>
+                    <FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" />
                 </button>
             </div>
-        </InputGroup>
-
-        {{#if (eq @options.action "join")}}
-            <InputGroup @name="Organization ID" @value={{@options.next}} @helpText="Enter the ID of the organization you wish to join." />
-        {{else}}
-            <InputGroup @name="Organization name" @value={{@options.name}} />
-            <InputGroup @name="Organization description" @value={{@options.description}} />
-            <InputGroup @name="Organization phone number">
-                <PhoneInput @value={{@options.phone}} @onInput={{fn (mut @options.phone)}} class="form-input w-full" />
-            </InputGroup>
-            <InputGroup @name="Organization currency">
-                <CurrencySelect @currency={{@options.currency}} @onCurrencyChange={{fn (mut @options.currency)}} @triggerClass="w-full form-select" />
-            </InputGroup>
-        {{/if}}
-    </div>
-</Modal::Default>
+        </modal.body>
+    {{else if (eq this.step "code")}}
+        <form aria-label="Join with a code" {{on "submit" (perform this.find)}}>
+            <modal.body>
+                <div class="modal-body-container fb-add-org-body">
+                    <label class="fb-add-org-field">
+                        <span class="fb-add-org-label">Invitation code</span>
+                        <input
+                            type="text"
+                            class="form-input w-full {{if this.error 'is-invalid'}}"
+                            value={{this.code}}
+                            placeholder="AL7-Q2K"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            aria-invalid={{if this.error "true"}}
+                            {{on "input" (fn this.updateField "code")}}
+                            {{did-insert this.focus}}
+                        />
+                        {{#if this.error}}
+                            <span class="fb-add-org-error" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" aria-hidden="true" />{{this.error}}</span>
+                            <span class="fb-add-org-hint">Ask the person who invited you to send a new one.</span>
+                        {{else}}
+                            <span class="fb-add-org-hint">From the invitation email. Not case sensitive.</span>
+                        {{/if}}
+                    </label>
+                </div>
+            </modal.body>
+            <modal.footer>
+                <Button @text="Cancel" @onClick={{modal.close}} @disabled={{this.isBusy}} />
+                <Button @buttonType="submit" @type="primary" @text="Continue" @isLoading={{this.find.isRunning}} />
+            </modal.footer>
+        </form>
+    {{else if (eq this.step "confirm")}}
+        <modal.body>
+            <div class="modal-body-container fb-add-org-body">
+                <div class="fb-add-org-who">
+                    <Layout::OrgTile @name={{this.invitation.organization.name}} @isLarge={{true}} />
+                    <span class="fb-add-org-option-text">
+                        <strong>{{this.invitation.organization.name}}</strong>
+                        {{#if this.invitation.invited_by}}<span>{{this.invitation.invited_by}} invited you</span>{{/if}}
+                    </span>
+                    {{#if this.invitation.role}}<span class="fb-chip is-info">{{this.invitation.role}}</span>{{/if}}
+                </div>
+                <ul class="fb-add-org-points">
+                    <li><FaIcon @icon="check" @size="xs" aria-hidden="true" />You keep {{this.currentUser.companyName}}</li>
+                    <li><FaIcon @icon="check" @size="xs" aria-hidden="true" />Switch between them from the top right</li>
+                </ul>
+            </div>
+        </modal.body>
+        <modal.footer>
+            <Button @text="Not now" @onClick={{modal.close}} @disabled={{this.isBusy}} />
+            <Button @type="primary" @text={{if this.join.isRunning "Joining" "Join"}} @isLoading={{this.join.isRunning}} @onClick={{perform this.join this.invitation}} />
+        </modal.footer>
+    {{else}}
+        <form aria-label="Create an organization" {{on "submit" (perform this.create)}}>
+            <modal.body>
+                <div class="modal-body-container fb-add-org-body {{if this.hasDetails 'is-grid'}}">
+                    <label class="fb-add-org-field">
+                        <span class="fb-add-org-label">Organization name</span>
+                        <input
+                            type="text"
+                            class="form-input w-full {{if this.error 'is-invalid'}}"
+                            value={{this.name}}
+                            placeholder="Northway Couriers"
+                            autocomplete="organization"
+                            aria-invalid={{if this.error "true"}}
+                            {{on "input" (fn this.updateField "name")}}
+                            {{did-insert this.focus}}
+                        />
+                        {{#if this.error}}
+                            <span class="fb-add-org-error" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" aria-hidden="true" />{{this.error}}</span>
+                        {{/if}}
+                    </label>
+                    <div class="fb-add-org-field">
+                        <span class="fb-add-org-label">Country</span>
+                        <CountrySelect @value={{this.country}} @onChange={{this.chooseCountry}} @triggerClass="w-full" aria-label="Country" />
+                        {{#if this.countryHint}}
+                            <span class="fb-add-org-hint">{{this.countryHint}}</span>
+                        {{/if}}
+                    </div>
+                    {{#if this.hasDetails}}
+                        <div class="fb-add-org-field">
+                            <span class="fb-add-org-label">Currency</span>
+                            <CurrencySelect @currency={{this.currency}} @onCurrencyChange={{this.setCurrency}} @triggerClass="w-full form-select" />
+                        </div>
+                        <label class="fb-add-org-field">
+                            <span class="fb-add-org-label">Time zone</span>
+                            <Select @options={{this.timezones}} @value={{this.timezone}} @placeholder={{unless this.timezone "Select a time zone"}} @onSelect={{this.setTimezone}} class="w-full" />
+                            {{#if this.timezoneError}}
+                                <span class="fb-add-org-error" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" aria-hidden="true" />{{this.timezoneError}}</span>
+                            {{else if this.mustPickTimezone}}
+                                <span class="fb-add-org-hint">This country has several.</span>
+                            {{/if}}
+                        </label>
+                        <div class="fb-add-org-field">
+                            <span class="fb-add-org-label">Phone number <em>Optional</em></span>
+                            <PhoneInput @value={{this.phone}} @onInput={{this.setPhone}} class="form-input w-full" aria-label="Phone number" />
+                        </div>
+                        <label class="fb-add-org-field">
+                            <span class="fb-add-org-label">Description <em>Optional</em></span>
+                            <input type="text" class="form-input w-full" value={{this.description}} placeholder="What it does" {{on "input" (fn this.updateField "description")}} />
+                        </label>
+                    {{else}}
+                        <button type="button" class="fb-add-org-more" aria-expanded="false" {{on "click" this.toggleDetails}}>More details <FaIcon @icon="chevron-down" @size="xs" aria-hidden="true" /></button>
+                    {{/if}}
+                </div>
+            </modal.body>
+            <modal.footer>
+                <span class="fb-add-org-note">You will be its administrator.</span>
+                <Button @text="Cancel" @onClick={{modal.close}} @disabled={{this.isBusy}} />
+                <Button @buttonType="submit" @type="primary" @text={{if this.create.isRunning "Creating" "Create"}} @isLoading={{this.create.isRunning}} />
+            </modal.footer>
+        </form>
+    {{/if}}
+</Modal>

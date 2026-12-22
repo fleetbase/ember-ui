@@ -1,4 +1,4 @@
-<div class="form-wrapper" ...attributes>
+<div class="form-wrapper" ...attributes {{on "keydown" this.onKeydown}}>
     <div class="px-2">
         <ContentPanel @title="Report Details" @open={{true}}>
             <div class="flex flex-col space-y-2">
@@ -16,7 +16,7 @@
     <TabNavigation @tabs={{this.tabs}} @contextApi={{fn (mut this.tabContext)}}>
         <:actions>
             <div class="flex flex-row space-x-2 pr-2">
-                <Button @type="magic" @icon="play" @text="Execute" @size="xs" @onClick={{perform this.execute}} @isLoading={{this.execute.isRunning}} />
+                <Button @type="magic" @icon="play" @text={{concat "Execute · " this.runShortcut}} @size="xs" @onClick={{perform this.execute}} @isLoading={{this.execute.isRunning}} />
             </div>
         </:actions>
         <:default as |activeTab|>

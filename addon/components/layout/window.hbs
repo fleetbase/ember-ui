@@ -1,0 +1,124 @@
+{{! The page always renders in .fb-window-body, framed or not, so a page claiming the frame is never re-rendered. }}
+<div
+    class="fb-window fb-canvas-passthrough
+        {{if this.isFramed 'is-framed'}}
+        {{if this.isRecord 'is-record'}}
+        {{if this.isMinimized 'is-minimized'}}
+        {{if this.drag 'is-dragging'}}
+        {{if this.isClosing 'is-closing'}}
+        {{if this.isHandedOver 'is-handed-over'}}
+        {{if this.isPageSized 'is-page-sized'}}"
+    data-zone={{if this.isFramed (or this.zone "max")}}
+    aria-hidden={{if this.isMinimized "true"}}
+    data-test-window
+    {{set-css-var "--fb-module-color" this.color}}
+    {{set-css-var "--fb-window-drag" this.dragStyle}}
+    {{did-insert this.registerElement}}
+    ...attributes
+>
+    {{#if this.isFramed}}
+        {{! template-lint-disable no-invalid-interactive }}
+        <header
+            class="fb-window-bar {{if this.isLoading 'is-loading'}}"
+            aria-busy={{if this.isLoading "true"}}
+            data-test-window-bar
+            {{on "pointerdown" this.startDrag}}
+            {{on "pointermove" this.moveDrag}}
+            {{on "pointerup" this.endDrag}}
+            {{on "pointercancel" this.cancelDrag}}
+            {{on "dblclick" this.toggleMaximized}}
+        >
+            <span class="fb-window-dot" aria-hidden="true"></span>
+            <strong class="fb-window-title" data-test-window-title>{{this.title}}</strong>
+            {{#if this.module}}
+                <span class="fb-window-sub" data-test-window-module>{{this.module}}</span>
+            {{/if}}
+            {{! A page's own controls (Layout::Window::Controls) land here. }}
+            <Layout::Window::ControlsSlot data-test-window-controls @onInsert={{this.registerControlsSlot}} @onDestroy={{this.unregisterControlsSlot}} />
+            <span class="fb-window-spacer"></span>
+            {{#if this.hasControls}}
+                {{#if this.canDock}}
+                    <button type="button" class="fb-window-action" aria-label="Dock back: show it over its list" data-test-window-dock {{on "click" this.dockBack}}>↙ Dock back</button>
+                {{/if}}
+                {{#if this.isSplit}}
+                    <button type="button" class="fb-window-action" aria-label="Swap windows" data-test-window-swap {{on "click" this.swapSplit}}>⇄ Swap</button>
+                {{else if this.canSplit}}
+                    <button type="button" class="fb-window-action" aria-label="Split: open a page beside this one" data-test-window-split {{on "click" this.openSplit}}>⧉ Split</button>
+                {{/if}}
+                <button
+                    type="button"
+                    class="fb-window-control fb-window-docs {{if this.isDocsOpen 'is-active'}}"
+                    aria-label={{if this.isDocsOpen "Close the guide" "Guide: open this page's docs beside it"}}
+                    title="Guide"
+                    aria-pressed={{if this.isDocsOpen "true" "false"}}
+                    data-test-window-docs
+                    {{on "click" this.toggleDocs}}
+                ><FaIcon @icon="book-open" @size="xs" /></button>
+                <button type="button" class="fb-window-control" aria-label="Minimize" title="Minimize" data-test-window-minimize {{on "click" this.minimize}}>–</button>
+                {{#if this.isSplit}}
+                    <button
+                        type="button"
+                        class="fb-window-control"
+                        aria-label={{if this.isSplitMaximized "Restore split" "Maximize"}}
+                        title={{if this.isSplitMaximized "Restore split" "Maximize"}}
+                        aria-pressed={{if this.isSplitMaximized "true" "false"}}
+                        data-test-window-split-maximize
+                        {{on "click" this.toggleSplitMaximized}}
+                    >{{if this.isSplitMaximized "⤡" "⤢"}}</button>
+                {{else if this.isPageSized}}
+                    {{! The page sizes this window from what it shows: nothing to snap. }}
+                {{else}}
+                    <div class="fb-window-snap" {{on "focusout" this.onSnapMenuFocusOut}} {{on "keydown" this.onSnapMenuKeydown}}>
+                        <button
+                            type="button"
+                            class="fb-window-control"
+                            aria-label="Snap"
+                            title="Snap (drag the title bar to an edge, or double-click it)"
+                            aria-haspopup="dialog"
+                            aria-expanded={{if this.isSnapMenuOpen "true" "false"}}
+                            data-test-window-snap
+                            {{on "click" this.toggleSnapMenu}}
+                        >▢</button>
+                        {{#if this.isSnapMenuOpen}}
+                            <section class="fb-window-snap-menu" role="dialog" aria-label="Snap this window" data-test-window-snap-menu>
+                                <strong class="fb-window-snap-heading">Snap this window</strong>
+                                <div class="fb-window-snap-zones">
+                                    {{#each this.snapZones as |entry|}}
+                                        <button
+                                            type="button"
+                                            class="fb-window-snap-zone {{if entry.isCurrent 'is-current'}}"
+                                            aria-label={{entry.label}}
+                                            aria-pressed={{if entry.isCurrent "true" "false"}}
+                                            title={{entry.label}}
+                                            data-test-window-zone={{entry.zone}}
+                                            {{on "click" (fn this.snap entry.zone)}}
+                                        >
+                                            <span class="fb-window-snap-diagram" aria-hidden="true"><span class="fb-window-snap-cell" data-zone={{entry.zone}}></span></span>
+                                        </button>
+                                    {{/each}}
+                                </div>
+                            </section>
+                        {{/if}}
+                    </div>
+                {{/if}}
+                {{#if this.canClose}}
+                    <button type="button" class="fb-window-control is-close" aria-label="Close" title="Close" data-test-window-close {{on "click" this.close}}>×</button>
+                {{/if}}
+            {{/if}}
+        </header>
+    {{/if}}
+    <div class="fb-window-body fb-canvas-passthrough">
+        {{yield}}
+        {{#if (and this.isFramed this.isPageLoading)}}
+            {{! Over the page while the next one is on its way: that page's shape, edge to edge. }}
+            <div class="fb-window-skeleton is-{{this.loadingView}}" data-test-window-skeleton={{this.loadingView}}>
+                <Skeleton::Window @view={{this.loadingView}} @label="Loading {{this.title}}" />
+            </div>
+        {{/if}}
+    </div>
+</div>
+{{#if this.dragZone}}
+    <div class="fb-window-preview" data-zone={{this.dragZone}} aria-hidden="true" data-test-window-preview>
+        <span>{{this.dropLabel}}</span>
+    </div>
+{{/if}}

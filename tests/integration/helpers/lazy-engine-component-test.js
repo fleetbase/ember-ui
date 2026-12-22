@@ -4,6 +4,7 @@ import { render, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import Component from '@glimmer/component';
+import LazyEngineComponentHelper from '@fleetbase/ember-ui/helpers/lazy-engine-component';
 
 // A minimal stand-in for an engine instance's container API.
 function fakeEngineInstance(registrations = {}) {
@@ -134,6 +135,88 @@ module('Integration | Helper | lazy-engine-component', function (hooks) {
         await settled();
 
         assert.dom('[data-test-resolved]').exists('the helper recomputed and resolved the component');
+    });
+
+    module('engines that fail to download', function (hooks) {
+        let delays;
+        let script;
+
+        // Each call to ensureEngineLoaded takes the next step: 'fail', 'fail-no-retry' or 'load'.
+        hooks.beforeEach(function () {
+            delays = LazyEngineComponentHelper.retryDelays;
+            LazyEngineComponentHelper.retryDelays = [0, 0];
+            script = [];
+            this.owner.unregister('service:universe/extension-manager');
+            this.owner.register(
+                'service:universe/extension-manager',
+                class extends Service {
+                    getEngineInstance(name) {
+                        return engines[name];
+                    }
+
+                    ensureEngineLoaded(name) {
+                        ensureCalls.push(name);
+                        const step = script.shift() ?? 'load';
+                        if (step === 'load') {
+                            engines[name] = fakeEngineInstance({ 'component:demo-component': DemoComponent });
+                            return Promise.resolve(engines[name]);
+                        }
+                        const error = new Error('bundle failed');
+                        if (step === 'fail') {
+                            error.retryLoad = () => Promise.reject(new Error('still offline'));
+                        }
+                        return Promise.reject(error);
+                    }
+                }
+            );
+        });
+
+        hooks.afterEach(function () {
+            LazyEngineComponentHelper.retryDelays = delays;
+        });
+
+        test('a failed download is tried again, then the helper recomputes and resolves', async function (assert) {
+            script = ['fail', 'fail-no-retry', 'load'];
+            this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+
+            await render(TEMPLATE);
+
+            assert.deepEqual(ensureCalls, ['engine-a', 'engine-a', 'engine-a'], 'loaded until it succeeds');
+            assert.dom('[data-test-resolved]').exists('the component resolves after the retries');
+        });
+
+        test('a download that keeps failing logs the error, and the next recompute loads afresh', async function (assert) {
+            script = ['fail', 'fail', 'fail'];
+            this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+
+            await render(TEMPLATE);
+
+            assert.strictEqual(ensureCalls.length, 3, 'it gives up after the automatic retries');
+            assert.dom('[data-test-null]').exists();
+            assert.ok(
+                consoleErrors.some((message) => message.includes("Engine 'engine-a' failed to load")),
+                'the failure is logged'
+            );
+
+            this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+            await settled();
+
+            assert.strictEqual(ensureCalls.length, 4, 'a recompute starts a new load');
+            assert.dom('[data-test-resolved]').exists();
+        });
+
+        test('a helper torn down while loading does not recompute', async function (assert) {
+            script = ['fail'];
+            this.set('show', true);
+            this.set('def', { engine: 'engine-a', path: 'components/demo-component' });
+
+            await render(hbs`{{#if this.show}}{{#let (lazy-engine-component this.def) as |R|}}{{if R "yes" "no"}}{{/let}}{{/if}}`);
+            this.set('show', false);
+            await settled();
+
+            assert.strictEqual(ensureCalls.length, 2, 'the retry still finished');
+            assert.dom(this.element).hasText('', 'nothing is rendered or recomputed');
+        });
     });
 
     test('a loaded engine resolves a registered component path immediately', async function (assert) {

@@ -488,6 +488,21 @@ async function loadCanonicalRecord(owner, descriptor, record) {
     return record;
 }
 
+/** Whether the user holds a permission. True with none to check, or on a host without abilities. */
+export function allowsPermission(owner, permission) {
+    const abilities = permission ? lookupService(owner, 'abilities') : null;
+
+    if (!abilities || typeof abilities.can !== 'function') {
+        return true;
+    }
+
+    try {
+        return Boolean(abilities.can(permission));
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Whether the resource has an open path the current user may use.
  * `options.resourceType` names the type of a record that cannot be
@@ -512,21 +527,7 @@ export function canOpenResource(owner, input, options = {}) {
         }
     }
 
-    const permission = typeof descriptor.permission === 'function' ? descriptor.permission(record) : descriptor.permission;
-
-    if (permission) {
-        const abilities = lookupService(owner, 'abilities');
-
-        if (abilities && typeof abilities.can === 'function') {
-            try {
-                return Boolean(abilities.can(permission));
-            } catch {
-                return false;
-            }
-        }
-    }
-
-    return true;
+    return allowsPermission(owner, typeof descriptor.permission === 'function' ? descriptor.permission(record) : descriptor.permission);
 }
 
 /**

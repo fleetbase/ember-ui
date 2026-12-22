@@ -43,6 +43,17 @@ module('Integration | Component | docs-panel', function (hooks) {
         assert.dom('.fleetbase-docs-panel-overlay iframe').doesNotExist();
         assert.dom('.fleetbase-docs-panel-overlay').includesText('This page cannot be embedded here');
     });
+    test('it draws nothing while the guide shows beside the window on the canvas', async function (assert) {
+        const docsPanel = this.owner.lookup('service:docs-panel');
+        docsPanel.besideHost = { isSplit: false };
+        docsPanel.open('https://www.fleetbase.io/docs/fleet-ops/orders', { title: 'Orders docs' });
+
+        await render(hbs`<DocsPanel />`);
+
+        assert.dom('.fleetbase-docs-panel-overlay').doesNotExist();
+        assert.dom('iframe').doesNotExist();
+    });
+
     // The panel's own actions are thin delegations to the service, reached only through the
     // controls in its template.
     module('the panel controls', function () {
