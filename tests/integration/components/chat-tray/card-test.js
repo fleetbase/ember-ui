@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { click, fillIn, find, findAll, render, settled, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
+import { click, fillIn, find, findAll, render, settled, triggerEvent, triggerKeyEvent, waitUntil } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import { set } from '@ember/object';
 import { setupShellTheme, eachShellTheme, renderShell } from '@fleetbase/ember-ui/test-support';
@@ -287,6 +287,15 @@ module('Integration | Component | chat-tray (card)', function (hooks) {
         };
         this.chat.setUnreadCount = (channel, count) => set(channel, 'unread_count', count);
         this.list[1].unread_count = 1;
+        // A server that names the conversations with their counts, so they need not be loaded again.
+        this.fetch.responses['chat-channels/unread-count'] = {
+            unreadCount: 1,
+            channels: [
+                { uuid: 'chat-1', unread_count: 0 },
+                { uuid: 'chat-2', unread_count: 1 },
+                { uuid: 'chat-3', unread_count: 0 },
+            ],
+        };
         await render(hbs`<ChatTray @variant="card" />`);
         await click(TRIGGER);
         const before = loads;
@@ -302,6 +311,8 @@ module('Integration | Component | chat-tray (card)', function (hooks) {
             ],
         };
         await click('[data-chat-row="chat-1"]');
+        // The count is asked again once reading has settled (UNREAD_SETTLE_MS).
+        await waitUntil(() => !find('[data-chat-row="chat-1"] .fb-chat-row-unread'), { timeout: 3000 });
 
         assert.strictEqual(loads, before, 'the conversations are not loaded again');
         assert.dom('[data-chat-row="chat-1"] .fb-chat-row-unread').doesNotExist('it is read now');

@@ -115,9 +115,9 @@ module('Integration | Component | layout/canvas', function (hooks) {
 
     test('the insets can be overridden with the token variables', async function (assert) {
         await render(hbs`<Layout::Canvas />`);
+        // The content eases to a new inset (a pinned menu opening); the test reads where it lands.
+        const content = applyStyle(this.element.querySelector('.fb-canvas-content'), { transition: 'none' });
         applyStyle(this.element.querySelector('.fb-canvas'), { width: '1000px', height: '600px', '--fb-inset-left': '0px', '--fb-inset-top': '0px' });
-
-        const content = this.element.querySelector('.fb-canvas-content');
 
         assert.strictEqual(content.offsetLeft, 0);
         assert.strictEqual(content.offsetTop, 0);

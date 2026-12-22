@@ -59,7 +59,7 @@ const PAGE = hbs`
                 </div>
                 <div class="input-group">
                     <div class="flex"><label>Locked</label></div>
-                    <span role="checkbox" aria-disabled="true" data-test-locked></span>
+                    <span role="checkbox" aria-checked="false" aria-disabled="true" data-test-locked></span>
                 </div>
                 <input type="search" aria-label="Find" data-test-search />
                 <input aria-label="Max stops" data-test-stops />

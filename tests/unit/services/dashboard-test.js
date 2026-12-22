@@ -269,7 +269,7 @@ module('Unit | Service | dashboard selection and lifecycle', function (hooks) {
 
         test('followers hear of the period when it is shown or set, until they stop', function (assert) {
             const heard = [];
-            const stop = this.service.followPeriod((period) => heard.push(period));
+            const unfollow = this.service.followPeriod((period) => heard.push(period));
             assert.strictEqual(this.service.shownPeriod, null, 'no toggle on screen, nothing to follow');
 
             this.service.showPeriod('month');
@@ -277,7 +277,7 @@ module('Unit | Service | dashboard selection and lifecycle', function (hooks) {
             this.service.setPeriod('week');
             assert.deepEqual(heard, ['month', 'week']);
 
-            stop();
+            unfollow();
             this.service.setPeriod('today');
             assert.deepEqual(heard, ['month', 'week']);
         });

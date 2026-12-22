@@ -108,11 +108,11 @@ module('Integration | Component | layout/canvas settings pages (B1)', function (
             assert.dom('[data-test-settings-bar]').exists().hasAttribute('hidden');
 
             const rail = box(find('.fb-settings-rail'), canvas);
-            assert.deepEqual([rail.left, rail.top, rail.width, rail.height], [78, 64, 256, 900 - 64 - 80], 'the rail: left 78, top 64, 256 wide, down to the taskbar');
+            assert.deepEqual([rail.left, rail.top, rail.width, rail.height], [72, 64, 272, 900 - 64 - 80], 'the rail: where the module menu is, as wide, down to the taskbar');
             assert.dom('.fb-settings-rail-page.is-current').hasText('Routing');
 
             const content = box(find('.fb-canvas-content'), canvas);
-            assert.strictEqual(content.left, 350, 'the page starts 16px right of the rail');
+            assert.strictEqual(content.left, 72 + 272 + 12, 'the page starts 12px right of the rail');
 
             const header = find('.next-view-section-subheader');
             assert.strictEqual(header.offsetWidth, 760, 'the title row is the column');

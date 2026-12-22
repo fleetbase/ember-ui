@@ -48,5 +48,16 @@ export default {
                 'no-inline-styles': 'off',
             },
         },
+        {
+            // Component tests size and place their fixtures (a container of a given width, a
+            // page that scrolls, a stylesheet a theme test needs) to put the component in the
+            // situation under test. The rules stay fully enforced for every addon template.
+            files: ['tests/integration/components/**/*-test.js'],
+            rules: {
+                'no-inline-styles': 'off',
+                'style-concatenation': 'off',
+                'no-forbidden-elements': 'off',
+            },
+        },
     ],
 };

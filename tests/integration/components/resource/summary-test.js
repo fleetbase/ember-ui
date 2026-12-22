@@ -346,7 +346,8 @@ module('Integration | Component | resource/summary', function (hooks) {
 
         await render(hbs`<Resource::Summary @resource={{this.record}} @live={{this.live}} @notice={{this.notice}} />`);
         assert.dom('[data-test-resource-summary-live] dd').hasText('42 km/h');
-        assert.dom('[data-test-resource-summary-online]').hasText('Online');
+        // The label comes through intl; the dummy app's intl echoes the key.
+        assert.dom('[data-test-resource-summary-online]').hasAttribute('data-online', 'true').hasText('resource-summary.online');
 
         this.set('notice', 'Reconnecting');
         assert.dom('[data-test-resource-summary-notice]').hasText('Reconnecting');

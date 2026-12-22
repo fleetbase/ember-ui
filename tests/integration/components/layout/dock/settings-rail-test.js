@@ -158,7 +158,8 @@ module('Integration | Component | layout/dock/settings-rail', function (hooks) {
         await triggerEvent('[data-settings-page="console.fleet-ops.settings.routing"]', 'pointerover');
         assert.dom(TOOLTIP, document).hasText('Routing');
         await triggerEvent('[data-settings-page="console.fleet-ops.settings.map"]', 'pointerover');
-        assert.dom(TOOLTIP, document).hasText('Map Edited');
+        assert.dom(`${TOOLTIP} strong`, document).hasText('Map', 'the page');
+        assert.dom(`${TOOLTIP} span`, document).hasText('Edited', 'and its note beneath');
         await triggerEvent('.fb-settings-rail', 'pointerleave');
         assert.dom(TOOLTIP, document).doesNotExist();
         await click('[data-test-settings-rail-toggle]');

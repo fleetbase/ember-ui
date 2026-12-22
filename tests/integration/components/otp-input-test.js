@@ -179,14 +179,16 @@ module('Integration | Component | otp-input | boxes', function (hooks) {
         assert.dom('.otp-box.is-active').exists({ count: 1 });
     });
 
-    test('the boxes match the B5 board', async function (assert) {
+    test('the boxes match the sign-in card (C)', async function (assert) {
         await render(hbs`<OtpInput @variant="boxes" />`);
 
         const box = getComputedStyle(find('.otp-box'));
-        assert.strictEqual(box.height, '56px');
-        assert.strictEqual(box.borderTopLeftRadius, '12px');
+        assert.strictEqual(box.height, '52px');
+        assert.strictEqual(box.borderTopLeftRadius, '11px');
         assert.strictEqual(box.fontSize, '22px');
-        assert.strictEqual(getComputedStyle(find('.otp-box.is-active')).borderTopWidth, '2px');
+        const active = getComputedStyle(find('.otp-box.is-active'));
+        assert.strictEqual(active.borderTopWidth, '1px', 'the active box keeps its hairline');
+        assert.true(active.boxShadow.includes('0px 0px 0px 3px'), 'and takes a 3px focus ring');
         assert.strictEqual(getComputedStyle(find('[data-test-otp-boxes]')).columnGap, '8px');
     });
 });
