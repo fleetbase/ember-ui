@@ -78,6 +78,87 @@ export default class OrdersController extends Controller {
 }
 ```
 
+## The window UI
+
+From 0.5.0, ember-ui renders the console's window UI (console 0.10): pages are windows over a shared map, records
+open as sheets, and settings pages are saved by a settings bar. The console renders the shell itself (`Layout::Canvas`,
+`Layout::Window`, the dock, the taskbar and the context bar). An extension's pages are built from the components
+below, which render the window UI on the canvas and the classic layout otherwise, so one template serves both.
+The [window UI developer docs](https://fleetbase.io/docs/extension-development/window-ui) walk through building and
+migrating an extension; this section is the summary. The playground does not cover these components yet.
+
+**Canvas or classic.** `shellState.isCanvas` (and `shellState.layout`, `'canvas'` or `'classic'`) is shared by every
+engine. Read it only where the layouts need different markup, usually to keep the classic sidebar off the canvas:
+
+```js
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+```
+
+**Windows.** A page claims its window frame with the `{{window-claim}}` modifier on its root element (it does nothing
+outside a window; `{{window-claim false}}` turns it off). `Layout::Resource::Tabular` claims for you; `Settings::Page`
+does not. `<Layout::Window::Controls @label @align="end" @inPlace>` moves a page's controls into its window bar.
+`registerWindowSkeleton(route, view)` (`utils/window-loading`; `table`, `form`, `settings`, `panel`, `timeline`, `week`),
+`registerWindowDocs(route, slug)` (`utils/window-docs`) and `registerPageSizedWindow(route)` (`utils/window-sizing`)
+tune a route's window; each returns an undo function.
+
+**Lists.** On the canvas `Layout::Resource::Tabular` claims its window (unless `@withoutHeader` or
+`@claimWindow={{false}}`) and adds the filter bar, saved views, the column menu, density, the selection bar and the ⋯
+menu, and hands pagination to the taskbar (`@paginationInCard` keeps it). Pass `@controller` (its declared query params
+are read and written), `@registry` (registered columns and actions are merged; also the default `@persistKey` for column
+state and saved views), and `@recordName`/`@recordsName`. A default block replaces the table and must render
+`<Taskbar::PagerSource @meta @onPageChange>` itself.
+
+**Record sheets.** `Layout::Resource::Panel` is a `Sheet` on the canvas and the right-hand overlay in the classic
+layout. A Panel rendered by a route becomes the base of the sheet stack (open as tab, pop out, park) by itself.
+
+- `@sheetWidth` is `sm`, `md` (default), `lg`, `xl`, pixels or a CSS length.
+- The save button appears only with `@saveTask` (there is no `@onSave`). It is disabled for users who fail
+  `<@authSchema, default fleet-ops> create|update <model name>`, unless `@pojoResource={{true}}`; use `@saveDisabled`
+  for your own check.
+- On the canvas, × and Escape call `@onPressCancel` only, with no arguments. `@onClose` and `@onToggle` fire in the
+  classic layout only.
+
+`Layout::OverlaySheet` (a Sheet on the canvas, the overlay otherwise), `Sheet` and `SheetFlyout` are the building
+blocks for sheets that are not record routes.
+
+**Settings pages.** A route with a `settings` segment, a scope registered with `registerSettingsScope`, or a module's
+virtual route in section `settings` is a settings page.
+
+- Build it from `Settings::Page` (`@title`, `@isLoading`, `@wide`), `Settings::Section` (`@title`, `@tip`, `@badge`,
+  `@count`, `@bare`), `Settings::Row` (`@label`, `@sub`, `@tip`, `@for`, `@indent`, `@stacked`), `Settings::Choice`
+  (`@options`, `@value`, `@onChange`), `Settings::Unit` and `Settings::Tip`, with no save button.
+- The canvas's settings bar counts edits (`input`/`change` events and checkbox, switch and radio clicks; not
+  `type="search"` or anything inside `[data-settings-ignore]`; opt a button in with `data-settings-edit`).
+- Save runs the route controller's `saveSettings`. Discard runs `discardSettings`, else `getSettings`, else
+  `model.rollbackAttributes()`.
+- A save that throws or calls `notifications.error` (as `notifications.serverError` does) keeps its changes.
+- `Settings::Draft @onSave @onDiscard @changes` is a part of the page that saves separately.
+
+**Loading.** `Skeleton` and `Skeleton::Text`, `::Table`, `::Card`, `::CardsGrid`, `::Form`, `::Panel`, `::StatTiles`,
+`::Tabs`, `::PageHeader`, `::Page` (`@view` `table`, `cards`, `form`, `dashboard`, `panel`), `::Window` and
+`::WindowTable`, `::WindowSettings`, `::WindowTimeline`, `::WindowWeek`. `ChartPlaceholder` keeps a dataless widget's
+size.
+
+**Hover cards.** The identity cell and `Resource::Pill` show a summary card for any record with a registered descriptor
+(`registerResourceDescriptor(owner, descriptor)` from `utils/resource-registry`). Elsewhere, render
+`<Resource::HoverCard @resource @resourceType>` inside the element to hover; the card is `Resource::Summary`.
+
+**`MoneyInput`.** The amount leaves only through `@onChange`, as an integer in minor units (cents for a currency with
+decimals, whole units for a zero-decimal one). `@value` is read in minor units, and the field no longer binds both
+ways. `@onCurrencyChange` also fires once after the first render with the resolved currency. `@disabled` is not read;
+use the `disabled` attribute.
+
+**`LazyEngineComponent`.** It retries a failed engine download after one and three seconds, then shows a Retry button.
+The block form, `<LazyEngineComponent @component={{…}} as |Resolved|>`, is how to pass named arguments.
+
+**Dashboard widgets.** On the canvas the grid item is the widget's card. A widget renders its content with no border,
+background or shadow of its own, or puts `fb-widget-bare` on its root to draw its own cards. Widgets receive `@widget`,
+`@options`, `@period` and `@metricPeriod`.
+
+**Tokens.** Colour extension styles with the `--fb-*` custom properties in `addon/styles/tokens.css` (`--fb-text`,
+`--fb-muted`, `--fb-accent`, `--fb-border`, `--fb-surface` and the rest), which switch with the theme, instead of
+`[data-theme='dark']` overrides.
+
 ## Components
 
 The documented surface is **63 components**. Each links to its reference page and to a live,
