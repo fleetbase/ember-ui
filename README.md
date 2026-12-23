@@ -5,8 +5,8 @@
 <h1 align="center">Fleetbase Ember UI</h1>
 
 <p align="center">
-  The component library behind the Fleetbase console — layout, data, forms, calendars and modals
-  for Ember applications and Fleetbase extensions.
+  The component library behind the Fleetbase console: the window UI, tables, sheets, forms, settings,
+  dashboards and calendars, for Fleetbase extensions and Ember applications.
 </p>
 
 <p align="center">
@@ -26,6 +26,49 @@
 
 ---
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/split-view-dark.webp">
+    <img src="docs/readme/split-view-light.webp" alt="The window UI: drivers and vehicles in two windows side by side over one map, with the dock, the context bar and the taskbar around them" width="100%">
+  </picture>
+</p>
+
+## The window UI
+
+Since **0.5**, the console is a canvas. Pages open in windows over one shared live map, records open as
+sheets, and a dock, a context bar and a taskbar stay around them. This package draws all of it, and an
+extension's pages get it by using the page components below.
+
+| Part | What it does | Component |
+| --- | --- | --- |
+| **Canvas** | The shell: the map or page behind everything, and the chrome around it. The console renders it. | `<Layout::Canvas />` |
+| **Dock** | The modules, each with a menu of its pages and record counts. People choose and order what is in it. | `<Layout::Dock />` |
+| **Context bar** | Where you are: crumbs from the menu and the record on screen, and the view switch. | `<Layout::ContextBar />`, `<Layout::ViewSwitch />` |
+| **Windows** | Hold list, settings and form pages. They minimize, snap to halves and quarters, and sit two side by side. | `<Layout::Window />`, `<Layout::Window::Controls />` |
+| **Sheets** | Hold a record over its list or the map. They stack, open as a tab and pop out into a window. | `<Layout::Resource::Panel />`, `<Layout::OverlaySheet />`, `<SheetFlyout />` |
+| **Taskbar** | Open tabs and workspaces, and the pager of the list on screen. | `<Layout::Taskbar />` |
+| **Command palette** | Pages, records and actions from the keyboard (⌘K). | `<CommandPalette />` |
+| **Settings** | One layout for every settings page, with a bar that counts the edits and saves or discards them. | `<Settings::Page />`, `<Settings::Section />`, `<Settings::Row />` |
+| **Loading and empty** | A page's shape while it loads, and what to do when there is nothing in it. | `<Skeleton::Window />`, `<EmptyState />` |
+| **Phone and tablet** | The same pages with a tab bar and full-screen sheets. | |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/record-sheet-dark.webp">
+    <img src="docs/readme/record-sheet-light.webp" alt="An order open as a sheet over the live map" width="100%">
+  </picture>
+</p>
+
+Guides, on fleetbase.io:
+
+- [Building on the window UI](https://fleetbase.io/docs/extension-development/window-ui): how the shell works
+- [Build an extension](https://fleetbase.io/docs/extension-development/window-ui/build-an-extension), using the [starter extension](https://github.com/fleetbase/starter-extension)
+- [Components](https://fleetbase.io/docs/extension-development/window-ui/components), [navigation](https://fleetbase.io/docs/extension-development/window-ui/navigation) and [shell services](https://fleetbase.io/docs/extension-development/window-ui/shell-services)
+- [Migrating an extension from 0.4](https://fleetbase.io/docs/extension-development/window-ui/migrating), with a [checklist](https://fleetbase.io/docs/extension-development/window-ui/migration-checklist)
+
+The classic layout (`Layout::Container`, `Layout::Header`, `Layout::Sidebar`) is still here, and pages built on
+the page components work in both.
+
 ## Documentation
 
 The reference documentation lives at **[fleetbase.io/docs/ui](https://fleetbase.io/docs/ui)** — every
@@ -37,28 +80,101 @@ documented component has a page where you change arguments and watch the real co
 ## Installation
 
 ```bash
-pnpm add @fleetbase/ember-ui
+pnpm add @fleetbase/ember-ui @fleetbase/ember-core
 ```
 
 Requires Node 18 or newer. The addon brings its own styles; no additional CSS import is needed.
 
+| `ember-ui` | `ember-core` | Fleetbase console |
+| --- | --- | --- |
+| `^0.5.0` | `^0.5.0` | 0.10, the window UI |
+| `^0.4.0` | `^0.4.0` | 0.9, the classic layout |
+
+`ember-core` provides the services the shell runs on (workspace, dock, context bar, backdrop), so keep the
+two on the same minor version as the console you target.
+
 ## Usage
 
-Components resolve like any other Ember component once the addon is installed:
+### A list page
+
+`Layout::Resource::Tabular` claims the page's window and draws its search, filters, saved views, table and
+empty state. Its pager goes to the taskbar.
 
 ```hbs
-<Layout::Container>
-    <Layout::Header />
-    <Layout::Sidebar />
-    <Layout::Main>
-        <ContentPanel @title="Orders" @open={{true}}>
-            <Table @columns={{this.columns}} @rows={{this.orders}} @selectable={{true}} />
-        </ContentPanel>
-
-        <Button @type="primary" @text="New order" @icon="plus" @onClick={{this.createOrder}} />
-    </Layout::Main>
-</Layout::Container>
+<Layout::Resource::Tabular
+    @registry="acme:item:table"
+    @title="Items"
+    @searchQuery={{this.query}}
+    @onSearch={{perform this.search}}
+    @data={{@model}}
+    @columns={{this.columns}}
+    @actionButtons={{this.actionButtons}}
+    @onRowClick={{this.view}}
+    @page={{this.page}}
+    @onPageChange={{fn (mut this.page)}}
+    @controller={{this}}
+/>
+{{outlet}}
 ```
+
+### A record as a sheet
+
+Rendered in the list's `{{outlet}}`, a panel is a sheet over the list. It can be opened as a tab or popped out.
+
+```hbs
+<Layout::Resource::Panel
+    @registry="acme:item:details"
+    @resource={{@model}}
+    @headerTitle={{@model.name}}
+    @sheetWidth="lg"
+    @onPressCancel={{this.close}}
+>
+    <Item::Details @item={{@model}} />
+</Layout::Resource::Panel>
+```
+
+### A settings page
+
+A page that is not a table asks for its window with the `window-claim` modifier.
+
+```hbs
+<div class="h-full w-full" {{window-claim}}>
+    <Settings::Page @title="Acme" @isLoading={{this.getSettings.isRunning}}>
+        <Settings::Section @title="New items">
+            <Settings::Row @label="Show archived" @sub="Archived items stay in the list">
+                <Toggle @isToggled={{this.settings.show_archived}} @onToggle={{fn this.set "show_archived"}} />
+            </Settings::Row>
+        </Settings::Section>
+    </Settings::Page>
+</div>
+```
+
+### Controls in the window's bar
+
+```hbs
+<Layout::Window::Controls @label="Schedule">
+    <button type="button" class="fb-window-tool" {{on "click" this.goToToday}}>Today</button>
+</Layout::Window::Controls>
+```
+
+### Telling the shell about a page
+
+```js
+import { registerWindowSkeleton } from '@fleetbase/ember-ui/utils/window-loading';
+import { registerPageSizedWindow } from '@fleetbase/ember-ui/utils/window-sizing';
+import { registerSettingsScope } from '@fleetbase/ember-ui/utils/settings-page';
+
+// While the page loads, draw a timeline instead of a table.
+registerWindowSkeleton('console.acme.schedule', 'timeline');
+
+// The page sets its window's size itself.
+registerPageSizedWindow('console.acme.planner');
+
+// Settings pages outside a module get the settings rail too.
+registerSettingsScope('console.acme-account', { title: 'Acme account', pages: () => accountPages });
+```
+
+### Dialogs
 
 Services are injected the usual way:
 
@@ -78,9 +194,15 @@ export default class OrdersController extends Controller {
 }
 ```
 
+### Theme
+
+Colours, borders and shadows are `--fb-*` custom properties with light and dark values. Style with them
+(`var(--fb-accent)`, `var(--fb-border)`, `var(--fb-critical)`) and a page follows the console's theme.
+
 ## Components
 
-The documented surface is **63 components**. Each links to its reference page and to a live,
+The reference documents **63 components**; the window UI's own are in the
+[window UI component guide](https://fleetbase.io/docs/extension-development/window-ui/components). Each links to its reference page and to a live,
 editable example.
 
 <details>
@@ -226,7 +348,7 @@ editable example.
 
 </details>
 
-The addon exports more components than this — table cells, chat internals, builder sub-components
+The addon exports more components than these — table cells, chat internals, builder sub-components
 and other implementation details. Those are deliberately undocumented: they are internal to the
 components above and are not covered by the documentation, the playground, or any compatibility
 promise.
