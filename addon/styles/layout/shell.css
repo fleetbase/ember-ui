@@ -417,7 +417,7 @@
 /* The canvas makes room on the dock's side: a dock on the right takes the right
    inset and leaves the left one at the edge gap; an auto-hidden dock takes none
    (it slides in over the content). Phones have no dock; focus mode has its own. */
-@media (width > 640px) {
+@media (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) {
     .fb-canvas:not(.is-focus-mode):has(> .fb-canvas-chrome > .fb-dock.is-right) {
         --fb-inset-left: 12px;
         --fb-inset-right: 72px;
@@ -469,7 +469,7 @@
    slides back when it is unpinned. The page does so by its inset, so the chrome
    keeps its own. A split keeps its ratio. Settings pages measure from their own
    rail; phones have no menu. */
-@media (width > 640px) {
+@media (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) {
     .fb-canvas {
         --fb-pinned-rail-edge: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
     }
@@ -516,7 +516,7 @@
     }
 }
 
-@media (width > 640px) and (prefers-reduced-motion: reduce) {
+@media (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) and (prefers-reduced-motion: reduce) {
     :where(.fb-canvas) > .fb-canvas-stage > .fb-canvas-content,
     :where(.fb-canvas.is-split) > .fb-split-pane {
         transition: none;
@@ -2306,6 +2306,11 @@ body[data-theme='dark'] .fb-dock-tooltip-kbd {
     min-width: 0;
 }
 
+/* Only where the list gives way to the conversation (layout/phone.css). */
+.fb-chat-back {
+    display: none;
+}
+
 .fb-chat-conversation {
     display: flex;
     flex: 1;
@@ -2878,6 +2883,11 @@ body .fb-chat-input .fb-chat-input-field:focus-visible {
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--fb-muted);
+}
+
+/* Shown by the phone's stylesheet (layout/phone.css). */
+.fb-account-section.fb-account-phone-only {
+    display: none;
 }
 
 .fb-account-row-wrap {

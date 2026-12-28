@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, findAll, settled, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, fillIn, find, findAll, settled, triggerEvent, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
@@ -182,7 +182,31 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
         assert.strictEqual(chats, 1);
 
         await click('[data-test-phone-tab-me]');
-        assert.deepEqual(this.router.transitions.pop(), ['console.account']);
+        assert.deepEqual(this.router.transitions.pop(), ['console.account'], 'without an account menu, the account page');
+    });
+
+    test('Me opens the top bar’s account menu, and a press on the tab of an open panel closes it', async function (assert) {
+        this.presses = [];
+        this.press = (name) => this.presses.push(name);
+        await render(hbs`
+            <button type="button" class="chat-tray-panel-trigger" aria-expanded="false" {{on "click" (fn this.press "chat")}}></button>
+            <button type="button" class="fb-top-bar-account-trigger" aria-expanded="false" {{on "click" (fn this.press "account")}}></button>
+            <Layout::PhoneNav />
+        `);
+
+        await click('[data-test-phone-tab-me]');
+        assert.deepEqual(this.presses, ['account']);
+        assert.deepEqual(this.router.transitions, [], 'the page stays');
+
+        // The panel closes itself on the press; the click that follows must not open it again.
+        find('.fb-top-bar-account-trigger').setAttribute('aria-expanded', 'true');
+        await triggerEvent('[data-test-phone-tab-me]', 'pointerdown');
+        await click('[data-test-phone-tab-me]');
+        assert.deepEqual(this.presses, ['account']);
+
+        await triggerEvent('[data-test-phone-tab-chat]', 'pointerdown');
+        await click('[data-test-phone-tab-chat]');
+        assert.deepEqual(this.presses, ['account', 'chat'], 'another tab opens its own panel');
     });
 
     test('Chat without a chat tray does nothing; Me is current on the account page', async function (assert) {

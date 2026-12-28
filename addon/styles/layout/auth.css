@@ -4,17 +4,23 @@
  *
  * One card in the middle of the dot canvas, the logo above it, the step dots
  * under it, the language menu in the top-right corner and the footer at the bottom.
+ *
+ * The console locks its page (`html, body { overflow: hidden }`), so the shell is what
+ * scrolls when a card is taller than the screen.
  */
 
 .fb-auth-shell {
     position: relative;
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    /* The card's row is never shorter than the card: the shell scrolls instead. */
+    grid-template-rows: minmax(min-content, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
     padding: 64px 16px 18px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
     background-color: var(--fb-canvas-bg);
     background-image: radial-gradient(var(--fb-canvas-dot) 1.2px, transparent 1.4px);
     background-size: var(--fb-canvas-grid) var(--fb-canvas-grid);
@@ -53,7 +59,7 @@
 
 /* The corner: one surface, which the language menu fills. */
 .fb-auth-tools {
-    position: fixed;
+    position: absolute;
     top: 12px;
     right: 12px;
     z-index: 2;
@@ -772,7 +778,7 @@ body .fb-auth-shell .fb-auth-card a.fb-auth-option {
 /* Phones: less around the card. */
 @media (max-width: 599px) {
     .fb-auth-shell {
-        padding: 64px 12px 16px;
+        padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
     }
 
     .fb-auth-card {

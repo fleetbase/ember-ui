@@ -322,7 +322,7 @@
 /* ── The page ─────────────────────────────────────────────────────────── */
 
 /* Beside the rail: 16px right of it. A phone shows no rail (phone.css): the page takes the width. */
-@media (width > 640px) {
+@media (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) {
     .fb-canvas.is-settings-page:has(.fb-settings-rail) > .fb-canvas-stage > .fb-canvas-content {
         left: calc(var(--fb-settings-rail-left) + var(--fb-settings-rail-width) + 12px);
     }

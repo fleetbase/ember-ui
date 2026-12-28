@@ -743,7 +743,7 @@
 }
 
 /* A phone (M1) has no room for windows: the page fills the screen without a bar. */
-@media (width <= 640px) {
+@media (width <= 640px), (width <= 1180px) and (height <= 480px) and (pointer: coarse) {
     .fb-canvas .fb-window.is-framed {
         inset: 0;
         width: auto;

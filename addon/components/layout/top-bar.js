@@ -297,6 +297,12 @@ export default class LayoutTopBarComponent extends Component {
         this.commandPalette.open();
     }
 
+    /** From the account menu on a phone: the organization menu takes its place. */
+    @action openOrganizationMenu(menu) {
+        menu.close();
+        document.querySelector('.fb-top-bar-org-trigger').click();
+    }
+
     /** The menu closed: it opens again without a picker. */
     @action resetPicker() {
         this.picker = null;

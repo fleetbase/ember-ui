@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { action } from '@ember/object';
 
 export const PRIVACY_URL = 'https://www.fleetbase.io/privacy-policy';
 export const TERMS_URL = 'https://www.fleetbase.io/terms';
@@ -19,6 +20,8 @@ export const TERMS_URL = 'https://www.fleetbase.io/terms';
  * - `@wide` — a 460px card instead of 400px, for content that needs the room.
  * - `@status` — `{ text, tone }` for a status chip left of the language menu,
  *   `tone` one of `ok` (default), `warn` or `critical`. Nothing shows without it.
+ * - `@step` — what the card is showing. The shell scrolls itself (the console's page does
+ *   not), so when this changes it goes back to the top of the new card.
  * - `@privacyUrl`, `@termsUrl` — the footer links.
  *
  * Content inside the card uses the `fb-auth-*` classes in `layout/auth.css`.
@@ -35,5 +38,9 @@ export default class LayoutAuthShellComponent extends Component {
     get statusTone() {
         const tone = this.args.status?.tone;
         return ['warn', 'critical'].includes(tone) ? tone : 'ok';
+    }
+
+    @action scrollToTop(element) {
+        element.scrollTop = 0;
     }
 }

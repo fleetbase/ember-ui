@@ -177,11 +177,19 @@
                 <span class="fb-phone-tab-badge" aria-hidden="true">{{this.tabs.length}}</span>
             {{/if}}
         </button>
-        <button type="button" class="fb-phone-tab" disabled={{if this.lock true}} data-test-phone-tab-chat {{on "click" this.openChat}}>
+        <button type="button" class="fb-phone-tab" disabled={{if this.lock true}} data-test-phone-tab-chat {{on "pointerdown" this.noteOpenPanel}} {{on "click" this.openChat}}>
             <FaIcon @icon="message" aria-hidden="true" />
             <span class="fb-phone-tab-label">Chat</span>
         </button>
-        <button type="button" class="fb-phone-tab {{if this.isAccountCurrent 'is-current'}}" data-test-phone-tab-me {{on "click" this.openAccount}}>
+        <button
+            type="button"
+            class="fb-phone-tab {{if this.isAccountCurrent 'is-current'}}"
+            aria-haspopup="dialog"
+            aria-label="Me: account, organizations, language and sign out"
+            data-test-phone-tab-me
+            {{on "pointerdown" this.noteOpenPanel}}
+            {{on "click" this.openAccount}}
+        >
             <FaIcon @icon="circle-user" aria-hidden="true" />
             <span class="fb-phone-tab-label">Me</span>
         </button>

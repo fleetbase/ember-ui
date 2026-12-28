@@ -339,3 +339,21 @@ body .fb-canvas .tb-root .tb-canvas-area {
     padding: 12px;
     background: transparent;
 }
+
+/* A phone cannot show the layers, the page and its settings together: the toolbar and the
+   three of them are swiped along instead of being cut off. */
+@media (width <= 640px) {
+    .tb-root .tb-toolbar,
+    .tb-root > [class~='flex']:not(.tb-toolbar) {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .tb-root .tb-toolbar > * {
+        flex: none;
+    }
+
+    .tb-root .tb-canvas-area {
+        flex: 1 0 320px;
+    }
+}

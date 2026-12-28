@@ -14,8 +14,19 @@
     display: none;
 }
 
+/* What hangs from the body by its position (every hidden tooltip, up to the width of the screen)
+   reaches past the right edge. The page does not scroll there, but a phone or tablet widens its
+   layout to take it in, zooms out, and every sheet and bar lies partly off the screen. The body
+   is their containing block here, and clips them at its sides. */
+@media (width <= 1180px) {
+    body {
+        position: relative;
+        overflow-x: clip;
+    }
+}
+
 /* ── Tablet ─────────────────────────────────────────────────────────────── */
-@media (width <= 1180px) and (width > 640px) {
+@media (width <= 1180px) and (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) {
     .fb-canvas:not(.is-focus-mode) .fb-canvas-center-slot {
         top: 64px;
         left: var(--fb-inset-left);
@@ -43,8 +54,43 @@
     }
 }
 
+/* Held upright, the settings rail leaves the page about half the width: the rail gives some of
+   it back, and a setting's control goes under its name where it does not fit beside it. */
+@media (width <= 1023px) and (width > 640px) and ((width > 1180px) or (height > 480px) or (not (pointer: coarse))) {
+    .fb-canvas:has(.fb-settings-rail:not(.is-collapsed)) {
+        --fb-settings-rail-width: 220px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked, .fb-settings-actions) {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked) > .fb-settings-row-label {
+        flex: 1 1 140px;
+    }
+
+    .fb-canvas .fb-settings-row:not(.is-stacked) > .fb-settings-row-control {
+        max-width: 100%;
+    }
+
+    .fb-canvas .fb-settings-row-sub {
+        white-space: normal;
+    }
+
+    /* A tag beside a setting's name goes under it before it squeezes the name to a letter a line. */
+    .fb-canvas .fb-settings-row-label > * {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+/* Held sideways a phone is as wide as a tablet, but the tablet's bars leave its height no page:
+   a touch screen up to 480px high keeps the phone layout. The other files with a `640px` rule for
+   the shell (settings.css, shell.css, window.css) say the same. */
+
 /* ── Phone ──────────────────────────────────────────────────────────────── */
-@media (width <= 640px) {
+@media (width <= 640px), (width <= 1180px) and (height <= 480px) and (pointer: coarse) {
     .fb-canvas {
         --fb-phone-top: calc(10px + env(safe-area-inset-top, 0px));
         --fb-phone-tabbar: calc(62px + env(safe-area-inset-bottom, 0px));
@@ -79,8 +125,8 @@
     .fb-canvas .fb-taskbar,
     .fb-canvas .fb-top-bar-search,
     .fb-canvas .fb-top-bar-slot,
-    .fb-canvas .fb-top-bar-org,
-    .fb-canvas .fb-top-bar-account,
+    .fb-canvas .fb-top-bar-org > .fb-top-bar-org-trigger,
+    .fb-canvas .fb-top-bar-account > .fb-top-bar-account-trigger,
     .fb-canvas .fb-env-chip,
     .fb-canvas #view-header-tray-items > .chat-tray.is-card > button.chat-tray-panel-trigger,
     .fb-canvas .fb-focus-mode-bar,
@@ -206,6 +252,49 @@
         margin: 0 2px;
     }
 
+    /* The views scroll inside the pill when they are wider than the screen; the actions beside
+       them stay in reach (and their menus unclipped). */
+    .fb-canvas .fb-canvas-center-slot > *,
+    .fb-canvas .fb-canvas-center-slot .fb-view-switch {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .fb-canvas .fb-canvas-center-slot .fb-view-switch-views {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .fb-canvas .fb-canvas-center-slot :is(.fb-view-switch-option, .fb-view-switch-primary) {
+        flex: none;
+    }
+
+    /* The dashboard's bar: Customize and + Widget fold to icons, and its name gives way. */
+    .fb-canvas .fb-dashboard-bar .fb-dashboard-bar-text {
+        display: none;
+    }
+
+    .fb-canvas .fb-dashboard-bar .fb-dashboard-bar-icon {
+        display: inline-block;
+    }
+
+    .fb-canvas .fb-dashboard-bar :is(.fb-dashboard-customize, .fb-view-switch-primary) {
+        min-width: 32px;
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .fb-canvas .fb-dashboard-bar .fb-dashboard-picker {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .fb-canvas .fb-dashboard-bar .fb-dashboard-picker > .fb-chrome-menu-trigger {
+        max-width: 100%;
+    }
+
     /* Panels from the top bar rise from the bottom, above the tab bar. */
     .fb-canvas .fb-top-bar .fb-chrome-popover,
     .fb-canvas .fb-top-bar .fb-chrome-popover.fb-chat-card {
@@ -219,6 +308,78 @@
         height: auto;
         max-height: none;
         border-radius: 24px 24px 0 0;
+    }
+
+    /* Chat: the list, or what was opened from it, each the width of the sheet. */
+    .fb-canvas .fb-chat-card > .fb-chat-list {
+        width: 100%;
+        border-right: 0;
+    }
+
+    .fb-canvas .fb-chat-card:not(.is-pane-open) > .fb-chat-main,
+    .fb-canvas .fb-chat-card.is-pane-open > .fb-chat-list {
+        display: none;
+    }
+
+    .fb-canvas .fb-chat-back {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 44px;
+        padding: 0 16px;
+        border: 0;
+        background: transparent;
+        color: var(--fb-accent);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* No keyboard to list shortcuts for, and focus mode would hide the bars its way out is in. */
+    .fb-canvas .fb-account-links > li:has(> :is([data-account-link='shortcuts'], [data-account-link='focus'])) {
+        display: none;
+    }
+
+    /* The account and organization menus are the "Me" tab's sheets: no box of their own in the
+       bar, rows a thumb can hit, and the language and time zone lists under their row. */
+    .fb-canvas .fb-chrome-menu:is(.fb-top-bar-account, .fb-top-bar-org) {
+        display: contents;
+    }
+
+    .fb-canvas .fb-top-bar .fb-chrome-menu:is(.fb-top-bar-account, .fb-top-bar-org) > .fb-chrome-popover {
+        padding: 6px 8px 16px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .fb-canvas .fb-account-menu {
+        font-size: 14px;
+    }
+
+    .fb-canvas .fb-account-section.fb-account-phone-only {
+        display: flex;
+    }
+
+    .fb-canvas .fb-account-menu :is(.fb-account-row, .fb-account-link) {
+        height: 46px;
+    }
+
+    .fb-canvas .fb-top-bar .fb-account-menu .fb-chrome-popover.fb-account-picker {
+        position: static;
+        width: 100%;
+        margin: 4px 0 8px;
+        border-radius: 12px;
+        box-shadow: none;
+    }
+
+    .fb-canvas .fb-account-picker-list {
+        max-height: 264px;
+    }
+
+    .fb-canvas .fb-account-picker-option {
+        height: 44px;
     }
 
     .fb-canvas .fb-notif-arrow {
@@ -394,6 +555,164 @@
 
     .fb-settings-bar-hint {
         display: none;
+    }
+
+    /* A list's header: its views and buttons on one line, as many lines as they need, and the
+       search on a line of its own under them. Nothing is cut off at the edge. */
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 6px;
+        height: auto;
+        min-height: 52px;
+        max-height: none;
+        padding: 10px 12px;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader > .next-view-section-subheader-left {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader .next-view-section-subheader-left-inner-wrapper {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader > .next-view-section-subheader-actions {
+        display: contents;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader-actions > * {
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader-actions > input.form-input {
+        order: 1;
+        flex: 1 0 100%;
+        width: 100%;
+        max-width: none;
+        height: 36px;
+    }
+
+    /* The actions on the checked rows, on their own line and swiped along when they do not fit. */
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader-actions > .fb-selection-bar {
+        order: 2;
+        flex: 1 0 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    /* A window has no bar here, but the controls its page put in it (a date, a range, undo) are
+       the only way to them: they keep a row of their own, swiped along when it is too long. */
+    .fb-canvas .fb-window.is-framed .fb-window-bar:has(.fb-window-controls-group) {
+        display: flex;
+        height: 44px;
+        padding: 0 10px;
+        cursor: default;
+        touch-action: auto;
+    }
+
+    .fb-canvas .fb-window.is-framed .fb-window-bar > :not(.fb-window-overflow) {
+        display: none;
+    }
+
+    .fb-canvas .fb-window.is-framed .fb-window-overflow:not(.is-folded) > .fb-window-controls {
+        flex: 1;
+        min-width: 0;
+        margin-left: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .fb-canvas .fb-window.is-framed .fb-window-overflow > .fb-window-controls::before {
+        display: none;
+    }
+
+    .fb-canvas .fb-window.is-framed .fb-window-overflow:not(.is-folded) .fb-window-controls-group {
+        flex: none;
+        overflow: visible;
+    }
+
+    /* Custom fields: the kinds of record as a row over the groups. */
+    .fb-canvas .fb-cf-manager {
+        flex-direction: column;
+    }
+
+    .fb-canvas .fb-cf-records {
+        display: flex;
+        width: 100%;
+        padding: 0 0 8px;
+        overflow: auto hidden;
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+        scrollbar-width: none;
+    }
+
+    .fb-canvas .fb-cf-records > .fb-cf-pane-title {
+        display: none;
+    }
+
+    .fb-canvas .fb-cf-record {
+        flex: none;
+        width: auto;
+        height: 34px;
+        margin: 0 2px;
+        padding: 0 12px;
+    }
+
+    .fb-canvas .fb-cf-groups {
+        padding: 16px 0 48px;
+    }
+
+    /* A table of four columns or more keeps them readable and is swiped along. */
+    .fb-canvas .fb-settings-table-scroll > .fb-settings-table:has(th:nth-child(4)) {
+        min-width: 560px;
+    }
+
+    /* A tag beside a setting's name goes under it before the control covers it. */
+    .fb-canvas .fb-settings-row-label > * {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+
+    /* ── Record sheets ── */
+
+    /* The whole width between the insets, whatever width a page asks for: one that leaves room
+       beside it (`100vw - 15rem`) leaves nothing for itself here. */
+    .fb-sheet {
+        width: 100%;
+    }
+
+    .next-content-overlay-panel-container,
+    .next-content-overlay-panel-container > .next-content-overlay-panel {
+        max-width: 100vw;
+    }
+
+    /* A title that does not fit beside its actions keeps the line, and they go under it. */
+    body[data-theme] .fb-sheet-header-main > :is(.next-content-overlay-panel-header, .fb-overlay-sheet-header) {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    body[data-theme] .fb-sheet-header-main > .next-content-overlay-panel-header > .next-view-header-left {
+        flex: 1 1 auto;
+        max-width: 100%;
+    }
+
+    .fb-sheet-header .fb-overlay-sheet-header > .fb-overlay-sheet-heading {
+        flex: 1 1 100%;
+    }
+
+    .fb-sheet-header .fb-overlay-sheet-actions {
+        flex-wrap: wrap;
     }
 
     /* ── Sheets ── */
@@ -742,5 +1061,26 @@
         color: var(--fb-muted);
         font-size: 16px;
         cursor: pointer;
+    }
+
+    /* ── Command palette ── */
+
+    /* Its hints are for a keyboard, and leave the search a few letters. */
+    :is(.fb-command-palette-hint, .fb-command-palette-footer):nth-child(n) {
+        display: none;
+    }
+}
+
+/* Sideways, a list's search and buttons fit on one line, which leaves the height to its rows. */
+@media (width > 640px) and (width <= 1180px) and (height <= 480px) and (pointer: coarse) {
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader-actions > input.form-input {
+        order: 0;
+        flex: 1 1 140px;
+        width: 140px;
+    }
+
+    .fb-canvas:not(.is-settings-page) .next-view-section-subheader {
+        min-height: 0;
+        padding-block: 6px;
     }
 }

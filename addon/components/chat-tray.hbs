@@ -34,7 +34,7 @@
 
     {{#if this.isCard}}
         {{#if (and this.isInboxOpen (not this.isLocked))}}
-            <section class="fb-chat-card fb-chrome-popover" role="dialog" aria-label="Chat" {{on "keydown" this.onCardKeydown}}>
+            <section class="fb-chat-card fb-chrome-popover {{if this.isPaneOpen 'is-pane-open'}}" role="dialog" aria-label="Chat" {{on "keydown" this.onCardKeydown}}>
                 <aside class="fb-chat-list" aria-label="Conversations">
                     <header class="fb-chat-list-header">
                         <h2 class="fb-chat-list-title">Chat</h2>
@@ -64,6 +64,11 @@
                     </div>
                 </aside>
                 <div class="fb-chat-main">
+                    {{! A phone shows the list or the conversation, not both: this is the way back to the list. }}
+                    <button type="button" class="fb-chat-back" data-test-chat-back {{on "click" this.showList}}>
+                        <FaIcon @icon="chevron-left" @size="sm" aria-hidden="true" />
+                        Chats
+                    </button>
                     {{#if this.isComposeOpen}}
                         <ChatTray::ComposePanel
                             class="fb-chat-compose"

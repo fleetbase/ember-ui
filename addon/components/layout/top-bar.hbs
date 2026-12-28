@@ -145,6 +145,14 @@
                         {{/each}}
                     </div>
                 {{/if}}
+                {{! The organization menu has its own button on the top bar, which a phone has no room for. }}
+                <div class="fb-account-section fb-account-phone-only" role="group" aria-label="Organization">
+                    <button type="button" role="menuitem" class="fb-account-row" data-account-row="organization" {{on "click" (fn this.openOrganizationMenu menu)}}>
+                        <FaIcon @icon="building" class="fb-account-row-icon" aria-hidden="true" />
+                        <span class="fb-account-row-label">Add, join or set up an organization</span>
+                        <FaIcon @icon="chevron-right" @size="xs" class="fb-account-row-caret" aria-hidden="true" />
+                    </button>
+                </div>
                 <div class="fb-account-section" role="group" aria-label="Preferences">
                     <div class="fb-account-row-wrap" role="none">
                         <button

@@ -6,8 +6,11 @@ import { getOwner } from '@ember/application';
 import { activateItem, activeLock, dockEntry, filterGroups, hasMethod, isOpenUnderLock, isRouteActive, modulePages, optionalService } from '../../utils/shell';
 import { currentSettings, settingsHeading, settingsPageGroups } from '../../utils/settings-page';
 
-/** The account page the "Me" tab opens. */
+/** The account page: the "Me" tab is current there, and opens it in a shell without the account menu. */
 export const ACCOUNT_ROUTE = 'console.account';
+
+const CHAT_TRIGGER = '.chat-tray-panel-trigger';
+const ACCOUNT_TRIGGER = '.fb-top-bar-account-trigger';
 
 /**
  * `Layout::PhoneNav` — the canvas shell on a phone (M1).
@@ -19,7 +22,8 @@ export const ACCOUNT_ROUTE = 'console.account';
  * - Search, the command palette;
  * - Tabs, the workspace's tabs as cards (the same workspace as on a desktop);
  * - Chat, the chat inbox, with its unread count;
- * - Me, the account.
+ * - Me, the top bar's account menu as a sheet: the organizations, language, theme and
+ *   signing out, with a row for the organization menu.
  *
  * On a settings page the title in the context bar opens the settings sheet: the
  * pages the dock's settings rail lists on a wider window, with their search.
@@ -43,6 +47,9 @@ export default class LayoutPhoneNavComponent extends Component {
     /** The module whose pages the "Go to" sheet lists; the current one until another is chosen. */
     /* istanbul ignore next */
     @tracked browsingId = null;
+
+    /** The top bar panel that was open when a tab was pressed (see `noteOpenPanel`). */
+    panelOpenOnPress = null;
 
     constructor() {
         super(...arguments);
@@ -199,18 +206,35 @@ export default class LayoutPhoneNavComponent extends Component {
         this.commandPalette.open();
     }
 
-    /** Opens the chat inbox through the chat tray, which owns it. */
-    @action openChat() {
+    /**
+     * The top bar's panels close on a press outside them, which a press on a tab is. Its click
+     * comes after, so the press notes the panel that was open: the tab then closes it, instead
+     * of opening it again.
+     */
+    @action noteOpenPanel() {
+        this.panelOpenOnPress = [CHAT_TRIGGER, ACCOUNT_TRIGGER].find((selector) => document.querySelector(selector)?.getAttribute('aria-expanded') === 'true') ?? null;
+    }
+
+    /** Opens a top bar panel through its own trigger, which owns it. Returns false when there is none. */
+    openPanel(selector) {
+        const wasOpen = this.panelOpenOnPress === selector;
+        this.panelOpenOnPress = null;
         this.closeSheet();
-        const trigger = document.querySelector('.chat-tray-panel-trigger');
-        if (trigger) {
+        const trigger = document.querySelector(selector);
+        if (trigger && !wasOpen) {
             trigger.click();
         }
+        return trigger !== null;
+    }
+
+    @action openChat() {
+        this.openPanel(CHAT_TRIGGER);
     }
 
     @action openAccount() {
-        this.closeSheet();
-        return this.router.transitionTo(ACCOUNT_ROUTE);
+        if (!this.openPanel(ACCOUNT_TRIGGER)) {
+            return this.router.transitionTo(ACCOUNT_ROUTE);
+        }
     }
 
     @action updateQuery(event) {
