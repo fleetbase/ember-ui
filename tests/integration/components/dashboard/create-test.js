@@ -231,6 +231,17 @@ module('Integration | Component | dashboard/create', function (hooks) {
             assert.strictEqual(second.updated, undefined, 'an unchanged widget is left alone');
         });
 
+        test('on a narrow screen, where the widgets are in one column, nothing is written back', async function (assert) {
+            await render(TEMPLATE);
+            find('.grid-stack').gridstack = { getColumn: () => 1, engine: { nodes: [{ id: 'w1', x: 0, y: 8, w: 1, h: 4 }] } };
+
+            await announceChange({ id: 'w1', x: 0, y: 4, w: 1, h: 4 });
+            this.set('isEdit', false);
+            await settled();
+
+            assert.strictEqual(this.dashboard.widgets[0].updated, undefined, 'the layout made on a wide screen stands');
+        });
+
         test('entering edit mode writes nothing back', async function (assert) {
             this.set('isEdit', false);
 

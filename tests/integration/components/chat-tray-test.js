@@ -155,6 +155,19 @@ module('Integration | Component | chat-tray', function (hooks) {
         assert.dom('.chat-inbox-unread-badge').hasText('2');
     });
 
+    test('the card says when a pane is open, and Chats goes back to the list', async function (assert) {
+        await render(hbs`<ChatTray @variant="card" />`);
+        await click('.chat-tray-panel-trigger');
+        assert.dom('.fb-chat-card').doesNotHaveClass('is-pane-open');
+
+        await click('.fb-chat-list-header [data-test-chat-new]');
+        assert.dom('.fb-chat-card').hasClass('is-pane-open');
+
+        await click('[data-test-chat-back]');
+        assert.dom('.fb-chat-card').doesNotHaveClass('is-pane-open');
+        assert.dom('.fb-chat-compose').doesNotExist();
+    });
+
     test('creates a participant-backed chat from the compose overlay', async function (assert) {
         await render(hbs`<ChatTray />`);
 

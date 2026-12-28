@@ -44,7 +44,7 @@ export default class DashboardCreateComponent extends Component {
      */
     @action onChangeGrid(event) {
         const { dashboard, isEdit } = this.args;
-        if (!isEdit || !dashboard) {
+        if (!isEdit || !dashboard || this.isStacked) {
             return;
         }
 
@@ -59,11 +59,19 @@ export default class DashboardCreateComponent extends Component {
      */
     @action onEditChange(element, [isEdit]) {
         const { dashboard } = this.args;
-        if (isEdit || !dashboard) {
+        if (isEdit || !dashboard || this.isStacked) {
             return;
         }
 
         this.gridNodes().forEach((node) => this.persistNode(dashboard, node));
+    }
+
+    /**
+     * Whether gridstack has put the widgets in one column, as it does on a narrow screen. Those
+     * positions are the screen's: saved, they would replace the layout made on a wide one.
+     */
+    get isStacked() {
+        return this.element?.querySelector('.grid-stack')?.gridstack?.getColumn?.() === 1;
     }
 
     /**
