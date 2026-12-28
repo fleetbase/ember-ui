@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, find, findAll, triggerKeyEvent } from '@ember/test-helpers';
+import { render, click, find, findAll, settled, triggerKeyEvent } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
@@ -31,6 +31,20 @@ module('Integration | Component | layout/auth-shell', function (hooks) {
         this.owner.register('service:language', LanguageStub);
         this.language = this.owner.lookup('service:language');
         this.brand = { icon_url: '/images/icon.png' };
+    });
+
+    test('a new @step starts at the top of the card', async function (assert) {
+        this.step = 'account';
+        await render(
+            hbs`<div style="height: 200px;"><Layout::AuthShell @brand={{this.brand}} @step={{this.step}} style="height: 200px;"><div style="height: 900px;"></div></Layout::AuthShell></div>`
+        );
+        const shell = find('[data-test-auth-shell]');
+        shell.scrollTop = 300;
+        assert.true(shell.scrollTop > 0, 'the shell scrolls itself');
+
+        this.set('step', 'questions');
+        await settled();
+        assert.strictEqual(shell.scrollTop, 0);
     });
 
     test('it lays out the logo, the card, the language menu and the footer', async function (assert) {

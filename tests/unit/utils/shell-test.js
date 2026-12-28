@@ -382,6 +382,12 @@ module('Unit | Utility | shell', function () {
             assert.strictEqual(moveFocus(this.buttons, -Infinity).textContent, 'a');
         });
 
+        test('an element that is not shown is passed over', function (assert) {
+            this.buttons[1].style.display = 'none';
+            this.buttons[0].focus();
+            assert.strictEqual(moveFocus(this.buttons, 1).textContent, 'c');
+        });
+
         test('nothing to focus', function (assert) {
             assert.strictEqual(moveFocus([], 1), null);
         });

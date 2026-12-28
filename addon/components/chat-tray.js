@@ -314,6 +314,18 @@ export default class ChatTrayComponent extends Component {
         }
     }
 
+    /** Whether the card shows something beside its list: a conversation, an assistant or a new message. */
+    get isPaneOpen() {
+        return Boolean(this.isComposeOpen || this.activeAssistant || this.activeChannel);
+    }
+
+    /** On a phone, where the pane takes the list's place: back to the list. */
+    @action showList() {
+        this.closeCompose();
+        this.activeAssistant = null;
+        this.activeChannel = null;
+    }
+
     @action startChat() {
         this.isComposeOpen = true;
         this.activeChannel = null;

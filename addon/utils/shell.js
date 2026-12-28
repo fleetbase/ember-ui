@@ -457,12 +457,13 @@ export function filterGroups(groups, query) {
 /**
  * Moves focus within `elements` by `step` from whichever one has it, wrapping
  * at both ends. With no focused element it focuses the first (step > 0) or the
- * last (step < 0). `Infinity` / `-Infinity` jump to the end / start.
+ * last (step < 0). `Infinity` / `-Infinity` jump to the end / start. An element that
+ * is not shown (a row for phones only) cannot take focus, and is passed over.
  *
  * @returns {HTMLElement|null} the element focused
  */
 export function moveFocus(elements, step) {
-    const list = [...elements];
+    const list = [...elements].filter((element) => element.getClientRects().length > 0);
     if (!list.length) {
         return null;
     }

@@ -368,6 +368,16 @@ module('Integration | Component | layout/top-bar', function (hooks) {
             assert.deepEqual(this.router.transitions, [['console.account.index', { queryParams: {} }]]);
         });
 
+        test('a row opens the organization menu, whose button a phone has no room for', async function (assert) {
+            await render(hbs`<Layout::TopBar @onAction={{this.onAction}} />`);
+
+            await click(ACCOUNT);
+            await click('[data-account-row="organization"]');
+
+            assert.dom('[data-account-row="organization"]').doesNotExist('it takes the place of the account menu');
+            assert.dom('.fb-org-menu').exists();
+        });
+
         test('System admin is listed for an administrator only, and opens the admin overview', async function (assert) {
             this.currentUser.isAdmin = false;
             await render(hbs`<Layout::TopBar />`);
