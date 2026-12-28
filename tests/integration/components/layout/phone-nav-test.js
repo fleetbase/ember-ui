@@ -207,6 +207,12 @@ module('Integration | Component | layout/phone-nav (M1)', function (hooks) {
         await triggerEvent('[data-test-phone-tab-chat]', 'pointerdown');
         await click('[data-test-phone-tab-chat]');
         assert.deepEqual(this.presses, ['account', 'chat'], 'another tab opens its own panel');
+
+        // With no panel open there is nothing to close, so the press opens the tab's panel.
+        find('.fb-top-bar-account-trigger').setAttribute('aria-expanded', 'false');
+        await triggerEvent('[data-test-phone-tab-me]', 'pointerdown');
+        await click('[data-test-phone-tab-me]');
+        assert.deepEqual(this.presses, ['account', 'chat', 'account']);
     });
 
     test('Chat without a chat tray does nothing; Me is current on the account page', async function (assert) {
